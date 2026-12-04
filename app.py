@@ -523,6 +523,28 @@ def _apply_draft_to_session_state(data_dict):
 
 
 
+
+def _get_active_inpatient_meds_summary(ss):
+    meds = []
+    if ss.get('chk_in_unasyn'): meds.append(f"IV Unasyn {ss.get('sel_in_unasyn_d', '1.5g')} {ss.get('sel_in_unasyn_f', 'TDS')}")
+    if ss.get('chk_in_aug'): meds.append(f"IV Augmentin {ss.get('sel_in_aug_d', '1.2g')} {ss.get('sel_in_aug_f', 'TDS')}")
+    if ss.get('chk_in_roce'): meds.append(f"IV Ceftriaxone {ss.get('sel_in_roce_d', '1g')} {ss.get('sel_in_roce_f', 'OD')}")
+    if ss.get('chk_in_tazo'): meds.append(f"IV Tazosin {ss.get('sel_in_tazo_d', '4.5g')} {ss.get('sel_in_tazo_f', 'TDS')}")
+    if ss.get('chk_in_cefepime'): meds.append(f"IV Cefepime {ss.get('sel_in_cefepime_d', '1g')} {ss.get('sel_in_cefepime_f', 'BD')}")
+    if ss.get('chk_in_mero'): meds.append(f"IV Meropenem {ss.get('sel_in_mero_d', '1g')} {ss.get('sel_in_mero_f', 'TDS')}")
+    if ss.get('chk_in_vanco'): meds.append(f"IV Vancomycin {ss.get('sel_in_vanco_d', '1g')} {ss.get('sel_in_vanco_f', 'BD')}")
+    if ss.get('chk_in_levo'): meds.append(f"IV Levofloxacin {ss.get('sel_in_levo_d', '500mg')} {ss.get('sel_in_levo_f', 'OD')}")
+    if ss.get('chk_in_azi'): meds.append(f"IV Azithromycin {ss.get('sel_in_azi_d', '500mg')} {ss.get('sel_in_azi_f', 'OD')}")
+    if ss.get('chk_in_neb_comb'): meds.append(f"Neb Combivent {ss.get('sel_in_neb_comb_f', '4 hrly')}")
+    if ss.get('chk_in_o_aug'): meds.append(f"Oral Augmentin {ss.get('sel_in_o_aug_d', '625mg')} {ss.get('sel_in_o_aug_f', 'TDS')}")
+    if ss.get('chk_in_o_cipro'): meds.append(f"Oral Ciprofloxacin {ss.get('sel_in_o_cipro_d', '500mg')} {ss.get('sel_in_o_cipro_f', 'BD')}")
+    if ss.get('chk_in_o_azi'): meds.append(f"Oral Azithromycin {ss.get('sel_in_o_azi_d', '500mg')} {ss.get('sel_in_o_azi_f', 'OD')}")
+    if ss.get('chk_in_o_doxy'): meds.append(f"Oral Doxycycline {ss.get('sel_in_o_doxy_d', '100mg')} {ss.get('sel_in_o_doxy_f', 'BD')}")
+    if ss.get('chk_in_o_empa'): meds.append(f"Oral Empagliflozin {ss.get('sel_in_o_empa_d', '10mg')} {ss.get('sel_in_o_empa_f', 'OD')}")
+    custom = ss.get('txt_inmed_custom', '').strip()
+    if custom: meds.append(custom)
+    return ", ".join(meds) if meds else "As prescribed on inpatient chart"
+
 def _get_active_problem_list_summary(ss):
     probs = []
     # Primary
@@ -1690,184 +1712,123 @@ with tab4:
         live_pao2 = st.session_state.get('num_pao2_mmHg', 80.0)
         live_paco2 = st.session_state.get('num_paco2_mmHg', 40.0)
         live_target_m = st.session_state.get('num_target_map', 65.0)
-        
+
         # GCS & LOC
         live_gcs_loc = st.session_state.get('sel_gcs_loc', 'Active / Alert')
         live_gcs_num = st.session_state.get('num_gcs_score', 15)
         gcs_str = f"GCS {live_gcs_num}/15 ({live_gcs_loc})"
-        
+
         # Calculated
         l_map = round(live_dbp + (live_sbp - live_dbp) / 3.0, 1) if live_sbp > 0 else 0.0
         l_si = round(live_hr / live_sbp, 2) if live_sbp > 0 else 0.0
         l_pf = round(live_pao2 / (live_fio2 / 100.0), 1) if live_fio2 > 0 else 0.0
+        l_sf = round((live_spo2 / live_fio2) * 100.0, 1) if live_fio2 > 0 else 0.0
         l_rox = round((live_spo2 / live_fio2) / (live_rr if live_rr > 0 else 1.0), 2) if live_fio2 > 0 else 0.0
         l_pA = (live_fio2 / 100.0) * (760.0 - 47.0) - (live_paco2 / 0.8)
         l_aa = round(l_pA - live_pao2, 1)
-        
+
         # POCUS
         live_pocus_h = st.session_state.get('txt_pocus_heart', '')
         live_pocus_l = st.session_state.get('txt_pocus_lung', '')
         live_pocus_v = st.session_state.get('txt_pocus_vessels', '')
         pocus_summary_str = f"Cardiac: {live_pocus_h or 'EF normal'} | Lung: {live_pocus_l or 'A-lines'} | Vessels: {live_pocus_v or 'IVC collapsible'}"
-        
+
         # Inotropes
         live_ino_list = st.session_state.get('mult_inotropes_ward', [])
         live_ino_rem = st.session_state.get('txt_inotropes_remarks', '')
         ino_summary_str = ", ".join(live_ino_list) if live_ino_list else "Nil"
         if live_ino_rem: ino_summary_str += f" ({live_ino_rem})"
-        
+
         # O2
         live_o2_mod = st.session_state.get('sel_max_o2', 'Room Air')
         live_o2_fio2 = st.session_state.get('txt_max_fio2', '21')
         o2_summary_str = f"{live_o2_mod} (FiO2 {live_o2_fio2}%)"
-        
+
         # Meds
-        live_meds_custom = st.session_state.get('txt_inmed_custom', '')
-        meds_summary_str = live_meds_custom if live_meds_custom else "As prescribed on chart"
-        
+        meds_summary_str = _get_active_inpatient_meds_summary(st.session_state)
+
         # Ix
-        live_ecg = st.session_state.get('txt_ecg', '')
-        live_cxr = st.session_state.get('txt_cxr', '')
+        live_ecg = st.session_state.get('txt_ecg_findings', '') or st.session_state.get('txt_ecg', '')
+        live_cxr = st.session_state.get('txt_cxr_findings', '') or st.session_state.get('txt_cxr', '')
         ix_summary_str = f"ECG: {live_ecg or 'Normal'} | CXR: {live_cxr or 'Clear'}"
-        
+
         # Resus
-        live_resus = st.session_state.get('sel_resus_status', 'Full Code')
-        
+        live_resus_list = st.session_state.get('sel_resus_status', ['Full Code'])
+        live_resus = ", ".join(live_resus_list) if isinstance(live_resus_list, list) else str(live_resus_list)
+
         m_stat = "Target Met" if l_map >= live_target_m else f"Below Target ({live_target_m})"
-        
+
         st.session_state[text_key] = (
             f"• 1. Problem List: {active_prob_str}\n"
-            f"• 2. VS: HR {live_hr} bpm, BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}], Shock Index {l_si}), RR {live_rr}/min, SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})\n"
+            f"• 2. VS & MAP: HR {live_hr} bpm, BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}], Shock Index {l_si}), RR {live_rr}/min, SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})\n"
             f"• 3. Pt Gen & LOC: {gcs_str}, Periphery: {st.session_state.get('sel_periphery_status', 'Warm')}, CRT {st.session_state.get('num_crt_sec', 2.0)}s, Lactate {st.session_state.get('num_serum_lactate', 1.2)} mmol/L\n"
             f"• 4. POCUS: {pocus_summary_str}\n"
             f"• 5. Inotropes: {ino_summary_str}\n"
             f"• 6. Oxygen Therapy: {o2_summary_str}\n"
             f"• 7. IV & Oral Meds: {meds_summary_str}\n"
             f"• 8. Ix Reviewed: {ix_summary_str} | A-a Grad: {l_aa} mmHg\n"
-            f"• 9. Family & Plan: Code: {live_resus} | Plan: Continue current care"
-        )
-
-    def _on_click_blank_template(text_key):
-        active_prob_str = _get_active_problem_list_summary(st.session_state)
-        st.session_state[text_key] = (
-            f"• 1. Problem List: {active_prob_str}\n"
-            "• 2. VS: HR __ bpm, BP __/__ mmHg (MAP __ mmHg), RR __/min, SpO2 __% (FiO2 __%)\n"
-            "• 3. Pt Gen & LOC: GCS 15/15 (Active/Alert), Periphery: Warm, CRT <2s, Lactate normal\n"
-            "• 4. POCUS: Cardiac: __ | Lung: __ | IVC: __ | PLR: __\n"
-            "• 5. Inotropes: Nil / __\n"
-            "• 6. Oxygen Therapy: Room Air / __\n"
-            "• 7. IV & Oral Meds: __\n"
-            "• 8. Ix Reviewed: Labs: __ | ABG: __ | CXR: __\n"
-            "• 9. Family & Plan: 1. __ 2. __"
+            f"• 9. Family & Plan: Resus Code: {live_resus} | Plan: Continue current management, monitor progress"
         )
 
     def _render_day_block(day_label, date_key, text_key, prefix_key):
         dt_val = st.date_input(f"{day_label} Date", value=None, format="DD/MM/YYYY", key=date_key)
         date_str = dt_val.strftime("%d/%m/%Y") if dt_val else ""
-        
-        col_b1, col_b2 = st.columns([1.5, 1])
-        with col_b1:
-            st.button(
-                f"⚡ Copy Live Problem List, Vitals & Meds",
-                key=f"btn_copy_live_{prefix_key}",
-                on_click=_on_click_copy_live,
-                args=(text_key,),
-                use_container_width=True
-            )
 
-        with col_b2:
-            st.button(
-                f"📋 Blank 9-Point Template",
-                key=f"btn_tpl_{prefix_key}",
-                on_click=_on_click_blank_template,
-                args=(text_key,),
-                use_container_width=True
-            )
+        st.button(
+        f"⚡ Copy Live Patient Status into {day_label} Note",
+        key=f"btn_copy_live_{prefix_key}",
+        on_click=_on_click_copy_live,
+        args=(text_key,),
+        use_container_width=True
+        )
 
-        txt_val = st.text_area(f"{day_label} Plan / Progress Notes", value=st.session_state.get(text_key, ""), key=text_key, height=150, placeholder="e.g. 1. Problem List, 2. VS, 3. Pt Gen & LOC, 4. POCUS, 5. Inotropes, 6. O2, 7. Meds, 8. Ix, 9. Family & Plan")
-        
-        with st.expander(f"🛠️ Interactive 9-Point Note Builder ({day_label})", expanded=False):
-            st.caption(f"Fill any of the 9 structured fields below and click 'Compile Note' to populate {day_label}:")
-            active_prob_str = _get_active_problem_list_summary(st.session_state)
-            
-            c1, c2 = st.columns(2)
-            with c1:
-                v_prob = st.text_input("1. Problem List / Diagnoses", value=active_prob_str, key=f"txt_{prefix_key}_prob")
-                v_vs = st.text_input("2. VS (Vital Signs)", key=f"txt_{prefix_key}_vs", placeholder="e.g. HR 88, BP 120/80, MAP 93, SpO2 98%")
-                v_gen = st.text_input("3. Pt Gen & LOC", key=f"txt_{prefix_key}_gen", placeholder="e.g. GCS 15/15 (Active/Alert), CRT <2s")
-                v_pocus = st.text_input("4. POCUS Findings", key=f"txt_{prefix_key}_pocus", placeholder="e.g. Cardiac EF ~55%, Lung Bilateral A-lines")
-                v_ino = st.text_input("5. Inotropes / Vasopressors", key=f"txt_{prefix_key}_ino", placeholder="e.g. Nil / Noradrenaline 0.05 mcg/kg/min")
-            with c2:
-                v_o2 = st.text_input("6. Oxygen Therapy", key=f"txt_{prefix_key}_o2", placeholder="e.g. Room Air / HFNC 40L 0.4")
-                v_meds = st.text_input("7. IV & Oral Meds", key=f"txt_{prefix_key}_meds", placeholder="e.g. IV Tazosin Day 3, T. Augmentin 625mg TDS")
-                v_ix = st.text_input("8. Ix Reviewed (Labs, ABG, CXR)", key=f"txt_{prefix_key}_ix", placeholder="e.g. RP: Cr 110 (improving), CXR clearing")
-                v_fam = st.text_area("9. Family & Plan", key=f"txt_{prefix_key}_plan", height=68, placeholder="e.g. Updated family. 1. Complete IV Tazosin 2. Repeat RP")
-            
-            def _on_click_compile_builder(t_key, p_k):
-                vp = st.session_state.get(f"txt_{p_k}_prob", "").strip()
-                vvs = st.session_state.get(f"txt_{p_k}_vs", "").strip()
-                vg = st.session_state.get(f"txt_{p_k}_gen", "").strip()
-                vpo = st.session_state.get(f"txt_{p_k}_pocus", "").strip()
-                vi = st.session_state.get(f"txt_{p_k}_ino", "").strip()
-                vo = st.session_state.get(f"txt_{p_k}_o2", "").strip()
-                vm = st.session_state.get(f"txt_{p_k}_meds", "").strip()
-                vix = st.session_state.get(f"txt_{p_k}_ix", "").strip()
-                vpl = st.session_state.get(f"txt_{p_k}_plan", "").strip()
-                
-                parts = []
-                if vp: parts.append(f"• 1. Problem List: {vp}")
-                if vvs: parts.append(f"• 2. VS: {vvs}")
-                if vg: parts.append(f"• 3. Pt Gen & LOC: {vg}")
-                if vpo: parts.append(f"• 4. POCUS: {vpo}")
-                if vi: parts.append(f"• 5. Inotropes: {vi}")
-                if vo: parts.append(f"• 6. Oxygen Therapy: {vo}")
-                if vm: parts.append(f"• 7. IV & Oral Meds: {vm}")
-                if vix: parts.append(f"• 8. Ix Reviewed: {vix}")
-                if vpl: parts.append(f"• 9. Family & Plan: {vpl}")
-                if parts:
-                    st.session_state[t_key] = "\n".join(parts)
-
-            st.button(
-                f"⚡ Compile 9-Point Note into {day_label}",
-                key=f"btn_apply_{prefix_key}",
-                on_click=_on_click_compile_builder,
-                args=(text_key, prefix_key),
-                use_container_width=True
-            )
+        txt_val = st.text_area(
+        f"{day_label} Progress & Management Plan Notes",
+        value=st.session_state.get(text_key, ""),
+        key=text_key,
+        height=160,
+        placeholder=f"Enter {day_label} clinical progress, hemodynamics, vitals, POCUS, treatments, and management plan..."
+        )
         return date_str, txt_val
 
-    # Ward First Review
-    st.markdown("#### 📍 Ward First Review (Admission Ward Round Note)")
-    str_wr_first, txt_wr_first = _render_day_block("Ward First Review", "dt_wr_first", "txt_wr_first", "first")
+        # Ward First Review
+    col_wr1, col_wr2 = st.columns(2)
+    with col_wr1:
+        str_wr_first, txt_wr_first = _render_day_block("Ward First Review (Admission Round)", "dt_wr_first", "txt_wr_first", "wr_first")
+    
+    with col_wr2:
+        str_wr_predis, txt_wr_predis = _render_day_block("Predischarge Day Review", "dt_wr_predis", "txt_wr_predis", "wr_predis")
 
     st.markdown("---")
-    st.markdown("#### 🔄 Follow-Up Ward Reviews (Unlimited Daily Rounds)")
-    
-    fu_count = st.session_state.get("followup_review_count", 2)
-    
-    col_fu_a, col_fu_b = st.columns([2, 1])
-    with col_fu_a:
-        if st.button("➕ Add Follow-Up Ward Review / Daily Round Note", key="btn_add_fu_review", use_container_width=True):
-            st.session_state["followup_review_count"] = fu_count + 1
-            st.rerun()
-    with col_fu_b:
-        if fu_count > 1:
-            if st.button("➖ Remove Last Follow-Up Review", key="btn_rem_fu_review", use_container_width=True):
-                st.session_state["followup_review_count"] = fu_count - 1
-                st.rerun()
+    st.subheader("🔄 Dynamic Follow-up Ward Reviews")
+    st.caption("Add unlimited daily ward round notes for long hospital stays:")
 
+    if "followup_review_count" not in st.session_state:
+        st.session_state["followup_review_count"] = 2
+
+    fu_count = st.session_state["followup_review_count"]
+    
+    fu_cols = st.columns(2)
     for i in range(1, fu_count + 1):
-        _render_day_block(f"Follow-Up Ward Review #{i}", f"dt_wr_fu_{i}", f"txt_wr_fu_{i}", f"fu_{i}")
-        st.markdown("---")
+        c_idx = (i - 1) % 2
+        with fu_cols[c_idx]:
+            _render_day_block(f"Follow-up Review #{i}", f"dt_wr_fu_{i}", f"txt_wr_fu_{i}", f"wr_fu_{i}")
+            st.markdown("---")
 
-    st.markdown("#### 🏁 Predischarge Day & Management Summary")
-    str_wr_predis, txt_wr_predis = _render_day_block("Predischarge Day Review", "dt_wr_predis", "txt_wr_predis", "predis")
-    
-    st.markdown("---")
-    txt_daily_plan_custom = st.text_area("Overall Ward Round Summary & Management Plan Notes", value=st.session_state.get("txt_daily_plan_custom", ""), key="txt_daily_plan_custom", height=140, placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi")
+    col_btn1, col_btn2 = st.columns(2)
+    with col_btn1:
+        if st.button("➕ Add Follow-Up Ward Review Note", key="btn_add_fu_review", use_container_width=True):
+            st.session_state["followup_review_count"] += 1
+            st.rerun()
 
-    # --- Individual & Collective Daily Ward Round Note Generator ---
-    st.markdown("---")
+    txt_wr_overall = st.text_area(
+        "Overall Ward Round Management Summary & Active Issues",
+        value=st.session_state.get("txt_wr_overall", ""),
+        key="txt_wr_overall",
+        height=140,
+        placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi"
+    )
+
     st.markdown("#### 📥 Individual & Collective Daily Ward Round Note Generator")
     st.caption("Generate and download individual daily ward round progress notes OR compile all days into a single report.")
 
