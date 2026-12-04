@@ -564,6 +564,179 @@ def _get_active_problem_list_summary(ss):
     return ", ".join(probs) if probs else "Nil active acute problems selected"
 
 
+
+def calc_ckd_epi_2021(scr_umol, age, is_female):
+    if scr_umol <= 0 or age <= 0:
+        return 0.0
+    scr_mgdl = scr_umol / 88.4
+    if is_female:
+        kappa = 0.7
+        alpha = -0.241
+        gender_factor = 1.012
+    else:
+        kappa = 0.9
+        alpha = -0.302
+        gender_factor = 1.0
+    
+    ratio = scr_mgdl / kappa
+    min_ratio = min(ratio, 1.0)
+    max_ratio = max(ratio, 1.0)
+    
+    egfr = 142.0 * (min_ratio ** alpha) * (max_ratio ** -1.200) * (0.9938 ** age) * gender_factor
+    return round(egfr, 1)
+
+def _get_active_problem_list_summary(ss):
+    probs = []
+    # Primary
+    if ss.get('chk_p_ccf'): probs.append("Decompensated Heart Failure")
+    if ss.get('chk_p_apo'): probs.append("Acute Pulmonary Edema")
+    if ss.get('chk_p_copd'): probs.append("Acute Exacerbation of COPD / Asthma")
+    if ss.get('chk_p_bronch'): probs.append(f"Bronchiectasis ({ss.get('sel_bronch_type', '')})".strip())
+    if ss.get('chk_p_ild'): probs.append(f"ILD ({ss.get('sel_ild_type', '')})".strip())
+    if ss.get('chk_p_sepsis'): probs.append(f"Severe Sepsis 2° to {ss.get('txt_sepsis_source', '')}".strip())
+    if ss.get('chk_p_poisoning'): probs.append(f"Poisoning: {ss.get('txt_poisoning_detail', '')}".strip())
+    if ss.get('chk_p_pneu'): probs.append(f"Pneumonia ({ss.get('sel_pneu_type', '')})".strip())
+    if ss.get('chk_p_snake'): probs.append(f"Snake Envenomation: {ss.get('txt_snake_detail', '')}".strip())
+    if ss.get('chk_p_acs'): probs.append(f"ACS ({ss.get('sel_acs_type', '')})".strip())
+    if ss.get('chk_s_acs'): probs.append("Secondary ACS")
+    if ss.get('chk_p_pe'): probs.append(f"Pulmonary Embolism ({ss.get('sel_pe_cat', '')})".strip())
+    if ss.get('chk_p_stroke_pri'): probs.append(f"Acute Stroke ({ss.get('sel_stroke_type', '')})".strip())
+    if ss.get('chk_p_withdrawal'): probs.append(f"Drug Withdrawal ({ss.get('sel_withdrawal_type', '')})".strip())
+    if ss.get('chk_p_seizure'): probs.append(f"Seizures ({ss.get('sel_seizure_type', '')})".strip())
+    if ss.get('txt_other_primary', '').strip(): probs.append(ss.get('txt_other_primary').strip())
+    
+    # Secondary
+    if ss.get('chk_s_aki'): probs.append(f"AKI ({ss.get('txt_aki_cause', 'Diagnosed')})".strip())
+    if ss.get('chk_s_ards'): probs.append(f"ARDS ({ss.get('sel_ards_sev', 'Diagnosed')})".strip())
+    if ss.get('chk_s_rv_dys'): probs.append("RV Dysfunction / Failure")
+    if ss.get('chk_s_arrhythmia'): probs.append(f"Arrhythmia ({ss.get('txt_arrhythmia_detail', 'Diagnosed')})".strip())
+    if ss.get('chk_s_stroke'): probs.append("Secondary Stroke")
+    if ss.get('chk_s_pe_sec'): probs.append("Secondary PE")
+    if ss.get('txt_other_secondary', '').strip(): probs.append(ss.get('txt_other_secondary').strip())
+    
+    # Comorbidities
+    if ss.get('chk_c_hf'): probs.append(f"HF ({ss.get('sel_hf_stage', '')})".strip())
+    if ss.get('chk_c_ckd_early'): probs.append(f"CKD ({ss.get('sel_ckd_stage_early', '')})".strip())
+    if ss.get('chk_c_esrf'): probs.append(f"ESRF ({ss.get('sel_esrf_cat', '')})".strip())
+    if ss.get('chk_c_cad'): probs.append("CAD / ASCVD")
+    if ss.get('chk_c_dm'): probs.append("Diabetes Mellitus")
+    if ss.get('chk_c_htn'): probs.append("Hypertension")
+    if ss.get('txt_other_comorb', '').strip(): probs.append(ss.get('txt_other_comorb').strip())
+    
+    return ", ".join(probs) if probs else "Nil active acute problems selected"
+
+def _cb_copy_live_into(target_key):
+    active_prob_str = _get_active_problem_list_summary(st.session_state)
+    l_hr = st.session_state.get('num_hr_bpm', 90)
+    l_sbp = st.session_state.get('num_sbp_mmHg', 120)
+    l_dbp = st.session_state.get('num_dbp_mmHg', 80)
+    l_rr = st.session_state.get('num_rr_min', 18)
+    l_spo2 = st.session_state.get('num_spo2_pct', 98)
+    l_fio2 = st.session_state.get('num_fio2_pct', 21)
+    l_target_map = st.session_state.get('num_target_map', 65)
+    
+    l_map = round(l_dbp + (l_sbp - l_dbp) / 3.0, 1) if l_sbp > 0 else 0.0
+    l_si = round(l_hr / l_sbp, 2) if l_sbp > 0 else 0.0
+    l_sf = round((l_spo2 / l_fio2) * 100.0, 1) if l_fio2 > 0 else 0.0
+    l_rox = round((l_spo2 / l_fio2) / (l_rr if l_rr > 0 else 1.0), 2) if l_fio2 > 0 else 0.0
+    
+    try:
+        l_pao2 = float(st.session_state.get('num_pao2_mmhg', 0) or 0)
+    except Exception:
+        l_pao2 = 0.0
+    try:
+        l_paco2 = float(st.session_state.get('num_paco2_mmhg', 0) or 0)
+    except Exception:
+        l_paco2 = 0.0
+
+    l_pf = round(l_pao2 / (l_fio2 / 100.0), 1) if (l_pao2 > 0 and l_fio2 > 0) else None
+    l_aa = round(((713.0 * (l_fio2 / 100.0)) - (l_paco2 / 0.8)) - l_pao2, 1) if (l_pao2 > 0 and l_paco2 > 0) else None
+    
+    l_gcs_stat = st.session_state.get('sel_gcs_status', 'Active / Alert')
+    l_gcs_num = st.session_state.get('num_gcs_score', 15)
+    l_peri = st.session_state.get('sel_periphery_status', 'Warm')
+    l_crt = st.session_state.get('num_crt_sec', 2.0)
+    l_lactate = st.session_state.get('num_serum_lactate', 1.2)
+    
+    l_pocus_h = st.session_state.get('txt_pocus_heart', '')
+    l_pocus_l = st.session_state.get('txt_pocus_lung', '')
+    l_pocus_v = st.session_state.get('txt_pocus_vessels', '')
+    pocus_str = f"Cardiac: {l_pocus_h or 'EF normal'} | Lung: {l_pocus_l or 'A-lines'} | Vessels: {l_pocus_v or 'IVC collapsible'}"
+    
+    l_ino_list = st.session_state.get('mult_inotropes_ward', [])
+    l_ino_rem = st.session_state.get('txt_inotropes_remarks', '')
+    ino_str = ", ".join(l_ino_list) if l_ino_list else "Nil"
+    if l_ino_rem: ino_str += f" ({l_ino_rem})"
+    
+    l_o2_mod = st.session_state.get('sel_max_o2', 'Room Air')
+    l_o2_fio2 = st.session_state.get('txt_max_fio2', '21')
+    o2_str = f"{l_o2_mod} (FiO2 {l_o2_fio2}%)"
+    
+    l_meds = st.session_state.get('txt_inmed_custom', '')
+    meds_str = l_meds if l_meds else "As prescribed on chart"
+    
+    l_ecg = st.session_state.get('txt_ecg', '')
+    l_cxr = st.session_state.get('txt_cxr', '')
+    ix_str = f"ECG: {l_ecg or 'Normal'} | CXR: {l_cxr or 'Clear'}" + (f" | P/F: {l_pf}" if l_pf else "") + (f" | A-a: {l_aa}" if l_aa else "")
+    
+    l_resus = st.session_state.get('sel_resus_status', 'Full Code')
+    
+    st.session_state[target_key] = (
+        f"• 1. Problem List: {active_prob_str}\n"
+        f"• 2. VS: HR {l_hr} bpm, BP {l_sbp}/{l_dbp} mmHg (MAP {l_map} mmHg, Target ≥{l_target_map}), Shock Index {l_si}, RR {l_rr}/min, SpO2 {l_spo2}% (FiO2 {l_fio2}%, S/F {l_sf}, ROX {l_rox})\n"
+        f"• 3. Pt Gen & Perfusion: Mental Status: {l_gcs_stat} (GCS {l_gcs_num}/15), Periphery: {l_peri}, CRT {l_crt}s, Lactate {l_lactate} mmol/L\n"
+        f"• 4. POCUS: {pocus_str}\n"
+        f"• 5. Inotropes: {ino_str}\n"
+        f"• 6. Oxygen Therapy: {o2_str}\n"
+        f"• 7. IV & Oral Meds: {meds_str}\n"
+        f"• 8. Ix Reviewed: {ix_str}\n"
+        f"• 9. Family & Plan: Resus: {l_resus} | Plan: Continue current care"
+    )
+
+def _cb_blank_template_into(target_key):
+    active_prob_str = _get_active_problem_list_summary(st.session_state)
+    st.session_state[target_key] = (
+        f"• 1. Problem List: {active_prob_str}\n"
+        "• 2. VS: HR __ bpm, BP __/__ mmHg (MAP __ mmHg), RR __/min, SpO2 __% (FiO2 __%)\n"
+        "• 3. Pt Gen & Perfusion: Mental Status: __ (GCS __/15), CRT __s, Lactate __ mmol/L\n"
+        "• 4. POCUS: Cardiac: __ | Lung: __ | IVC: __ | PLR: __\n"
+        "• 5. Inotropes: Nil / __\n"
+        "• 6. Oxygen Therapy: Room Air / __\n"
+        "• 7. IV & Oral Meds: __\n"
+        "• 8. Ix Reviewed: Labs: __ | ABG: __ | CXR: __\n"
+        "• 9. Family & Plan: Resus: __ | Plan: 1. __ 2. __"
+    )
+
+def _cb_add_followup_review():
+    cur = st.session_state.get('followup_review_count', 2)
+    st.session_state['followup_review_count'] = cur + 1
+
+def _cb_compile_builder(text_key, prefix_key):
+    prob = st.session_state.get(f'txt_{prefix_key}_prob', '').strip()
+    vs = st.session_state.get(f'txt_{prefix_key}_vs', '').strip()
+    gen = st.session_state.get(f'txt_{prefix_key}_gen', '').strip()
+    poc = st.session_state.get(f'txt_{prefix_key}_pocus', '').strip()
+    ino = st.session_state.get(f'txt_{prefix_key}_ino', '').strip()
+    o2 = st.session_state.get(f'txt_{prefix_key}_o2', '').strip()
+    med = st.session_state.get(f'txt_{prefix_key}_meds', '').strip()
+    ix = st.session_state.get(f'txt_{prefix_key}_ix', '').strip()
+    fam = st.session_state.get(f'txt_{prefix_key}_plan', '').strip()
+    
+    parts = []
+    if prob: parts.append(f"• 1. Problem List: {prob}")
+    if vs: parts.append(f"• 2. VS: {vs}")
+    if gen: parts.append(f"• 3. Pt Gen & Perfusion: {gen}")
+    if poc: parts.append(f"• 4. POCUS: {poc}")
+    if ino: parts.append(f"• 5. Inotropes: {ino}")
+    if o2: parts.append(f"• 6. Oxygen Therapy: {o2}")
+    if med: parts.append(f"• 7. IV & Oral Meds: {med}")
+    if ix: parts.append(f"• 8. Ix Reviewed: {ix}")
+    if fam: parts.append(f"• 9. Family & Plan: {fam}")
+    
+    if parts:
+        st.session_state[text_key] = "\n".join(parts)
+
+
 try:
     import pandas as pd
 except ImportError:
@@ -3084,26 +3257,26 @@ with tab6:
         if nyha_mets != "Not Specified": summary_text += f"• NYHA / METS Capacity: {nyha_mets}\n"
         if func_notes: summary_text += f"• Functional Notes: {func_notes}\n"
 
-    daily_plan_d1 = st.session_state.get('txt_daily_plan_d1', '').strip()
-    daily_plan_d2 = st.session_state.get('txt_daily_plan_d2', '').strip()
-    daily_plan_d3 = st.session_state.get('txt_daily_plan_d3', '').strip()
-    daily_plan_predis = st.session_state.get('txt_daily_plan_predis', '').strip()
-    daily_plan_custom = st.session_state.get('txt_daily_plan_custom', '').strip()
-
-    dt_d1_str = st.session_state.get('dt_wr_d1').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d1') else ""
-    dt_d2_str = st.session_state.get('dt_wr_d2').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d2') else ""
-    dt_d3_str = st.session_state.get('dt_wr_d3').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d3') else ""
-    dt_d4_str = st.session_state.get('dt_wr_d4').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d4') else ""
-    dt_predis_str = st.session_state.get('dt_wr_predis').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_predis') else ""
-    daily_plan_d4 = st.session_state.get('txt_daily_plan_d4', '').strip()
-
-    dp_lines = []
-    if daily_plan_d1: dp_lines.append(f"  - Ward Day 1{f' [{dt_d1_str}]' if dt_d1_str else ''}: {daily_plan_d1}")
-    if daily_plan_d2: dp_lines.append(f"  - Ward Day 2{f' [{dt_d2_str}]' if dt_d2_str else ''}: {daily_plan_d2}")
-    if daily_plan_d3: dp_lines.append(f"  - Ward Day 3{f' [{dt_d3_str}]' if dt_d3_str else ''}: {daily_plan_d3}")
-    if daily_plan_d4: dp_lines.append(f"  - Ward Day 4{f' [{dt_d4_str}]' if dt_d4_str else ''}: {daily_plan_d4}")
-    if daily_plan_predis: dp_lines.append(f"  - Predischarge Day{f' [{dt_predis_str}]' if dt_predis_str else ''}: {daily_plan_predis}")
-    if daily_plan_custom: dp_lines.append(f"  - Ward Round Summary / Active Plan: {daily_plan_custom}")
+        dp_lines = []
+    txt_first = st.session_state.get('txt_wr_first', '').strip()
+    dt_first = st.session_state.get('dt_wr_first')
+    str_first = dt_first.strftime("%d/%m/%Y") if dt_first else ""
+    if txt_first: dp_lines.append(f"  - Ward First Review{f' [{str_first}]' if str_first else ''}: {txt_first}")
+    
+    fu_count = st.session_state.get("followup_review_count", 2)
+    for i in range(1, fu_count + 1):
+        txt_fu = st.session_state.get(f"txt_wr_fu_{i}", "").strip()
+        dt_fu = st.session_state.get(f"dt_wr_fu_{i}")
+        str_fu = dt_fu.strftime("%d/%m/%Y") if dt_fu else ""
+        if txt_fu: dp_lines.append(f"  - Follow-up Review #{i}{f' [{str_fu}]' if str_fu else ''}: {txt_fu}")
+        
+    txt_predis = st.session_state.get('txt_wr_predis', '').strip()
+    dt_predis = st.session_state.get('dt_wr_predis')
+    str_predis = dt_predis.strftime("%d/%m/%Y") if dt_predis else ""
+    if txt_predis: dp_lines.append(f"  - Predischarge Day Review{f' [{str_predis}]' if str_predis else ''}: {txt_predis}")
+    
+    txt_overall = st.session_state.get('txt_wr_overall', '').strip()
+    if txt_overall: dp_lines.append(f"  - Overall Management Summary: {txt_overall}")
     daily_plan_str = "• Daily Ward Round Progression & Plan:\n" + "\n".join(dp_lines) if dp_lines else "• Daily Ward Round Plan: Standard care completed"
 
     summary_text += (
