@@ -1158,7 +1158,7 @@ with tab3:
             
         inotropes_ward = st.multiselect(
             "Inotropes / Vasopressors Required in Ward",
-            ["IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine"],
+            ["IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine", "IV Milrinone", "IV Isoprenaline"],
             key="mult_inotropes_ward"
         )
         inotropes_remarks = st.text_input(
@@ -1169,17 +1169,140 @@ with tab3:
         )
 
     st.subheader("📅 Daily Ward Round Progression & Management Plan")
-    st.caption("⚡ Track daily ward round progress, problem-oriented care plans, and clinical updates across hospital days:")
+    st.caption("⚡ Record daily ward round notes with individual dates. Download individual daily notes below OR compile them collectively into the final summary!")
 
     col_dp1, col_dp2 = st.columns(2)
     with col_dp1:
+        dt_wr_d1 = st.date_input("Ward Day 1 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d1")
+        str_wr_d1 = dt_wr_d1.strftime("%d/%m/%Y") if dt_wr_d1 else ""
         txt_daily_plan_d1 = st.text_area("Ward Day 1 Plan / Progress Notes", value="", key="txt_daily_plan_d1", placeholder="e.g. Started IV Tazosin 4.5g TDS, diuresis with IV Frusemide 40mg BD, fluid balance target -500ml")
+
+        dt_wr_d2 = st.date_input("Ward Day 2 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d2")
+        str_wr_d2 = dt_wr_d2.strftime("%d/%m/%Y") if dt_wr_d2 else ""
         txt_daily_plan_d2 = st.text_area("Ward Day 2 Plan / Progress Notes", value="", key="txt_daily_plan_d2", placeholder="e.g. Symptoms improving, creatinine stable, weaned O2 to 2L NC, step down diuresis")
-    with col_dp2:
+
+        dt_wr_d3 = st.date_input("Ward Day 3 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d3")
+        str_wr_d3 = dt_wr_d3.strftime("%d/%m/%Y") if dt_wr_d3 else ""
         txt_daily_plan_d3 = st.text_area("Ward Day 3 Plan / Progress Notes", value="", key="txt_daily_plan_d3", placeholder="e.g. Off IV antibiotics, switched to Oral Augmentin 625mg TDS x 5 days, ambulating well")
+
+    with col_dp2:
+        dt_wr_d4 = st.date_input("Ward Day 4 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d4")
+        str_wr_d4 = dt_wr_d4.strftime("%d/%m/%Y") if dt_wr_d4 else ""
+        txt_daily_plan_d4 = st.text_area("Ward Day 4 Plan / Progress Notes", value="", key="txt_daily_plan_d4", placeholder="e.g. Stable on oral meds, chest clear, ready for discharge planning")
+
+        dt_wr_predis = st.date_input("Predischarge Day Date", value=None, format="DD/MM/YYYY", key="dt_wr_predis")
+        str_wr_predis = dt_wr_predis.strftime("%d/%m/%Y") if dt_wr_predis else ""
         txt_daily_plan_predis = st.text_area("Predischarge Day Plan / Final Active Issues", value="", key="txt_daily_plan_predis", placeholder="e.g. Fit for discharge, home meds reconciled, RAPID clinic appointment in 2 weeks")
 
     txt_daily_plan_custom = st.text_area("Overall Ward Round Summary & Management Plan Notes", value="", key="txt_daily_plan_custom", placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi")
+
+    # --- Individual & Collective Daily Ward Round Note Generator ---
+    st.markdown("---")
+    st.markdown("#### 📥 Individual & Collective Daily Ward Round Note Generator")
+    st.caption("Generate and download individual daily ward round progress notes OR compile all days into a single report.")
+
+    col_wr_ex1, col_wr_ex2 = st.columns(2)
+    with col_wr_ex1:
+        sel_wr_day_export = st.selectbox(
+            "Select Daily Ward Round to Preview / Export",
+            ["Ward Day 1", "Ward Day 2", "Ward Day 3", "Ward Day 4", "Predischarge Day", "ALL Days Combined"],
+            key="sel_wr_day_export"
+        )
+
+    # Map selected day text & date
+    day_plan_map = {
+        "Ward Day 1": (str_wr_d1, txt_daily_plan_d1),
+        "Ward Day 2": (str_wr_d2, txt_daily_plan_d2),
+        "Ward Day 3": (str_wr_d3, txt_daily_plan_d3),
+        "Ward Day 4": (str_wr_d4, txt_daily_plan_d4),
+        "Predischarge Day": (str_wr_predis, txt_daily_plan_predis)
+    }
+
+    if sel_wr_day_export == "ALL Days Combined":
+        all_day_lines = []
+        for d_label, (d_date, d_text) in day_plan_map.items():
+            if d_text.strip():
+                d_str = f" [{d_date}]" if d_date else ""
+                all_day_lines.append(f"• {d_label}{d_str}: {d_text.strip()}")
+        if txt_daily_plan_custom.strip():
+            all_day_lines.append(f"• Overall Management Summary: {txt_daily_plan_custom.strip()}")
+        wr_single_preview = "\n".join(all_day_lines) if all_day_lines else "• Nil ward round notes recorded."
+    else:
+        d_date, d_text = day_plan_map.get(sel_wr_day_export, ("", ""))
+        d_str = f" [{d_date}]" if d_date else ""
+        wr_single_preview = f"• {sel_wr_day_export}{d_str}: {d_text.strip()}" if d_text.strip() else f"• Nil notes recorded for {sel_wr_day_export}."
+
+    st.text_area(f"📋 Copyable Ward Round Progress Note ({sel_wr_day_export})", value=wr_single_preview, height=130, key="txt_wr_single_preview")
+
+    def generate_single_wr_docx(day_title, day_date_str, day_content):
+        wdoc = docx.Document()
+        p_hdr = wdoc.add_paragraph()
+        p_hdr.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_title = p_hdr.add_run(f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n")
+        r_title.bold = True
+        r_title.font.size = Pt(13)
+        p_hdr.add_run(f"Hospital Bukit Mertajam | {day_title} {f'({day_date_str})' if day_date_str else ''}\n")
+
+        p_pt = wdoc.add_paragraph()
+        p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed} | Physician: {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}\n").bold = True
+
+        m_stat = "Target ≥65 Met" if calc_map >= 65 else "Hypotension (<65)"
+        si_stat = "Elevated" if calc_shock_index >= 0.7 else "Normal"
+        sf_stat = "Normal (≥315)" if calc_sf_ratio >= 315 else "Hypoxemia"
+        rox_stat = "Low Risk (≥4.88)" if calc_rox_index >= 4.88 else "Intubation Risk"
+
+        p_vit = wdoc.add_paragraph()
+        p_vit.add_run("Bedside Haemodynamics & Critical Care Indices:\n").bold = True
+        p_vit.add_run(f"• MAP: {calc_map} mmHg ({m_stat}) | Shock Index: {calc_shock_index} ({si_stat}) | CrCl: {calc_crcl} mL/min\n")
+        p_vit.add_run(f"• S/F Ratio: {calc_sf_ratio} ({sf_stat}) | ROX Index: {calc_rox_index} ({rox_stat})\n\n")
+
+        p_plan = wdoc.add_paragraph()
+        p_plan.add_run(f"Ward Round Progression Note & Management Plan:\n").bold = True
+        p_plan.add_run(f"{day_content}\n\n")
+
+        buf = io.BytesIO()
+        wdoc.save(buf)
+        return buf.getvalue()
+
+    def generate_single_wr_pdf(day_title, day_date_str, day_content):
+        if not globals().get("HAS_REPORTLAB", False):
+            return b""
+        pbuf = io.BytesIO()
+        doc = SimpleDocTemplate(pbuf, pagesize=A4, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36)
+        styles = getSampleStyleSheet()
+        h_style = ParagraphStyle('WRH', parent=styles['Heading2'], fontSize=11, leading=14, textColor=colors.HexColor('#003366'))
+        b_style = ParagraphStyle('WRB', parent=styles['Normal'], fontSize=9.5, leading=13)
+        story = []
+        story.append(Paragraph(f"<b>ACUTE INTERNAL MEDICINE — DAILY WARD ROUND NOTE</b>", h_style))
+        story.append(Paragraph(f"<b>{day_title} {f'({day_date_str})' if day_date_str else ''}</b> | Patient: {patient_name} (RN: {rn_mrn})", b_style))
+        story.append(Spacer(1, 8))
+        story.append(Paragraph(f"<b>Bedside Vitals:</b> MAP {calc_map} mmHg, Shock Index {calc_shock_index}, CrCl {calc_crcl} mL/min", b_style))
+        story.append(Spacer(1, 8))
+        story.append(Paragraph(f"<b>Ward Round Plan:</b><br/>{day_content.replace(chr(10), '<br/>')}", b_style))
+        doc.build(story)
+        return pbuf.getvalue()
+
+    single_wr_docx = generate_single_wr_docx(sel_wr_day_export, day_plan_map.get(sel_wr_day_export, ("", ""))[0], wr_single_preview)
+    single_wr_pdf = generate_single_wr_pdf(sel_wr_day_export, day_plan_map.get(sel_wr_day_export, ("", ""))[0], wr_single_preview)
+
+    col_wrd1, col_wrd2 = st.columns(2)
+    with col_wrd1:
+        st.download_button(
+            label=f"📄 Download {sel_wr_day_export} Note (.docx)",
+            data=single_wr_docx,
+            file_name=f"Ward_Round_{sel_wr_day_export.replace(' ', '_')}_{rn_mrn if rn_mrn else 'Patient'}.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            use_container_width=True
+        )
+    with col_wrd2:
+        if globals().get("HAS_REPORTLAB", False) and single_wr_pdf:
+            st.download_button(
+                label=f"📑 Download {sel_wr_day_export} Note (.pdf)",
+                data=single_wr_pdf,
+                file_name=f"Ward_Round_{sel_wr_day_export.replace(' ', '_')}_{rn_mrn if rn_mrn else 'Patient'}.pdf",
+                mime="application/pdf",
+                use_container_width=True
+            )
 
     st.subheader("Standard Ward Care (To be Individualised)")
     st.caption("⚙️ Configure routine ward protocols and nursing targets for this patient.")
@@ -2829,11 +2952,19 @@ with tab6:
     daily_plan_predis = st.session_state.get('txt_daily_plan_predis', '').strip()
     daily_plan_custom = st.session_state.get('txt_daily_plan_custom', '').strip()
 
+    dt_d1_str = st.session_state.get('dt_wr_d1').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d1') else ""
+    dt_d2_str = st.session_state.get('dt_wr_d2').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d2') else ""
+    dt_d3_str = st.session_state.get('dt_wr_d3').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d3') else ""
+    dt_d4_str = st.session_state.get('dt_wr_d4').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_d4') else ""
+    dt_predis_str = st.session_state.get('dt_wr_predis').strftime("%d/%m/%Y") if st.session_state.get('dt_wr_predis') else ""
+    daily_plan_d4 = st.session_state.get('txt_daily_plan_d4', '').strip()
+
     dp_lines = []
-    if daily_plan_d1: dp_lines.append(f"  - Ward Day 1 Plan: {daily_plan_d1}")
-    if daily_plan_d2: dp_lines.append(f"  - Ward Day 2 Plan: {daily_plan_d2}")
-    if daily_plan_d3: dp_lines.append(f"  - Ward Day 3 Plan: {daily_plan_d3}")
-    if daily_plan_predis: dp_lines.append(f"  - Predischarge Plan: {daily_plan_predis}")
+    if daily_plan_d1: dp_lines.append(f"  - Ward Day 1{f' [{dt_d1_str}]' if dt_d1_str else ''}: {daily_plan_d1}")
+    if daily_plan_d2: dp_lines.append(f"  - Ward Day 2{f' [{dt_d2_str}]' if dt_d2_str else ''}: {daily_plan_d2}")
+    if daily_plan_d3: dp_lines.append(f"  - Ward Day 3{f' [{dt_d3_str}]' if dt_d3_str else ''}: {daily_plan_d3}")
+    if daily_plan_d4: dp_lines.append(f"  - Ward Day 4{f' [{dt_d4_str}]' if dt_d4_str else ''}: {daily_plan_d4}")
+    if daily_plan_predis: dp_lines.append(f"  - Predischarge Day{f' [{dt_predis_str}]' if dt_predis_str else ''}: {daily_plan_predis}")
     if daily_plan_custom: dp_lines.append(f"  - Ward Round Summary / Active Plan: {daily_plan_custom}")
     daily_plan_str = "• Daily Ward Round Progression & Plan:\n" + "\n".join(dp_lines) if dp_lines else "• Daily Ward Round Plan: Standard care completed"
 
