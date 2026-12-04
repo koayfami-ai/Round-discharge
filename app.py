@@ -824,7 +824,7 @@ def _unpack_lab_input(item):
         return vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6]
 
 st.set_page_config(
-    page_title="AIM Rapid Review Clinic Discharge & Referral Portal v48",
+    page_title="AIM Rapid Review Clinic Discharge & Referral Portal v80",
     page_icon="🏥",
     layout="wide"
 )
@@ -3325,22 +3325,15 @@ with tab7:
     txt_first = st.session_state.get('txt_wr_first', '').strip()
     dt_first = st.session_state.get('dt_wr_first')
     str_first = dt_first.strftime("%d/%m/%Y") if dt_first else ""
-    if txt_first: dp_lines.append(f"  - Ward First Review{f' [{str_first}]' if str_first else ''}: {txt_first}")
+    if txt_first: dp_lines.append(f"  - Ward First Review (Admission Round){f' [{str_first}]' if str_first else ''}: {txt_first}")
     
-    fu_count = st.session_state.get("followup_review_count", 2)
-    for i in range(1, fu_count + 1):
-        txt_fu = st.session_state.get(f"txt_wr_fu_{i}", "").strip()
-        dt_fu = st.session_state.get(f"dt_wr_fu_{i}")
-        str_fu = dt_fu.strftime("%d/%m/%Y") if dt_fu else ""
-        if txt_fu: dp_lines.append(f"  - Follow-up Review #{i}{f' [{str_fu}]' if str_fu else ''}: {txt_fu}")
-        
     txt_predis = st.session_state.get('txt_wr_predis', '').strip()
     dt_predis = st.session_state.get('dt_wr_predis')
     str_predis = dt_predis.strftime("%d/%m/%Y") if dt_predis else ""
-    if txt_predis: dp_lines.append(f"  - Predischarge Day Review{f' [{str_predis}]' if str_predis else ''}: {txt_predis}")
+    if txt_predis: dp_lines.append(f"  - Predischarge Day Review (Discharge Round){f' [{str_predis}]' if str_predis else ''}: {txt_predis}")
     
     txt_overall = st.session_state.get('txt_wr_overall', '').strip()
-    if txt_overall: dp_lines.append(f"  - Overall Management Summary: {txt_overall}")
+    if txt_overall: dp_lines.append(f"  - Overall Management Summary & Active Plan: {txt_overall}")
     daily_plan_str = "• Daily Ward Round Progression & Plan:\n" + "\n".join(dp_lines) if dp_lines else "• Daily Ward Round Plan: Standard care completed"
 
     summary_text += (
@@ -3522,9 +3515,9 @@ with tab7:
         summary_text += "• Nil pre-admission home medications withheld or discontinued.\n"
 
     summary_text += (
-        "\n[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
-        f"• AIM Clinic Plan: {aim_clinic_plan}\n"
-        f"• Other Clinic Follow-ups: {other_clinic_plan}\n"
+        "\n[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
+        f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan}\n"
+        f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan}\n"
         f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n"
         f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
     )
@@ -3802,10 +3795,10 @@ with tab7:
             p_meds.add_run("• Nil pre-admission home medications withheld or discontinued.\n")
 
         # Section 6
-        add_sec_heading("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]")
+        add_sec_heading("[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]")
         p_plan = doc.add_paragraph()
-        p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
-        p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
+        p_plan.add_run(f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan}\n")
+        p_plan.add_run(f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan}\n")
         p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n")
         p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
@@ -4092,10 +4085,10 @@ with tab7:
         story.append(Spacer(1, 4))
 
         # Section 6
-        story.append(Paragraph("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]", h_style))
+        story.append(Paragraph("[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]", h_style))
         plan_text = (
-            f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
-            f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
+            f"• <b>TCA AIM Rapid Review Clinic Plan:</b> {aim_clinic_plan}<br/>"
+            f"• <b>TCA Other Specialist Clinic Appointments:</b> {other_clinic_plan}<br/>"
             f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags}<br/><br/>"
             f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
@@ -4413,8 +4406,8 @@ with tab7:
 
         add_rsec_heading("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]")
         p_plan = rdoc.add_paragraph()
-        p_plan.add_run(f"• AIM Clinic Plan: {aim_clinic_plan}\n")
-        p_plan.add_run(f"• Other Clinic Follow-ups: {other_clinic_plan}\n")
+        p_plan.add_run(f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan}\n")
+        p_plan.add_run(f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan}\n")
         p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n")
         p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
@@ -4707,8 +4700,8 @@ with tab7:
 
         rstory.append(Paragraph("[ 6. FOLLOW-UP PLAN & REFER BACK CRITERIA ]", rh_style))
         rplan_text = (
-            f"• <b>AIM Clinic Plan:</b> {aim_clinic_plan}<br/>"
-            f"• <b>Other Clinic Follow-ups:</b> {other_clinic_plan}<br/>"
+            f"• <b>TCA AIM Rapid Review Clinic Plan:</b> {aim_clinic_plan}<br/>"
+            f"• <b>TCA Other Specialist Clinic Appointments:</b> {other_clinic_plan}<br/>"
             f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags}<br/><br/>"
             f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
