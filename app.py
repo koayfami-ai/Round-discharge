@@ -1169,32 +1169,79 @@ with tab3:
         )
 
     st.subheader("📅 Daily Ward Round Progression & Management Plan")
-    st.caption("⚡ Record daily ward round notes with individual dates. Download individual daily notes below OR compile them collectively into the final summary!")
+    st.caption("⚡ Record daily ward round notes with dates. Use the interactive **9-Point Note Builder** (VS, Pt Gen, POCUS, Inotropes, Oxygen, IV/Oral Meds, Ix Reviewed, Family Discussion, Plan) OR type directly into the text boxes!")
+
+    def _render_day_block(day_label, date_key, text_key, prefix_key):
+        dt_val = st.date_input(f"{day_label} Date", value=None, format="DD/MM/YYYY", key=date_key)
+        date_str = dt_val.strftime("%d/%m/%Y") if dt_val else ""
+        
+        col_b1, col_b2 = st.columns([3, 1])
+        with col_b2:
+            if st.button(f"📋 Insert 9-Point Template", key=f"btn_tpl_{prefix_key}", use_container_width=True):
+                st.session_state[text_key] = (
+                    "• VS: HR __ bpm, BP __/__ mmHg, RR __/min, SpO2 __% (FiO2 __%), Temp __°C\n"
+                    "• Pt Gen: Alert, comfortable, no acute distress\n"
+                    "• POCUS: Cardiac: __ | Lung: __ | IVC: __ | PLR: __\n"
+                    "• Inotropes: Nil / __\n"
+                    "• Oxygen Therapy: Room Air / __\n"
+                    "• IV & Oral Meds: __\n"
+                    "• Ix Reviewed: Labs: __ | ABG: __ | Imaging: __\n"
+                    "• Family Discussion: __\n"
+                    "• Plan: 1. __ 2. __"
+                )
+                st.rerun()
+
+        txt_val = st.text_area(f"{day_label} Plan / Progress Notes", value=st.session_state.get(text_key, ""), key=text_key, height=140, placeholder="e.g. VS, Pt Gen, POCUS, Inotropes, O2, IV/Oral Meds, Ix, Family Discussion, Plan")
+        
+        with st.expander(f"🛠️ Interactive 9-Point Note Builder ({day_label})", expanded=False):
+            st.caption(f"Fill any of the 9 structured fields below and click 'Compile Note' to populate {day_label}:")
+            c1, c2 = st.columns(2)
+            with c1:
+                v_vs = st.text_input("1. VS (Vital Signs)", key=f"txt_{prefix_key}_vs", placeholder="e.g. HR 88, BP 120/80, MAP 93, SpO2 98%")
+                v_gen = st.text_input("2. Pt Gen (General Condition)", key=f"txt_{prefix_key}_gen", placeholder="e.g. Alert, comfortable, no distress")
+                v_pocus = st.text_input("3. POCUS Findings", key=f"txt_{prefix_key}_pocus", placeholder="e.g. Cardiac EF ~55%, Lung Bilateral A-lines, IVC collapsible")
+                v_ino = st.text_input("4. Inotropes / Vasopressors", key=f"txt_{prefix_key}_ino", placeholder="e.g. Nil / Noradrenaline 0.05 mcg/kg/min")
+                v_o2 = st.text_input("5. Oxygen Therapy", key=f"txt_{prefix_key}_o2", placeholder="e.g. Room Air / HFNC 40L 0.4")
+            with c2:
+                v_meds = st.text_input("6. IV & Oral Meds", key=f"txt_{prefix_key}_meds", placeholder="e.g. IV Tazosin Day 3, T. Augmentin 625mg TDS")
+                v_ix = st.text_input("7. Ix Reviewed (Labs, ABG, Imaging)", key=f"txt_{prefix_key}_ix", placeholder="e.g. RP: Cr 110 (improving), ABG normal, CXR infiltrates clearing")
+                v_fam = st.text_input("8. Family Discussion", key=f"txt_{prefix_key}_fam", placeholder="e.g. Updated daughter on clinical progress & discharge plan")
+                v_plan = st.text_area("9. Plan (Management Plan)", key=f"txt_{prefix_key}_plan", height=68, placeholder="e.g. 1. Complete IV Tazosin 5d 2. Step down to oral 3. Repeat RP predischarge")
+            
+            if st.button(f"⚡ Compile 9-Point Note into {day_label}", key=f"btn_apply_{prefix_key}", use_container_width=True):
+                compiled_parts = []
+                if v_vs.strip(): compiled_parts.append(f"• VS: {v_vs.strip()}")
+                if v_gen.strip(): compiled_parts.append(f"• Pt Gen: {v_gen.strip()}")
+                if v_pocus.strip(): compiled_parts.append(f"• POCUS: {v_pocus.strip()}")
+                if v_ino.strip(): compiled_parts.append(f"• Inotropes: {v_ino.strip()}")
+                if v_o2.strip(): compiled_parts.append(f"• Oxygen Therapy: {v_o2.strip()}")
+                if v_meds.strip(): compiled_parts.append(f"• IV & Oral Meds: {v_meds.strip()}")
+                if v_ix.strip(): compiled_parts.append(f"• Ix Reviewed: {v_ix.strip()}")
+                if v_fam.strip(): compiled_parts.append(f"• Family Discussion: {v_fam.strip()}")
+                if v_plan.strip(): compiled_parts.append(f"• Plan: {v_plan.strip()}")
+                
+                if compiled_parts:
+                    st.session_state[text_key] = "\n".join(compiled_parts)
+                    st.success(f"✅ 9-Point Note compiled into {day_label}!")
+                    st.rerun()
+                else:
+                    st.warning("⚠️ Please fill in at least one of the 9 fields above before compiling.")
+        return date_str, txt_val
 
     col_dp1, col_dp2 = st.columns(2)
     with col_dp1:
-        dt_wr_d1 = st.date_input("Ward Day 1 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d1")
-        str_wr_d1 = dt_wr_d1.strftime("%d/%m/%Y") if dt_wr_d1 else ""
-        txt_daily_plan_d1 = st.text_area("Ward Day 1 Plan / Progress Notes", value="", key="txt_daily_plan_d1", placeholder="e.g. Started IV Tazosin 4.5g TDS, diuresis with IV Frusemide 40mg BD, fluid balance target -500ml")
-
-        dt_wr_d2 = st.date_input("Ward Day 2 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d2")
-        str_wr_d2 = dt_wr_d2.strftime("%d/%m/%Y") if dt_wr_d2 else ""
-        txt_daily_plan_d2 = st.text_area("Ward Day 2 Plan / Progress Notes", value="", key="txt_daily_plan_d2", placeholder="e.g. Symptoms improving, creatinine stable, weaned O2 to 2L NC, step down diuresis")
-
-        dt_wr_d3 = st.date_input("Ward Day 3 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d3")
-        str_wr_d3 = dt_wr_d3.strftime("%d/%m/%Y") if dt_wr_d3 else ""
-        txt_daily_plan_d3 = st.text_area("Ward Day 3 Plan / Progress Notes", value="", key="txt_daily_plan_d3", placeholder="e.g. Off IV antibiotics, switched to Oral Augmentin 625mg TDS x 5 days, ambulating well")
+        str_wr_d1, txt_daily_plan_d1 = _render_day_block("Ward Day 1", "dt_wr_d1", "txt_daily_plan_d1", "d1")
+        st.markdown("---")
+        str_wr_d2, txt_daily_plan_d2 = _render_day_block("Ward Day 2", "dt_wr_d2", "txt_daily_plan_d2", "d2")
+        st.markdown("---")
+        str_wr_d3, txt_daily_plan_d3 = _render_day_block("Ward Day 3", "dt_wr_d3", "txt_daily_plan_d3", "d3")
 
     with col_dp2:
-        dt_wr_d4 = st.date_input("Ward Day 4 Date", value=None, format="DD/MM/YYYY", key="dt_wr_d4")
-        str_wr_d4 = dt_wr_d4.strftime("%d/%m/%Y") if dt_wr_d4 else ""
-        txt_daily_plan_d4 = st.text_area("Ward Day 4 Plan / Progress Notes", value="", key="txt_daily_plan_d4", placeholder="e.g. Stable on oral meds, chest clear, ready for discharge planning")
-
-        dt_wr_predis = st.date_input("Predischarge Day Date", value=None, format="DD/MM/YYYY", key="dt_wr_predis")
-        str_wr_predis = dt_wr_predis.strftime("%d/%m/%Y") if dt_wr_predis else ""
-        txt_daily_plan_predis = st.text_area("Predischarge Day Plan / Final Active Issues", value="", key="txt_daily_plan_predis", placeholder="e.g. Fit for discharge, home meds reconciled, RAPID clinic appointment in 2 weeks")
-
-    txt_daily_plan_custom = st.text_area("Overall Ward Round Summary & Management Plan Notes", value="", key="txt_daily_plan_custom", placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi")
+        str_wr_d4, txt_daily_plan_d4 = _render_day_block("Ward Day 4", "dt_wr_d4", "txt_daily_plan_d4", "d4")
+        st.markdown("---")
+        str_wr_predis, txt_daily_plan_predis = _render_day_block("Predischarge Day", "dt_wr_predis", "txt_daily_plan_predis", "predis")
+        st.markdown("---")
+        txt_daily_plan_custom = st.text_area("Overall Ward Round Summary & Management Plan Notes", value=st.session_state.get("txt_daily_plan_custom", ""), key="txt_daily_plan_custom", height=140, placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi")
 
     # --- Individual & Collective Daily Ward Round Note Generator ---
     st.markdown("---")
