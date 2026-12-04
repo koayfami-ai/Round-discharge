@@ -1008,13 +1008,14 @@ with col_reset:
     st.button("🧹 Clear All / Reset Form", on_click=_reset_all_session_state, use_container_width=True)
 
 # Tabs for input
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
     "1. Demographics",
     "2. Problem List & Comorbidities",
-    "3. Progress, POCUS & Resuscitation",
-    "4. Lab & Imaging Trends",
-    "5. Medications",
-    "6. Review & Export"
+    "3. Presentation & Initial Acute Interventions",
+    "4. Ward Clinical Progress, Haemodynamics & Daily Rounds",
+    "5. Lab & Imaging Trends",
+    "6. Discharge Medications",
+    "7. Review & Export"
 ])
 
 with tab1:
@@ -1275,72 +1276,12 @@ with tab2:
         func_notes = st.text_input("Remarks", value="", key="txt_func_notes")
 
 with tab3:
-    st.header("3. Ward Clinical Progress, POCUS & Resuscitation Directives")
+    st.header("3. Main Presentation & Initial Acute Interventions")
     
-    st.subheader("🏥 Bedside Critical Care & Haemodynamic Calculators")
-    st.caption("⚡ Auto-calculates MAP, Shock Index, S/F Ratio, ROX Index, and Cockcroft-Gault CrCl in real-time!")
-
-    c_cc1, c_cc2, c_cc3 = st.columns(3)
-    with c_cc1:
-        rev_physician = st.text_input("Reviewing Physician", value="Dr Carmen Koay Gaik Bee", key="txt_rev_physician")
-        pt_weight_kg = st.number_input("Patient Weight (kg)", min_value=10.0, max_value=250.0, value=60.0, step=0.5, key="num_pt_weight_kg")
-        crt_sec = st.number_input("Capillary Refill Time (CRT sec)", min_value=0.0, max_value=20.0, value=2.0, step=0.1, key="num_crt_sec")
-        periphery_status = st.selectbox("Periphery", ["Warm", "Cold", "Mottled"], key="sel_periphery_status")
-
-    with c_cc2:
-        hr_bpm = st.number_input("Heart Rate (bpm)", min_value=0, max_value=300, value=90, key="num_hr_bpm")
-        rr_min = st.number_input("Respiratory Rate (/min)", min_value=0, max_value=80, value=18, key="num_rr_min")
-        sbp_mmHg = st.number_input("Systolic BP (mmHg)", min_value=0, max_value=300, value=120, key="num_sbp_mmHg")
-        dbp_mmHg = st.number_input("Diastolic BP (mmHg)", min_value=0, max_value=200, value=80, key="num_dbp_mmHg")
-
-    with c_cc3:
-        spo2_pct = st.number_input("SpO2 (%)", min_value=0, max_value=100, value=98, key="num_spo2_pct")
-        fio2_pct = st.number_input("FiO2 (%)", min_value=21, max_value=100, value=21, key="num_fio2_pct")
-        mental_status = st.text_input("Mental Status / GCS", value="Alert, GCS 15/15", key="txt_mental_status")
-        serum_lactate = st.number_input("Serum Lactate (mmol/L)", min_value=0.0, max_value=30.0, value=1.2, step=0.1, key="num_serum_lactate")
-
-    # Auto-Calculated Outputs Display
-    calc_map = round(dbp_mmHg + (sbp_mmHg - dbp_mmHg) / 3.0, 1) if sbp_mmHg > 0 else 0.0
-    calc_shock_index = round(hr_bpm / sbp_mmHg, 2) if sbp_mmHg > 0 else 0.0
-    calc_sf_ratio = round((spo2_pct / fio2_pct) * 100.0, 1) if fio2_pct > 0 else 0.0
-    calc_rox_index = round((spo2_pct / fio2_pct) / (rr_min if rr_min > 0 else 1.0), 2) if fio2_pct > 0 else 0.0
-
-    pt_age_val = 65
-    try:
-        pt_age_str = st.session_state.get('age_sex', '65')
-        age_match = re.search(r'\d+', str(pt_age_str))
-        if age_match:
-            pt_age_val = int(age_match.group(0))
-    except Exception:
-        pt_age_val = 65
-
-    scr_val_umol = 100.0
-    try:
-        scr_val_umol = float(st.session_state.get('sel_creat_d5', 100) or 100)
-    except Exception:
-        scr_val_umol = 100.0
-
-    is_female = 'f' in str(st.session_state.get('age_sex', '')).lower() or 'female' in str(st.session_state.get('age_sex', '')).lower()
-    calc_crcl = round(((140 - pt_age_val) * pt_weight_kg) / (0.814 * scr_val_umol) * (0.85 if is_female else 1.0), 1) if scr_val_umol > 0 else 0.0
-
-    st.markdown("##### 📊 Live Auto-Calculated Haemodynamic & Respiratory Parameters")
-    m_col1, m_col2, m_col3, m_col4, m_col5 = st.columns(5)
-    with m_col1:
-        st.metric("Calculated MAP", f"{calc_map} mmHg", delta="≥ 65 mmHg Target" if calc_map >= 65 else "Hypotension Alert!", delta_color="normal" if calc_map >= 65 else "inverse")
-    with m_col2:
-        st.metric("Shock Index", f"{calc_shock_index}", delta="Normal (<0.7)" if calc_shock_index < 0.7 else "Elevated (Shock Risk)", delta_color="normal" if calc_shock_index < 0.7 else "inverse")
-    with m_col3:
-        st.metric("S/F Ratio", f"{calc_sf_ratio}", delta="≥ 315 Normal" if calc_sf_ratio >= 315 else "< 315 Hypoxemia", delta_color="normal" if calc_sf_ratio >= 315 else "inverse")
-    with m_col4:
-        st.metric("ROX Index", f"{calc_rox_index}", delta="≥ 4.88 Safe" if calc_rox_index >= 4.88 else "< 4.88 High Intubation Risk", delta_color="normal" if calc_rox_index >= 4.88 else "inverse")
-    with m_col5:
-        st.metric("Cockcroft CrCl", f"{calc_crcl} mL/min", delta="Normal / Mild" if calc_crcl >= 60 else "Renal Impairment", delta_color="normal" if calc_crcl >= 60 else "inverse")
-
-    st.markdown("---")
-    st.subheader("Main Presentation & Acute Interventions")
-    presentation = st.text_area("Main Presentation & Associated Symptoms/Signs", value="", key="txt_presentation")
+    st.subheader("Main Presentation & Associated Symptoms/Signs")
+    presentation = st.text_area("Main Presentation & Associated Symptoms/Signs", value="", key="txt_presentation", height=120, placeholder="e.g. 68yo male presented with severe shortness of breath, fever x 3 days, cough with rusty sputum...")
         
-    st.markdown("#### 🚑 Initial Acute Interventions")
+    st.markdown("#### 🚑 Initial Acute Interventions (ED / Admission)")
     col_int1, col_int2 = st.columns(2)
     with col_int1:
         int_o2 = st.text_input("Oxygen Therapy", value="", key="txt_int_o2")
@@ -1357,6 +1298,9 @@ with tab3:
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
         ed_scan_findings = st.text_area("Scan Findings", value="", key="txt_ed_scan_findings", placeholder="e.g. Bilateral B-lines at lung bases, IVC 2.1cm non-collapsible, no pericardial effusion")
+
+with tab4:
+    st.header("4. Ward Clinical Progress, Bedside Haemodynamics & Daily Round Notes")
 
     st.subheader("Ward Clinical Progress & Hemodynamic Monitoring")
     col_prog1, col_prog2 = st.columns(2)
@@ -1382,238 +1326,6 @@ with tab3:
             key="txt_inotropes_remarks",
             placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026"
         )
-
-    st.subheader("📅 Daily Ward Round Progression & Management Plan")
-    st.caption("⚡ Record daily ward round notes with dates. Use the interactive **9-Point Note Builder** (VS, Pt Gen, POCUS, Inotropes, Oxygen, IV/Oral Meds, Ix Reviewed, Family Discussion, Plan) OR type directly into the text boxes!")
-
-    def _render_day_block(day_label, date_key, text_key, prefix_key):
-        dt_val = st.date_input(f"{day_label} Date", value=None, format="DD/MM/YYYY", key=date_key)
-        date_str = dt_val.strftime("%d/%m/%Y") if dt_val else ""
-        
-        col_b1, col_b2 = st.columns([1.6, 1])
-        with col_b1:
-            if st.button(f"⚡ Copy Live Problem List, Vitals & Meds", key=f"btn_copy_live_{prefix_key}", use_container_width=True):
-                active_prob_str = _get_active_problem_list_summary(st.session_state)
-                live_hr = st.session_state.get('num_hr_bpm', 90)
-                live_sbp = st.session_state.get('num_sbp_mmHg', 120)
-                live_dbp = st.session_state.get('num_dbp_mmHg', 80)
-                live_rr = st.session_state.get('num_rr_min', 18)
-                live_spo2 = st.session_state.get('num_spo2_pct', 98)
-                live_fio2 = st.session_state.get('num_fio2_pct', 21)
-                
-                live_pocus_h = st.session_state.get('txt_pocus_heart', '')
-                live_pocus_l = st.session_state.get('txt_pocus_lung', '')
-                live_pocus_v = st.session_state.get('txt_pocus_vessels', '')
-                pocus_summary_str = f"Cardiac: {live_pocus_h or 'EF normal'} | Lung: {live_pocus_l or 'A-lines'} | Vessels: {live_pocus_v or 'IVC collapsible'}"
-                
-                live_ino_list = st.session_state.get('mult_inotropes_ward', [])
-                live_ino_rem = st.session_state.get('txt_inotropes_remarks', '')
-                ino_summary_str = ", ".join(live_ino_list) if live_ino_list else "Nil"
-                if live_ino_rem: ino_summary_str += f" ({live_ino_rem})"
-                
-                live_o2_mod = st.session_state.get('sel_max_o2', 'Room Air')
-                live_o2_fio2 = st.session_state.get('txt_max_fio2', '21')
-                o2_summary_str = f"{live_o2_mod} (FiO2 {live_o2_fio2}%)"
-                
-                live_meds_custom = st.session_state.get('txt_inmed_custom', '')
-                meds_summary_str = live_meds_custom if live_meds_custom else "As prescribed on chart"
-                
-                live_ecg = st.session_state.get('txt_ecg', '')
-                live_cxr = st.session_state.get('txt_cxr', '')
-                ix_summary_str = f"ECG: {live_ecg or 'Normal'} | CXR: {live_cxr or 'Clear'}"
-                
-                live_resus = st.session_state.get('sel_resus_status', 'Full Code')
-                
-                st.session_state[text_key] = (
-                    f"• 1. Problem List: {active_prob_str}\n"
-                    f"• 2. VS: HR {live_hr} bpm, BP {live_sbp}/{live_dbp} mmHg, RR {live_rr}/min, SpO2 {live_spo2}% (FiO2 {live_fio2}%)\n"
-                    f"• 3. Pt Gen & Perfusion: Alert, comfortable, CRT <2s, lactate normal\n"
-                    f"• 4. POCUS: {pocus_summary_str}\n"
-                    f"• 5. Inotropes: {ino_summary_str}\n"
-                    f"• 6. Oxygen Therapy: {o2_summary_str}\n"
-                    f"• 7. IV & Oral Meds: {meds_summary_str}\n"
-                    f"• 8. Ix Reviewed: {ix_summary_str}\n"
-                    f"• 9. Family & Plan: Code: {live_resus} | Plan: Continue current care"
-                )
-                st.rerun()
-
-        with col_b2:
-            if st.button(f"📋 Blank 9-Point Template", key=f"btn_tpl_{prefix_key}", use_container_width=True):
-                active_prob_str = _get_active_problem_list_summary(st.session_state)
-                st.session_state[text_key] = (
-                    f"• 1. Problem List: {active_prob_str}\n"
-                    "• 2. VS: HR __ bpm, BP __/__ mmHg, RR __/min, SpO2 __% (FiO2 __%)\n"
-                    "• 3. Pt Gen & Perfusion: Alert, comfortable, no acute distress\n"
-                    "• 4. POCUS: Cardiac: __ | Lung: __ | IVC: __ | PLR: __\n"
-                    "• 5. Inotropes: Nil / __\n"
-                    "• 6. Oxygen Therapy: Room Air / __\n"
-                    "• 7. IV & Oral Meds: __\n"
-                    "• 8. Ix Reviewed: Labs: __ | ABG: __ | Imaging: __\n"
-                    "• 9. Family & Plan: 1. __ 2. __"
-                )
-                st.rerun()
-
-        txt_val = st.text_area(f"{day_label} Plan / Progress Notes", value=st.session_state.get(text_key, ""), key=text_key, height=150, placeholder="e.g. 1. Problem List, 2. VS, 3. Pt Gen, 4. POCUS, 5. Inotropes, 6. O2, 7. Meds, 8. Ix, 9. Family & Plan")
-        
-        with st.expander(f"🛠️ Interactive 9-Point Note Builder ({day_label})", expanded=False):
-            st.caption(f"Fill any of the 9 structured fields below and click 'Compile Note' to populate {day_label}:")
-            active_prob_str = _get_active_problem_list_summary(st.session_state)
-            
-            c1, c2 = st.columns(2)
-            with c1:
-                v_prob = st.text_input("1. Problem List / Diagnoses", value=active_prob_str, key=f"txt_{prefix_key}_prob")
-                v_vs = st.text_input("2. VS (Vital Signs)", key=f"txt_{prefix_key}_vs", placeholder="e.g. HR 88, BP 120/80, MAP 93, SpO2 98%")
-                v_gen = st.text_input("3. Pt Gen (General Condition)", key=f"txt_{prefix_key}_gen", placeholder="e.g. Alert, comfortable, CRT <2s")
-                v_pocus = st.text_input("4. POCUS Findings", key=f"txt_{prefix_key}_pocus", placeholder="e.g. Cardiac EF ~55%, Lung Bilateral A-lines")
-                v_ino = st.text_input("5. Inotropes / Vasopressors", key=f"txt_{prefix_key}_ino", placeholder="e.g. Nil / Noradrenaline 0.05 mcg/kg/min")
-            with c2:
-                v_o2 = st.text_input("6. Oxygen Therapy", key=f"txt_{prefix_key}_o2", placeholder="e.g. Room Air / HFNC 40L 0.4")
-                v_meds = st.text_input("7. IV & Oral Meds", key=f"txt_{prefix_key}_meds", placeholder="e.g. IV Tazosin Day 3, T. Augmentin 625mg TDS")
-                v_ix = st.text_input("8. Ix Reviewed (Labs, ABG, CXR)", key=f"txt_{prefix_key}_ix", placeholder="e.g. RP: Cr 110 (improving), CXR clearing")
-                v_fam = st.text_area("9. Family & Plan", key=f"txt_{prefix_key}_plan", height=68, placeholder="e.g. Updated family. 1. Complete IV Tazosin 2. Repeat RP")
-            
-            if st.button(f"⚡ Compile 9-Point Note into {day_label}", key=f"btn_apply_{prefix_key}", use_container_width=True):
-                compiled_parts = []
-                if v_prob.strip(): compiled_parts.append(f"• 1. Problem List: {v_prob.strip()}")
-                if v_vs.strip(): compiled_parts.append(f"• 2. VS: {v_vs.strip()}")
-                if v_gen.strip(): compiled_parts.append(f"• 3. Pt Gen & Perfusion: {v_gen.strip()}")
-                if v_pocus.strip(): compiled_parts.append(f"• 4. POCUS: {v_pocus.strip()}")
-                if v_ino.strip(): compiled_parts.append(f"• 5. Inotropes: {v_ino.strip()}")
-                if v_o2.strip(): compiled_parts.append(f"• 6. Oxygen Therapy: {v_o2.strip()}")
-                if v_meds.strip(): compiled_parts.append(f"• 7. IV & Oral Meds: {v_meds.strip()}")
-                if v_ix.strip(): compiled_parts.append(f"• 8. Ix Reviewed: {v_ix.strip()}")
-                if v_fam.strip(): compiled_parts.append(f"• 9. Family & Plan: {v_fam.strip()}")
-                
-                if compiled_parts:
-                    st.session_state[text_key] = "\n".join(compiled_parts)
-                    st.success(f"✅ 9-Point Note compiled into {day_label}!")
-                    st.rerun()
-                else:
-                    st.warning("⚠️ Please fill in at least one of the 9 fields above before compiling.")
-        return date_str, txt_val
-
-    col_dp1, col_dp2 = st.columns(2)
-    with col_dp1:
-        str_wr_d1, txt_daily_plan_d1 = _render_day_block("Ward Day 1", "dt_wr_d1", "txt_daily_plan_d1", "d1")
-        st.markdown("---")
-        str_wr_d2, txt_daily_plan_d2 = _render_day_block("Ward Day 2", "dt_wr_d2", "txt_daily_plan_d2", "d2")
-        st.markdown("---")
-        str_wr_d3, txt_daily_plan_d3 = _render_day_block("Ward Day 3", "dt_wr_d3", "txt_daily_plan_d3", "d3")
-
-    with col_dp2:
-        str_wr_d4, txt_daily_plan_d4 = _render_day_block("Ward Day 4", "dt_wr_d4", "txt_daily_plan_d4", "d4")
-        st.markdown("---")
-        str_wr_predis, txt_daily_plan_predis = _render_day_block("Predischarge Day", "dt_wr_predis", "txt_daily_plan_predis", "predis")
-        st.markdown("---")
-        txt_daily_plan_custom = st.text_area("Overall Ward Round Summary & Management Plan Notes", value=st.session_state.get("txt_daily_plan_custom", ""), key="txt_daily_plan_custom", height=140, placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi")
-
-    # --- Individual & Collective Daily Ward Round Note Generator ---
-    st.markdown("---")
-    st.markdown("#### 📥 Individual & Collective Daily Ward Round Note Generator")
-    st.caption("Generate and download individual daily ward round progress notes OR compile all days into a single report.")
-
-    col_wr_ex1, col_wr_ex2 = st.columns(2)
-    with col_wr_ex1:
-        sel_wr_day_export = st.selectbox(
-            "Select Daily Ward Round to Preview / Export",
-            ["Ward Day 1", "Ward Day 2", "Ward Day 3", "Ward Day 4", "Predischarge Day", "ALL Days Combined"],
-            key="sel_wr_day_export"
-        )
-
-    # Map selected day text & date
-    day_plan_map = {
-        "Ward Day 1": (str_wr_d1, txt_daily_plan_d1),
-        "Ward Day 2": (str_wr_d2, txt_daily_plan_d2),
-        "Ward Day 3": (str_wr_d3, txt_daily_plan_d3),
-        "Ward Day 4": (str_wr_d4, txt_daily_plan_d4),
-        "Predischarge Day": (str_wr_predis, txt_daily_plan_predis)
-    }
-
-    if sel_wr_day_export == "ALL Days Combined":
-        all_day_lines = []
-        for d_label, (d_date, d_text) in day_plan_map.items():
-            if d_text.strip():
-                d_str = f" [{d_date}]" if d_date else ""
-                all_day_lines.append(f"• {d_label}{d_str}: {d_text.strip()}")
-        if txt_daily_plan_custom.strip():
-            all_day_lines.append(f"• Overall Management Summary: {txt_daily_plan_custom.strip()}")
-        wr_single_preview = "\n".join(all_day_lines) if all_day_lines else "• Nil ward round notes recorded."
-    else:
-        d_date, d_text = day_plan_map.get(sel_wr_day_export, ("", ""))
-        d_str = f" [{d_date}]" if d_date else ""
-        wr_single_preview = f"• {sel_wr_day_export}{d_str}: {d_text.strip()}" if d_text.strip() else f"• Nil notes recorded for {sel_wr_day_export}."
-
-    st.text_area(f"📋 Copyable Ward Round Progress Note ({sel_wr_day_export})", value=wr_single_preview, height=130, key="txt_wr_single_preview")
-
-    def generate_single_wr_docx(day_title, day_date_str, day_content):
-        wdoc = docx.Document()
-        p_hdr = wdoc.add_paragraph()
-        p_hdr.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_title = p_hdr.add_run(f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n")
-        r_title.bold = True
-        r_title.font.size = Pt(13)
-        p_hdr.add_run(f"Hospital Bukit Mertajam | {day_title} {f'({day_date_str})' if day_date_str else ''}\n")
-
-        p_pt = wdoc.add_paragraph()
-        p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed} | Physician: {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}\n").bold = True
-
-        m_stat = "Target ≥65 Met" if calc_map >= 65 else "Hypotension (<65)"
-        si_stat = "Elevated" if calc_shock_index >= 0.7 else "Normal"
-        sf_stat = "Normal (≥315)" if calc_sf_ratio >= 315 else "Hypoxemia"
-        rox_stat = "Low Risk (≥4.88)" if calc_rox_index >= 4.88 else "Intubation Risk"
-
-        p_vit = wdoc.add_paragraph()
-        p_vit.add_run("Bedside Haemodynamics & Critical Care Indices:\n").bold = True
-        p_vit.add_run(f"• MAP: {calc_map} mmHg ({m_stat}) | Shock Index: {calc_shock_index} ({si_stat}) | CrCl: {calc_crcl} mL/min\n")
-        p_vit.add_run(f"• S/F Ratio: {calc_sf_ratio} ({sf_stat}) | ROX Index: {calc_rox_index} ({rox_stat})\n\n")
-
-        p_plan = wdoc.add_paragraph()
-        p_plan.add_run(f"Ward Round Progression Note & Management Plan:\n").bold = True
-        p_plan.add_run(f"{day_content}\n\n")
-
-        buf = io.BytesIO()
-        wdoc.save(buf)
-        return buf.getvalue()
-
-    def generate_single_wr_pdf(day_title, day_date_str, day_content):
-        if not globals().get("HAS_REPORTLAB", False):
-            return b""
-        pbuf = io.BytesIO()
-        doc = SimpleDocTemplate(pbuf, pagesize=A4, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36)
-        styles = getSampleStyleSheet()
-        h_style = ParagraphStyle('WRH', parent=styles['Heading2'], fontSize=11, leading=14, textColor=colors.HexColor('#003366'))
-        b_style = ParagraphStyle('WRB', parent=styles['Normal'], fontSize=9.5, leading=13)
-        story = []
-        story.append(Paragraph(f"<b>ACUTE INTERNAL MEDICINE — DAILY WARD ROUND NOTE</b>", h_style))
-        story.append(Paragraph(f"<b>{day_title} {f'({day_date_str})' if day_date_str else ''}</b> | Patient: {patient_name} (RN: {rn_mrn})", b_style))
-        story.append(Spacer(1, 8))
-        story.append(Paragraph(f"<b>Bedside Vitals:</b> MAP {calc_map} mmHg, Shock Index {calc_shock_index}, CrCl {calc_crcl} mL/min", b_style))
-        story.append(Spacer(1, 8))
-        story.append(Paragraph(f"<b>Ward Round Plan:</b><br/>{day_content.replace(chr(10), '<br/>')}", b_style))
-        doc.build(story)
-        return pbuf.getvalue()
-
-    single_wr_docx = generate_single_wr_docx(sel_wr_day_export, day_plan_map.get(sel_wr_day_export, ("", ""))[0], wr_single_preview)
-    single_wr_pdf = generate_single_wr_pdf(sel_wr_day_export, day_plan_map.get(sel_wr_day_export, ("", ""))[0], wr_single_preview)
-
-    col_wrd1, col_wrd2 = st.columns(2)
-    with col_wrd1:
-        st.download_button(
-            label=f"📄 Download {sel_wr_day_export} Note (.docx)",
-            data=single_wr_docx,
-            file_name=f"Ward_Round_{sel_wr_day_export.replace(' ', '_')}_{rn_mrn if rn_mrn else 'Patient'}.docx",
-            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            use_container_width=True
-        )
-    with col_wrd2:
-        if globals().get("HAS_REPORTLAB", False) and single_wr_pdf:
-            st.download_button(
-                label=f"📑 Download {sel_wr_day_export} Note (.pdf)",
-                data=single_wr_pdf,
-                file_name=f"Ward_Round_{sel_wr_day_export.replace(' ', '_')}_{rn_mrn if rn_mrn else 'Patient'}.pdf",
-                mime="application/pdf",
-                use_container_width=True
-            )
 
     st.subheader("Standard Ward Care (To be Individualised)")
     st.caption("⚙️ Configure routine ward protocols and nursing targets for this patient.")
@@ -1668,224 +1380,106 @@ with tab3:
             inmed_list.append(f"• IV Unasyn {u_dose} {u_freq} [Started: {u_start if u_start else 'N/A'} | Completed: {u_comp if u_comp else 'N/A'}]")
 
         # 2. IV Augmentin
-        chk_aug = st.checkbox("IV Augmentin (Amoxicillin/Clavulanic Acid)", key="chk_in_aug")
+        chk_aug = st.checkbox("IV Augmentin (Co-amoxiclav)", key="chk_in_aug")
         if chk_aug:
             c_d, c_f = st.columns(2)
-            aug_dose = c_d.selectbox("Dose", ["1.2g"], key="sel_in_aug_d")
-            aug_freq = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_in_aug_f")
+            a_dose = c_d.selectbox("Dose", ["1.2g", "600mg"], key="sel_in_aug_d")
+            a_freq = c_f.selectbox("Freq", ["TDS", "BD", "QID"], key="sel_in_aug_f")
             c_s, c_c = st.columns(2)
-            aug_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_aug_s")
-            aug_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_aug_c")
-            aug_start = aug_s_dt.strftime("%d/%m/%Y") if aug_s_dt else ""
-            aug_comp = aug_c_dt.strftime("%d/%m/%Y") if aug_c_dt else ""
-            inmed_list.append(f"• IV Augmentin {aug_dose} {aug_freq} [Started: {aug_start if aug_start else 'N/A'} | Completed: {aug_comp if aug_comp else 'N/A'}]")
+            a_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_aug_s")
+            a_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_aug_c")
+            a_start = a_s_dt.strftime("%d/%m/%Y") if a_s_dt else ""
+            a_comp = a_c_dt.strftime("%d/%m/%Y") if a_c_dt else ""
+            inmed_list.append(f"• IV Augmentin {a_dose} {a_freq} [Started: {a_start if a_start else 'N/A'} | Completed: {a_comp if a_comp else 'N/A'}]")
 
-        # 3. IV Cloxacillin
-        chk_cloxa_iv = st.checkbox("IV Cloxacillin", key="chk_in_cloxa_iv")
-        if chk_cloxa_iv:
+        # 3. IV Ceftriaxone
+        chk_roce = st.checkbox("IV Ceftriaxone (Rocephin)", key="chk_in_roce")
+        if chk_roce:
             c_d, c_f = st.columns(2)
-            cloxa_iv_dose = c_d.selectbox("Dose", ["500 mg", "1 g", "2 g"], key="sel_in_cloxa_iv_d")
-            cloxa_iv_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_in_cloxa_iv_f")
+            r_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_roce_d")
+            r_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_roce_f")
             c_s, c_c = st.columns(2)
-            cloxa_iv_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cloxa_iv_s")
-            cloxa_iv_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cloxa_iv_c")
-            cloxa_iv_start = cloxa_iv_s_dt.strftime("%d/%m/%Y") if cloxa_iv_s_dt else ""
-            cloxa_iv_comp = cloxa_iv_c_dt.strftime("%d/%m/%Y") if cloxa_iv_c_dt else ""
-            inmed_list.append(f"• IV Cloxacillin {cloxa_iv_dose} {cloxa_iv_freq} [Started: {cloxa_iv_start if cloxa_iv_start else 'N/A'} | Completed: {cloxa_iv_comp if cloxa_iv_comp else 'N/A'}]")
+            r_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_roce_s")
+            r_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_roce_c")
+            r_start = r_s_dt.strftime("%d/%m/%Y") if r_s_dt else ""
+            r_comp = r_c_dt.strftime("%d/%m/%Y") if r_c_dt else ""
+            inmed_list.append(f"• IV Ceftriaxone {r_dose} {r_freq} [Started: {r_start if r_start else 'N/A'} | Completed: {r_comp if r_comp else 'N/A'}]")
 
-        # 4. IV Cefazolin
-        chk_cefaz_iv = st.checkbox("IV Cefazolin", key="chk_in_cefaz_iv")
-        if chk_cefaz_iv:
+        # 4. IV Tazosin
+        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
+        if chk_tazo:
             c_d, c_f = st.columns(2)
-            cefaz_iv_dose = c_d.selectbox("Dose", ["1 g", "500 mg", "2 g"], key="sel_in_cefaz_iv_d")
-            cefaz_iv_freq = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_cefaz_iv_f")
+            t_dose = c_d.selectbox("Dose", ["4.5g", "2.25g"], key="sel_in_tazo_d")
+            t_freq = c_f.selectbox("Freq", ["TDS", "QID", "BD"], key="sel_in_tazo_f")
             c_s, c_c = st.columns(2)
-            cefaz_iv_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cefaz_iv_s")
-            cefaz_iv_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cefaz_iv_c")
-            cefaz_iv_start = cefaz_iv_s_dt.strftime("%d/%m/%Y") if cefaz_iv_s_dt else ""
-            cefaz_iv_comp = cefaz_iv_c_dt.strftime("%d/%m/%Y") if cefaz_iv_c_dt else ""
-            inmed_list.append(f"• IV Cefazolin {cefaz_iv_dose} {cefaz_iv_freq} [Started: {cefaz_iv_start if cefaz_iv_start else 'N/A'} | Completed: {cefaz_iv_comp if cefaz_iv_comp else 'N/A'}]")
+            t_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_tazo_s")
+            t_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_tazo_c")
+            t_start = t_s_dt.strftime("%d/%m/%Y") if t_s_dt else ""
+            t_comp = t_c_dt.strftime("%d/%m/%Y") if t_c_dt else ""
+            inmed_list.append(f"• IV Tazosin {t_dose} {t_freq} [Started: {t_start if t_start else 'N/A'} | Completed: {t_comp if t_comp else 'N/A'}]")
 
         # 5. IV Meropenem
         chk_mero = st.checkbox("IV Meropenem", key="chk_in_mero")
         if chk_mero:
             c_d, c_f = st.columns(2)
-            mero_dose = c_d.selectbox("Dose", ["500 mg", "1g", "2g"], key="sel_in_mero_d")
-            mero_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_mero_f")
+            m_dose = c_d.selectbox("Dose", ["1g", "500mg", "2g"], key="sel_in_mero_d")
+            m_freq = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_mero_f")
             c_s, c_c = st.columns(2)
-            mero_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_mero_s")
-            mero_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_mero_c")
-            mero_start = mero_s_dt.strftime("%d/%m/%Y") if mero_s_dt else ""
-            mero_comp = mero_c_dt.strftime("%d/%m/%Y") if mero_c_dt else ""
-            inmed_list.append(f"• IV Meropenem {mero_dose} {mero_freq} [Started: {mero_start if mero_start else 'N/A'} | Completed: {mero_comp if mero_comp else 'N/A'}]")
-
-        # 6. Tazosin
-        chk_tazo = st.checkbox("IV Tazosin (Piperacillin/Tazobactam)", key="chk_in_tazo")
-        if chk_tazo:
-            c_d, c_f = st.columns(2)
-            tazo_dose = c_d.selectbox("Dose", ["2.25g", "3.375g", "4.5g"], key="sel_in_tazo_d")
-            tazo_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_tazo_f")
-            c_s, c_c = st.columns(2)
-            tazo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_tazo_s")
-            tazo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_tazo_c")
-            tazo_start = tazo_s_dt.strftime("%d/%m/%Y") if tazo_s_dt else ""
-            tazo_comp = tazo_c_dt.strftime("%d/%m/%Y") if tazo_c_dt else ""
-            inmed_list.append(f"• IV Tazosin {tazo_dose} {tazo_freq} [Started: {tazo_start if tazo_start else 'N/A'} | Completed: {tazo_comp if tazo_comp else 'N/A'}]")
-
-        # 7. Cefepime
-        chk_cefep = st.checkbox("IV Cefepime", key="chk_in_cefep")
-        if chk_cefep:
-            c_d, c_f = st.columns(2)
-            cefep_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_cefep_d")
-            cefep_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS"], key="sel_in_cefep_f")
-            c_s, c_c = st.columns(2)
-            cefep_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_cefep_s")
-            cefep_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_cefep_c")
-            cefep_start = cefep_s_dt.strftime("%d/%m/%Y") if cefep_s_dt else ""
-            cefep_comp = cefep_c_dt.strftime("%d/%m/%Y") if cefep_c_dt else ""
-            inmed_list.append(f"• IV Cefepime {cefep_dose} {cefep_freq} [Started: {cefep_start if cefep_start else 'N/A'} | Completed: {cefep_comp if cefep_comp else 'N/A'}]")
-
-        # 8. Ceftriaxone
-        chk_ceftri = st.checkbox("IV Ceftriaxone", key="chk_in_ceftri")
-        if chk_ceftri:
-            c_d, c_f = st.columns(2)
-            ceftri_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_ceftri_d")
-            ceftri_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_ceftri_f")
-            c_s, c_c = st.columns(2)
-            ceftri_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_ceftri_s")
-            ceftri_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_ceftri_c")
-            ceftri_start = ceftri_s_dt.strftime("%d/%m/%Y") if ceftri_s_dt else ""
-            ceftri_comp = ceftri_c_dt.strftime("%d/%m/%Y") if ceftri_c_dt else ""
-            inmed_list.append(f"• IV Ceftriaxone {ceftri_dose} {ceftri_freq} [Started: {ceftri_start if ceftri_start else 'N/A'} | Completed: {ceftri_comp if ceftri_comp else 'N/A'}]")
-
-        # 9. Fortum
-        chk_fortum = st.checkbox("IV Fortum (Ceftazidime)", key="chk_in_fortum")
-        if chk_fortum:
-            c_d, c_f = st.columns(2)
-            fortum_dose = c_d.selectbox("Dose", ["1g", "2g"], key="sel_in_fortum_d")
-            fortum_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_fortum_f")
-            c_s, c_c = st.columns(2)
-            fortum_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_fortum_s")
-            fortum_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_fortum_c")
-            fortum_start = fortum_s_dt.strftime("%d/%m/%Y") if fortum_s_dt else ""
-            fortum_comp = fortum_c_dt.strftime("%d/%m/%Y") if fortum_c_dt else ""
-            inmed_list.append(f"• IV Fortum (Ceftazidime) {fortum_dose} {fortum_freq} [Started: {fortum_start if fortum_start else 'N/A'} | Completed: {fortum_comp if fortum_comp else 'N/A'}]")
+            m_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_mero_s")
+            m_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_mero_c")
+            m_start = m_s_dt.strftime("%d/%m/%Y") if m_s_dt else ""
+            m_comp = m_c_dt.strftime("%d/%m/%Y") if m_c_dt else ""
+            inmed_list.append(f"• IV Meropenem {m_dose} {m_freq} [Started: {m_start if m_start else 'N/A'} | Completed: {m_comp if m_comp else 'N/A'}]")
 
     with ci_2:
-        # 10. IV Hydrocortisone
-        chk_hcort = st.checkbox("IV Hydrocortisone", key="chk_in_hcort")
-        if chk_hcort:
+        # 6. IV Hydrocortisone
+        chk_hydro = st.checkbox("IV Hydrocortisone", key="chk_in_hydro")
+        if chk_hydro:
             c_d, c_f = st.columns(2)
-            hcort_dose = c_d.selectbox("Dose", ["50 mg", "100 mg", "200 mg"], key="sel_in_hcort_d")
-            hcort_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_in_hcort_f")
+            h_dose = c_d.selectbox("Dose", ["100mg", "50mg", "200mg"], key="sel_in_hydro_d")
+            h_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "STAT"], key="sel_in_hydro_f")
             c_s, c_c = st.columns(2)
-            hcort_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_hcort_s")
-            hcort_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_hcort_c")
-            hcort_start = hcort_s_dt.strftime("%d/%m/%Y") if hcort_s_dt else ""
-            hcort_comp = hcort_c_dt.strftime("%d/%m/%Y") if hcort_c_dt else ""
-            inmed_list.append(f"• IV Hydrocortisone {hcort_dose} {hcort_freq} [Started: {hcort_start if hcort_start else 'N/A'} | Completed: {hcort_comp if hcort_comp else 'N/A'}]")
+            h_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_hydro_s")
+            h_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_hydro_c")
+            h_start = h_s_dt.strftime("%d/%m/%Y") if h_s_dt else ""
+            h_comp = h_c_dt.strftime("%d/%m/%Y") if h_c_dt else ""
+            inmed_list.append(f"• IV Hydrocortisone {h_dose} {h_freq} [Started: {h_start if h_start else 'N/A'} | Completed: {h_comp if h_comp else 'N/A'}]")
 
-        # 11. IV Dexa
-        chk_dexain = st.checkbox("IV Dexamethasone", key="chk_in_dexain")
-        if chk_dexain:
+        # 7. IV Frusemide
+        chk_fruse = st.checkbox("IV Frusemide (Lasix)", key="chk_in_fruse")
+        if chk_fruse:
             c_d, c_f = st.columns(2)
-            dexain_dose = c_d.selectbox("Dose", ["4 mg", "6 mg", "8 mg"], key="sel_in_dexain_d")
-            dexain_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_dexain_f")
+            f_dose = c_d.selectbox("Dose", ["20mg", "40mg", "80mg", "120mg", "250mg infusion"], key="sel_in_fruse_d")
+            f_freq = c_f.selectbox("Freq", ["OD", "BD", "TDS", "STAT", "Infusion"], key="sel_in_fruse_f")
             c_s, c_c = st.columns(2)
-            dexain_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_dexain_s")
-            dexain_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_dexain_c")
-            dexain_start = dexain_s_dt.strftime("%d/%m/%Y") if dexain_s_dt else ""
-            dexain_comp = dexain_c_dt.strftime("%d/%m/%Y") if dexain_c_dt else ""
-            inmed_list.append(f"• IV Dexamethasone {dexain_dose} {dexain_freq} [Started: {dexain_start if dexain_start else 'N/A'} | Completed: {dexain_comp if dexain_comp else 'N/A'}]")
+            f_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_fruse_s")
+            f_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_fruse_c")
+            f_start = f_s_dt.strftime("%d/%m/%Y") if f_s_dt else ""
+            f_comp = f_c_dt.strftime("%d/%m/%Y") if f_c_dt else ""
+            inmed_list.append(f"• IV Frusemide {f_dose} {f_freq} [Started: {f_start if f_start else 'N/A'} | Completed: {f_comp if f_comp else 'N/A'}]")
 
-        # 12. IV Pantoprazole
-        chk_pantoin = st.checkbox("IV Pantoprazole", key="chk_in_panto")
-        if chk_pantoin:
+        # 8. SC Clexane
+        chk_clex = st.checkbox("SC Clexane (Enoxaparin)", key="chk_in_clex")
+        if chk_clex:
             c_d, c_f = st.columns(2)
-            pantoin_dose = c_d.selectbox("Dose", ["40 mg", "80 mg"], key="sel_in_panto_d")
-            pantoin_freq = c_f.selectbox("Freq", ["OD", "BD", "Infusion"], key="sel_in_panto_f")
+            cl_dose = c_d.selectbox("Dose", ["40mg", "60mg", "80mg", "1mg/kg"], key="sel_in_clex_d")
+            cl_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_clex_f")
             c_s, c_c = st.columns(2)
-            pantoin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_panto_s")
-            pantoin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_panto_c")
-            pantoin_start = pantoin_s_dt.strftime("%d/%m/%Y") if pantoin_s_dt else ""
-            pantoin_comp = pantoin_c_dt.strftime("%d/%m/%Y") if pantoin_c_dt else ""
-            inmed_list.append(f"• IV Pantoprazole {pantoin_dose} {pantoin_freq} [Started: {pantoin_start if pantoin_start else 'N/A'} | Completed: {pantoin_comp if pantoin_comp else 'N/A'}]")
-
-        # 13. IV GTN
-        chk_gtnin = st.checkbox("IV GTN Infusion", key="chk_in_gtn")
-        if chk_gtnin:
-            c_s, c_c = st.columns(2)
-            gtnin_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_s")
-            gtnin_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_c")
-            gtnin_start = gtnin_s_dt.strftime("%d/%m/%Y") if gtnin_s_dt else ""
-            gtnin_comp = gtnin_c_dt.strftime("%d/%m/%Y") if gtnin_c_dt else ""
-            inmed_list.append(f"• IV GTN Infusion [Started: {gtnin_start if gtnin_start else 'N/A'} | Completed: {gtnin_comp if gtnin_comp else 'N/A'}]")
-
-        # 14. Nebuliser Salbutamol
-        chk_salb = st.checkbox("Nebuliser Salbutamol", key="chk_in_salb")
-        if chk_salb:
-            c_f = st.selectbox("Freq", ["2 hrly", "4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_salb_f")
-            c_s, c_c = st.columns(2)
-            salb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_salb_s")
-            salb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_salb_c")
-            salb_start = salb_s_dt.strftime("%d/%m/%Y") if salb_s_dt else ""
-            salb_comp = salb_c_dt.strftime("%d/%m/%Y") if salb_c_dt else ""
-            inmed_list.append(f"• Nebuliser Salbutamol {c_f} [Started: {salb_start if salb_start else 'N/A'} | Completed: {salb_comp if salb_comp else 'N/A'}]")
-
-        # 14b. Nebuliser Combivent
-        chk_comb_neb = st.checkbox("Nebuliser Combivent", key="chk_in_comb_neb")
-        if chk_comb_neb:
-            c_f = st.selectbox("Freq", ["4 hrly", "6 hrly", "PRN", "STAT"], key="sel_in_comb_f")
-            c_s, c_c = st.columns(2)
-            comb_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_comb_s")
-            comb_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_comb_c")
-            comb_start = comb_s_dt.strftime("%d/%m/%Y") if comb_s_dt else ""
-            comb_comp = comb_c_dt.strftime("%d/%m/%Y") if comb_c_dt else ""
-            inmed_list.append(f"• Nebuliser Combivent {c_f} [Started: {comb_start if comb_start else 'N/A'} | Completed: {comb_comp if comb_comp else 'N/A'}]")
-
-        # 14c. Neb GTN 5 mg PRN
-        chk_gtn_neb = st.checkbox("Neb GTN 5 mg PRN", key="chk_in_gtn_neb")
-        if chk_gtn_neb:
-            c_s, c_c = st.columns(2)
-            gtn_n_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_gtn_n_s")
-            gtn_n_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_gtn_n_c")
-            gtn_n_start = gtn_n_s_dt.strftime("%d/%m/%Y") if gtn_n_s_dt else ""
-            gtn_n_comp = gtn_n_c_dt.strftime("%d/%m/%Y") if gtn_n_c_dt else ""
-            inmed_list.append(f"• Neb GTN 5 mg PRN [Started: {gtn_n_start if gtn_n_start else 'N/A'} | Completed: {gtn_n_comp if gtn_n_comp else 'N/A'}]")
-
-        # 15. Neb Pulmicort
-        chk_comb = st.checkbox("Nebuliser Pulmicort (Budesonide)", key="chk_in_pulm")
-        if chk_comb:
-            c_d = st.selectbox("Dose", ["0.5mg", "1mg"], key="sel_in_pulm_d")
-            c_s, c_c = st.columns(2)
-            pulm_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_pulm_s")
-            pulm_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_pulm_c")
-            pulm_start = pulm_s_dt.strftime("%d/%m/%Y") if pulm_s_dt else ""
-            pulm_comp = pulm_c_dt.strftime("%d/%m/%Y") if pulm_c_dt else ""
-            inmed_list.append(f"• Nebuliser Pulmicort {c_d} [Started: {pulm_start if pulm_start else 'N/A'} | Completed: {pulm_comp if pulm_comp else 'N/A'}]")
-
-        # 16. IV Acyclovir
-        chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
-        if chk_acyclo:
-            c_d, c_f = st.columns(2)
-            acyclo_dose = c_d.selectbox("Dose", ["5 mg/kg", "10 mg/kg"], key="sel_in_acyclo_d")
-            acyclo_freq = c_f.selectbox("Freq", ["TDS", "BD"], key="sel_in_acyclo_f")
-            c_s, c_c = st.columns(2)
-            acyclo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_s")
-            acyclo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_acyclo_c")
-            acyclo_start = acyclo_s_dt.strftime("%d/%m/%Y") if acyclo_s_dt else ""
-            acyclo_comp = acyclo_c_dt.strftime("%d/%m/%Y") if acyclo_c_dt else ""
-            inmed_list.append(f"• IV Acyclovir {acyclo_dose} {acyclo_freq} [Started: {acyclo_start if acyclo_start else 'N/A'} | Completed: {acyclo_comp if acyclo_comp else 'N/A'}]")
+            cl_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_clex_s")
+            cl_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_clex_c")
+            cl_start = cl_s_dt.strftime("%d/%m/%Y") if cl_s_dt else ""
+            cl_comp = cl_c_dt.strftime("%d/%m/%Y") if cl_c_dt else ""
+            inmed_list.append(f"• SC Clexane {cl_dose} {cl_freq} [Started: {cl_start if cl_start else 'N/A'} | Completed: {cl_comp if cl_comp else 'N/A'}]")
 
     st.markdown("#### 💊 Inpatient Oral Medications Administered")
     co_1, co_2 = st.columns(2)
     with co_1:
-        # 1. Oral Augmentin
-        chk_in_o_aug = st.checkbox("Oral Augmentin", key="chk_in_o_aug")
-        if chk_in_o_aug:
+        # Oral Augmentin
+        chk_o_aug = st.checkbox("Oral Augmentin (Co-amoxiclav)", key="chk_in_o_aug")
+        if chk_o_aug:
             c_d, c_f = st.columns(2)
-            o_aug_d = c_d.selectbox("Dose", ["625 mg", "375 mg", "1 g"], key="sel_in_o_aug_d")
-            o_aug_f = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_o_aug_f")
+            o_aug_d = c_d.selectbox("Dose", ["625mg", "1g", "375mg"], key="sel_in_o_aug_d")
+            o_aug_f = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_in_o_aug_f")
             c_s, c_c = st.columns(2)
             o_aug_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_aug_s")
             o_aug_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_aug_c")
@@ -1893,190 +1487,21 @@ with tab3:
             cp_str = o_aug_c_dt.strftime("%d/%m/%Y") if o_aug_c_dt else ""
             inmed_list.append(f"• Oral Augmentin {o_aug_d} {o_aug_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
 
-        # 2. Oral Unasyn
-        chk_in_o_unasyn = st.checkbox("Oral Unasyn (Sultamicillin)", key="chk_in_o_unasyn")
-        if chk_in_o_unasyn:
-            c_d, c_f = st.columns(2)
-            o_unasyn_d = c_d.selectbox("Dose", ["375 mg", "750 mg"], key="sel_in_o_unasyn_d")
-            o_unasyn_f = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_in_o_unasyn_f")
-            c_s, c_c = st.columns(2)
-            o_unasyn_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_unasyn_s")
-            o_unasyn_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_unasyn_c")
-            st_str = o_unasyn_s_dt.strftime("%d/%m/%Y") if o_unasyn_s_dt else ""
-            cp_str = o_unasyn_c_dt.strftime("%d/%m/%Y") if o_unasyn_c_dt else ""
-            inmed_list.append(f"• Oral Unasyn {o_unasyn_d} {o_unasyn_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 3. Oral Clindamycin
-        chk_in_o_clinda = st.checkbox("Oral Clindamycin", key="chk_in_o_clinda")
-        if chk_in_o_clinda:
-            c_d, c_f = st.columns(2)
-            o_clinda_d = c_d.selectbox("Dose", ["300 mg", "150 mg", "450 mg", "600 mg"], key="sel_in_o_clinda_d")
-            o_clinda_f = c_f.selectbox("Freq", ["TDS", "QID", "BD"], key="sel_in_o_clinda_f")
-            c_s, c_c = st.columns(2)
-            o_clinda_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_clinda_s")
-            o_clinda_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_clinda_c")
-            st_str = o_clinda_s_dt.strftime("%d/%m/%Y") if o_clinda_s_dt else ""
-            cp_str = o_clinda_c_dt.strftime("%d/%m/%Y") if o_clinda_c_dt else ""
-            inmed_list.append(f"• Oral Clindamycin {o_clinda_d} {o_clinda_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 4. Oral Cloxacillin
-        chk_in_o_cloxa = st.checkbox("Oral Cloxacillin", key="chk_in_o_cloxa")
-        if chk_in_o_cloxa:
-            c_d, c_f = st.columns(2)
-            o_cloxa_d = c_d.selectbox("Dose", ["500 mg", "1 g"], key="sel_in_o_cloxa_d")
-            o_cloxa_f = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_in_o_cloxa_f")
-            c_s, c_c = st.columns(2)
-            o_cloxa_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_cloxa_s")
-            o_cloxa_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_cloxa_c")
-            st_str = o_cloxa_s_dt.strftime("%d/%m/%Y") if o_cloxa_s_dt else ""
-            cp_str = o_cloxa_c_dt.strftime("%d/%m/%Y") if o_cloxa_c_dt else ""
-            inmed_list.append(f"• Oral Cloxacillin {o_cloxa_d} {o_cloxa_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 5. Oral Ciprofloxacin
-        chk_in_o_cipro = st.checkbox("Oral Ciprofloxacin", key="chk_in_o_cipro")
-        if chk_in_o_cipro:
-            c_d, c_f = st.columns(2)
-            o_cipro_d = c_d.selectbox("Dose", ["500 mg", "250 mg", "750 mg"], key="sel_in_o_cipro_d")
-            o_cipro_f = c_f.selectbox("Freq", ["BD", "OD"], key="sel_in_o_cipro_f")
-            c_s, c_c = st.columns(2)
-            o_cipro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_cipro_s")
-            o_cipro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_cipro_c")
-            st_str = o_cipro_s_dt.strftime("%d/%m/%Y") if o_cipro_s_dt else ""
-            cp_str = o_cipro_c_dt.strftime("%d/%m/%Y") if o_cipro_c_dt else ""
-            inmed_list.append(f"• Oral Ciprofloxacin {o_cipro_d} {o_cipro_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 6. Oral Felodipine
-        chk_in_o_felod = st.checkbox("Oral Felodipine", key="chk_in_o_felod")
-        if chk_in_o_felod:
-            c_d, c_f = st.columns(2)
-            o_felod_d = c_d.selectbox("Dose", ["5 mg", "10 mg"], key="sel_in_o_felod_d")
-            o_felod_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_felod_f")
-            c_s, c_c = st.columns(2)
-            o_felod_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_felod_s")
-            o_felod_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_felod_c")
-            st_str = o_felod_s_dt.strftime("%d/%m/%Y") if o_felod_s_dt else ""
-            cp_str = o_felod_c_dt.strftime("%d/%m/%Y") if o_felod_c_dt else ""
-            inmed_list.append(f"• Oral Felodipine {o_felod_d} {o_felod_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 7. Oral Amlodipine
-        chk_in_o_amlo = st.checkbox("Oral Amlodipine", key="chk_in_o_amlo")
-        if chk_in_o_amlo:
-            c_d, c_f = st.columns(2)
-            o_amlo_d = c_d.selectbox("Dose", ["10 mg", "5 mg"], key="sel_in_o_amlo_d")
-            o_amlo_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_amlo_f")
-            c_s, c_c = st.columns(2)
-            o_amlo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_amlo_s")
-            o_amlo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_amlo_c")
-            st_str = o_amlo_s_dt.strftime("%d/%m/%Y") if o_amlo_s_dt else ""
-            cp_str = o_amlo_c_dt.strftime("%d/%m/%Y") if o_amlo_c_dt else ""
-            inmed_list.append(f"• Oral Amlodipine {o_amlo_d} {o_amlo_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 8. Oral Prazosin
-        chk_in_o_prazo = st.checkbox("Oral Prazosin", key="chk_in_o_prazo")
-        if chk_in_o_prazo:
-            c_d, c_f = st.columns(2)
-            o_prazo_d = c_d.selectbox("Dose", ["0.5 mg", "1 mg", "1.5 mg", "2 mg", "2.5 mg", "3 mg", "3.5 mg", "4 mg", "4.5 mg", "5 mg"], key="sel_in_o_prazo_d")
-            o_prazo_f = c_f.selectbox("Freq", ["BD", "TDS", "QID", "OD"], key="sel_in_o_prazo_f")
-            c_s, c_c = st.columns(2)
-            o_prazo_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_prazo_s")
-            o_prazo_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_prazo_c")
-            st_str = o_prazo_s_dt.strftime("%d/%m/%Y") if o_prazo_s_dt else ""
-            cp_str = o_prazo_c_dt.strftime("%d/%m/%Y") if o_prazo_c_dt else ""
-            inmed_list.append(f"• Oral Prazosin {o_prazo_d} {o_prazo_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
     with co_2:
-        # 9. Oral Bisoprolol
-        chk_in_o_biso = st.checkbox("Oral Bisoprolol", key="chk_in_o_biso")
-        if chk_in_o_biso:
+        # Oral Prednisolone
+        chk_o_pred = st.checkbox("Oral Prednisolone", key="chk_in_o_pred")
+        if chk_o_pred:
             c_d, c_f = st.columns(2)
-            o_biso_d = c_d.selectbox("Dose", ["2.5 mg", "1.25 mg", "3.75 mg", "5 mg", "7.5 mg", "10 mg"], key="sel_in_o_biso_d")
-            o_biso_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_biso_f")
+            o_pred_d = c_d.selectbox("Dose", ["30mg", "40mg", "20mg", "10mg", "5mg"], key="sel_in_o_pred_d")
+            o_pred_f = c_f.selectbox("Freq", ["OD"], key="sel_in_o_pred_f")
             c_s, c_c = st.columns(2)
-            o_biso_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_biso_s")
-            o_biso_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_biso_c")
-            st_str = o_biso_s_dt.strftime("%d/%m/%Y") if o_biso_s_dt else ""
-            cp_str = o_biso_c_dt.strftime("%d/%m/%Y") if o_biso_c_dt else ""
-            inmed_list.append(f"• Oral Bisoprolol {o_biso_d} {o_biso_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
+            o_pred_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_pred_s")
+            o_pred_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_pred_c")
+            st_str = o_pred_s_dt.strftime("%d/%m/%Y") if o_pred_s_dt else ""
+            cp_str = o_pred_c_dt.strftime("%d/%m/%Y") if o_pred_c_dt else ""
+            inmed_list.append(f"• Oral Prednisolone {o_pred_d} {o_pred_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
 
-        # 10. Oral Metoprolol
-        chk_in_o_metop = st.checkbox("Oral Metoprolol", key="chk_in_o_metop")
-        if chk_in_o_metop:
-            c_d, c_f = st.columns(2)
-            o_metop_d = c_d.selectbox("Dose", ["25 mg", "50 mg", "75 mg", "100 mg"], key="sel_in_o_metop_d")
-            o_metop_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_metop_f")
-            c_s, c_c = st.columns(2)
-            o_metop_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_metop_s")
-            o_metop_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_metop_c")
-            st_str = o_metop_s_dt.strftime("%d/%m/%Y") if o_metop_s_dt else ""
-            cp_str = o_metop_c_dt.strftime("%d/%m/%Y") if o_metop_c_dt else ""
-            inmed_list.append(f"• Oral Metoprolol {o_metop_d} {o_metop_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 11. Oral Carvedilol
-        chk_in_o_carved = st.checkbox("Oral Carvedilol", key="chk_in_o_carved")
-        if chk_in_o_carved:
-            c_d, c_f = st.columns(2)
-            o_carved_d = c_d.selectbox("Dose", ["3.125 mg", "6.25 mg", "12.5 mg", "25 mg"], key="sel_in_o_carved_d")
-            o_carved_f = c_f.selectbox("Freq", ["BD", "OD"], key="sel_in_o_carved_f")
-            c_s, c_c = st.columns(2)
-            o_carved_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_carved_s")
-            o_carved_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_carved_c")
-            st_str = o_carved_s_dt.strftime("%d/%m/%Y") if o_carved_s_dt else ""
-            cp_str = o_carved_c_dt.strftime("%d/%m/%Y") if o_carved_c_dt else ""
-            inmed_list.append(f"• Oral Carvedilol {o_carved_d} {o_carved_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 12. Oral Spironolactone
-        chk_in_o_spiro = st.checkbox("Oral Spironolactone", key="chk_in_o_spiro")
-        if chk_in_o_spiro:
-            c_d, c_f = st.columns(2)
-            o_spiro_d = c_d.selectbox("Dose", ["25 mg", "12.5 mg", "37.5 mg", "50 mg", "75 mg", "100 mg"], key="sel_in_o_spiro_d")
-            o_spiro_f = c_f.selectbox("Freq", ["OD", "BD"], key="sel_in_o_spiro_f")
-            c_s, c_c = st.columns(2)
-            o_spiro_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_spiro_s")
-            o_spiro_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_spiro_c")
-            st_str = o_spiro_s_dt.strftime("%d/%m/%Y") if o_spiro_s_dt else ""
-            cp_str = o_spiro_c_dt.strftime("%d/%m/%Y") if o_spiro_c_dt else ""
-            inmed_list.append(f"• Oral Spironolactone {o_spiro_d} {o_spiro_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 13. Oral Frusemide
-        chk_in_o_fruse = st.checkbox("Oral Frusemide", key="chk_in_o_fruse")
-        if chk_in_o_fruse:
-            c_d, c_f = st.columns(2)
-            o_fruse_d = c_d.selectbox("Dose", ["40 mg", "20 mg", "60 mg", "80 mg"], key="sel_in_o_fruse_d")
-            o_fruse_f = c_f.selectbox("Freq", ["OD", "BD", "TDS", "QID"], key="sel_in_o_fruse_f")
-            c_s, c_c = st.columns(2)
-            o_fruse_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_fruse_s")
-            o_fruse_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_fruse_c")
-            st_str = o_fruse_s_dt.strftime("%d/%m/%Y") if o_fruse_s_dt else ""
-            cp_str = o_fruse_c_dt.strftime("%d/%m/%Y") if o_fruse_c_dt else ""
-            inmed_list.append(f"• Oral Frusemide {o_fruse_d} {o_fruse_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 14. Oral Dapagliflozin
-        chk_in_o_dapa = st.checkbox("Oral Dapagliflozin", key="chk_in_o_dapa")
-        if chk_in_o_dapa:
-            c_d, c_f = st.columns(2)
-            o_dapa_d = c_d.selectbox("Dose", ["10 mg"], key="sel_in_o_dapa_d")
-            o_dapa_f = c_f.selectbox("Freq", ["OD"], key="sel_in_o_dapa_f")
-            c_s, c_c = st.columns(2)
-            o_dapa_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_dapa_s")
-            o_dapa_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_dapa_c")
-            st_str = o_dapa_s_dt.strftime("%d/%m/%Y") if o_dapa_s_dt else ""
-            cp_str = o_dapa_c_dt.strftime("%d/%m/%Y") if o_dapa_c_dt else ""
-            inmed_list.append(f"• Oral Dapagliflozin {o_dapa_d} {o_dapa_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-        # 15. Oral Empagliflozin
-        chk_in_o_empa = st.checkbox("Oral Empagliflozin", key="chk_in_o_empa")
-        if chk_in_o_empa:
-            c_d, c_f = st.columns(2)
-            o_empa_d = c_d.selectbox("Dose", ["10 mg", "12.5 mg", "25 mg"], key="sel_in_o_empa_d")
-            o_empa_f = c_f.selectbox("Freq", ["OD"], key="sel_in_o_empa_f")
-            c_s, c_c = st.columns(2)
-            o_empa_s_dt = c_s.date_input("Date Start", value=None, format="DD/MM/YYYY", key="txt_in_o_empa_s")
-            o_empa_c_dt = c_c.date_input("Date Complete", value=None, format="DD/MM/YYYY", key="txt_in_o_empa_c")
-            st_str = o_empa_s_dt.strftime("%d/%m/%Y") if o_empa_s_dt else ""
-            cp_str = o_empa_c_dt.strftime("%d/%m/%Y") if o_empa_c_dt else ""
-            inmed_list.append(f"• Oral Empagliflozin {o_empa_d} {o_empa_f} [Started: {st_str if st_str else 'N/A'} | Completed: {cp_str if cp_str else 'N/A'}]")
-
-    inmed_custom = st.text_area("Other Inpatient Medications / Infusions Administered", value="", key="txt_inmed_custom", placeholder="e.g. IV Magnesium Sulfate 2g STAT, IV Potassium Chloride 40 mmol infusion")
+    inmed_custom = st.text_area("Other Inpatient Medications / Infusions Administered", value="", key="txt_inmed_custom", placeholder="e.g. IV Magnesium Sulfate 2g STAT, IV Potassium Chloride 40 mmol infusion, VRIII Insulin")
 
     st.subheader("POCUS & Diagnostic Investigations")
     pocus_lung = st.text_input("POCUS Lung (e.g. B-lines, pleural effusion, sliding)", value="", key="txt_pocus_lung")
@@ -2086,115 +1511,480 @@ with tab3:
     pocus_others = st.text_input("POCUS Others", value="", key="txt_pocus_others")
     pocus_interp = st.text_area("Clinical Interpretation", value="", key="txt_pocus_interp")
     
-    ecg_findings = st.text_area("ECG", value="", key="txt_ecg_findings")
-    cxr_findings = st.text_area("CXR", value="", key="txt_cxr_findings")
-    other_ix = st.text_area("Other Imagings", value="", key="other_imaging")
+    ecg_findings = st.text_area("ECG Findings", value="", key="txt_ecg")
+    cxr_findings = st.text_area("CXR Findings", value="", key="txt_cxr")
+    other_ix = st.text_area("Other Imaging / Diagnostics (CT / Echo / MRI / Ultrasound)", value="", key="txt_other_ix")
 
     st.subheader("Inpatient Procedures")
-    st.caption("💡 Check a procedure to enter specific details & lab/scan results.")
-    col_proc1, col_proc2 = st.columns(2)
-    with col_proc1:
-        proc_pleural = st.checkbox("Pleural Aspiration / Drainage", key="chk_proc_pl")
-        proc_pleural_date = ""
+    col_pr1, col_pr2 = st.columns(2)
+    with col_pr1:
+        proc_pleural = st.checkbox("Pleural Aspiration / Chest Tube Drainage", key="chk_proc_pleural")
         proc_pleural_detail = ""
+        proc_pleural_date = ""
         if proc_pleural:
-            cp1, cp2 = st.columns([1, 2.5])
-            with cp1:
-                proc_pl_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_pl_date")
-                proc_pleural_date = proc_pl_dt.strftime("%d/%m/%Y") if proc_pl_dt else ""
-            with cp2:
-                proc_pleural_detail = st.text_input("Pleural Fluid Analysis & Tap Details (e.g. exudative, LDH, WCC, Gram stain)", value="", key="txt_proc_pl_detail")
+            c_d, c_t = st.columns([1, 1])
+            p_dt = c_d.date_input("Procedure Date", value=None, format="DD/MM/YYYY", key="dt_proc_pleural")
+            proc_pleural_date = p_dt.strftime("%d/%m/%Y") if p_dt else ""
+            proc_pleural_detail = c_t.text_input("Fluid Nature / Output", value="", key="txt_proc_pleural_det", placeholder="e.g. Exudative, 800ml amber fluid")
 
-        proc_ascitic = st.checkbox("Ascitic Tap / Paracentesis", key="chk_proc_asc")
-        proc_ascitic_date = ""
+        proc_ascitic = st.checkbox("Diagnostic / Therapeutic Paracentesis", key="chk_proc_ascitic")
         proc_ascitic_detail = ""
+        proc_ascitic_date = ""
         if proc_ascitic:
-            cp1, cp2 = st.columns([1, 2.5])
-            with cp1:
-                proc_asc_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_asc_date")
-                proc_ascitic_date = proc_asc_dt.strftime("%d/%m/%Y") if proc_asc_dt else ""
-            with cp2:
-                proc_ascitic_detail = st.text_input("Ascitic Fluid Analysis & Details (e.g. SAAG ratio, PMN count, culture)", value="", key="txt_proc_asc_detail")
+            c_d, c_t = st.columns([1, 1])
+            p_dt = c_d.date_input("Procedure Date", value=None, format="DD/MM/YYYY", key="dt_proc_ascitic")
+            proc_ascitic_date = p_dt.strftime("%d/%m/%Y") if p_dt else ""
+            proc_ascitic_detail = c_t.text_input("Fluid Nature / SAAG / WBC", value="", key="txt_proc_ascitic_det", placeholder="e.g. SAAG >11 g/L, WBC 150/uL")
 
         proc_lp = st.checkbox("Lumbar Puncture (LP)", key="chk_proc_lp")
-        proc_lp_date = ""
         proc_lp_detail = ""
+        proc_lp_date = ""
         if proc_lp:
-            cp1, cp2 = st.columns([1, 2.5])
-            with cp1:
-                proc_lp_dt = st.date_input("Date Performed", value=None, format="DD/MM/YYYY", key="txt_proc_lp_date")
-                proc_lp_date = proc_lp_dt.strftime("%d/%m/%Y") if proc_lp_dt else ""
-            with cp2:
-                proc_lp_detail = st.text_input("Lumbar Puncture Details & Results (e.g. opening pressure, CSF biochemistry, Gram stain)", value="", key="txt_proc_lp_detail")
+            c_d, c_t = st.columns([1, 1])
+            p_dt = c_d.date_input("Procedure Date", value=None, format="DD/MM/YYYY", key="dt_proc_lp")
+            proc_lp_date = p_dt.strftime("%d/%m/%Y") if p_dt else ""
+            proc_lp_detail = c_t.text_input("Opening Pressure / CSF Analysis", value="", key="txt_proc_lp_det", placeholder="e.g. OP 18 cmH2O, Protein 0.8 g/L")
 
-    with col_proc2:
-        proc_cvl = st.checkbox("Central Venous Line (CVL)", key="chk_proc_cvl")
-        proc_cvl_date = ""
+    with col_pr2:
+        proc_cvl = st.checkbox("Central Venous Line (CVL) Insertion", key="chk_proc_cvl")
         proc_cvl_detail = ""
         if proc_cvl:
-            cp1, cp2 = st.columns([1, 2.5])
-            with cp1:
-                proc_cvl_dt = st.date_input("Date Inserted", value=None, format="DD/MM/YYYY", key="txt_proc_cvl_date")
-                proc_cvl_date = proc_cvl_dt.strftime("%d/%m/%Y") if proc_cvl_dt else ""
-            with cp2:
-                proc_cvl_detail = st.text_input("CVL Site & Insertion/Removal Details", value="", key="txt_proc_cvl_detail")
+            proc_cvl_detail = st.text_input("Site & Line Days", value="", key="txt_proc_cvl_det", placeholder="e.g. Right Internal Jugular, 5 days")
 
-        proc_hd_cath = st.checkbox("Acute Dialysis Catheter (VasCath)", key="chk_proc_hd")
-        proc_hd_date = ""
+        proc_hd_cath = st.checkbox("Acute Dialysis Catheter (Vascath)", key="chk_proc_hd_cath")
         proc_hd_detail = ""
         if proc_hd_cath:
-            cp1, cp2 = st.columns([1, 2.5])
-            with cp1:
-                proc_hd_dt = st.date_input("Date Inserted", value=None, format="DD/MM/YYYY", key="txt_proc_hd_date")
-                proc_hd_date = proc_hd_dt.strftime("%d/%m/%Y") if proc_hd_dt else ""
-            with cp2:
-                proc_hd_detail = st.text_input("VasCath Insertion Site & Line Status", value="", key="txt_proc_hd_detail")
+            proc_hd_detail = st.text_input("Site & Days", value="", key="txt_proc_hd_det", placeholder="e.g. Right Femoral, removed on D3")
 
-        proc_others_chk = st.checkbox("Other Procedures", key="chk_proc_others")
+        proc_others_chk = st.checkbox("Other Inpatient Procedures", key="chk_proc_others")
         proc_others_detail = ""
         if proc_others_chk:
-            proc_others_detail = st.text_input("Other Procedures Types and Results", value="", key="txt_proc_others_detail")
+            proc_others_detail = st.text_input("Details", value="", key="txt_proc_others_det", placeholder="e.g. Bronchoscopy, Arterial Line, Intubation")
 
-    dialysis_needed = st.selectbox("Acute Dialysis Required During Admission?", ["No", "Yes"], key="sel_dialysis")
+    # Acute Dialysis Requirement
+    st.markdown("**Acute Renal Replacement Therapy (RRT) / Dialysis in Ward**")
+    dialysis_needed = st.selectbox("Required Acute Dialysis in Ward?", ["No", "Yes"], key="sel_dialysis_needed")
     dialysis_mode = ""
     dialysis_date = ""
     renal_recovery = ""
     if dialysis_needed == "Yes":
-        dialysis_mode = st.selectbox("Mode of Dialysis Support", ["Intermittent HD", "SLED / SCUF", "CVVH", "CVVHD", "CVVHDF", "PD"], key="sel_dialysis_mode")
-        col_dial1, col_dial2 = st.columns(2)
-        with col_dial1:
-            d_dial_dt = st.date_input("Date Commenced / Stopped", value=None, format="DD/MM/YYYY", key="txt_dialysis_date")
-            dialysis_date = d_dial_dt.strftime("%d/%m/%Y") if d_dial_dt else ""
-        with col_dial2:
-            renal_recovery = st.selectbox("Any Renal Recovery at Discharge", ["No", "Yes"], key="txt_renal_rec")    
+        c_d1, c_d2, c_d3 = st.columns(3)
+        with c_d1:
+            dialysis_mode = st.selectbox("Dialysis Modality", ["Intermittent Hemodialysis (IHD)", "SLED / SLEDD", "CRRT (CVVH / CVVHDF)", "Acute Peritoneal Dialysis"], key="sel_dialysis_mode")
+        with c_d2:
+            d_dt = st.date_input("Last Session Date", value=None, format="DD/MM/YYYY", key="dt_dialysis")
+            dialysis_date = d_dt.strftime("%d/%m/%Y") if d_dt else ""
+        with c_d3:
+            renal_recovery = st.selectbox("Renal Recovery Status", ["Partial Recovery", "Complete Recovery", "Dialysis Dependent at Discharge"], key="sel_renal_recovery")
 
     st.subheader("Resuscitation Status & Ceiling of Care Directive")
-    Advance_directive = st.selectbox("Any Advanced Directive/Patient Expressed Wish", ["No", "Yes"], key="advance_directive")
-    resus_code_selected = st.multiselect("Resuscitation Code (Select all that apply)", ["Full Code", "Do-Not-Intubate (DNI)/CPR with Maximum Ceiling of Care", "Full Comfort/Palliative Care"], key="mult_resus_code")
-    st.markdown("**Maximum Ceiling of Care Interventions Allowed (Select all applicable):**")
-    col_rc1, col_rc2 = st.columns(2)
-    with col_rc1:
-        resus_hfnc = st.checkbox("HFNC (High Flow Nasal Cannula)", key="chk_resus_hfnc")
-        resus_niv = st.checkbox("NIV (Non-Invasive Ventilation)", key="chk_resus_niv")
-        resus_hfmo = st.checkbox("HFM / HFMO (High Flow Mask Oxygen)", key="chk_resus_hfmo")
-    with col_rc2:
-        resus_hd = st.checkbox("Acute Dialysis", key="chk_resus_hd")
-        resus_inotropes = st.checkbox("Vasopressors/Inotropes", key="chk_resus_inotropes")
-        resus_ab = st.checkbox("Ab (Antibiotics)", key="chk_resus_ab")
+    col_res1, col_res2 = st.columns(2)
+    with col_res1:
+        Advance_directive = st.selectbox("Advanced Care Directive / Patient Wish", ["Not Discussed", "Wants Full Resuscitation", "Wants Comfort Care Only", "Appointed Medical Surrogate"], key="sel_adv_directive")
+        resus_code_selected = st.multiselect("Resuscitation Code Order", ["Full Code", "DNAR (Do Not Attempt Resuscitation)", "DNI (Do Not Intubate)", "Comfort Measures Only", "ICU / HDU Transfer Allowed", "Ward Bound Care Only"], key="sel_resus_status")
+        resus_status = resus_code_selected
+        ceiling_str = ", ".join(resus_code_selected) if resus_code_selected else "Ward Bound Care"
+    with col_res2:
+        resus_discussion = st.text_area("Resuscitation / Ceiling of Care Discussion Notes", value="", key="txt_resus_discussion", placeholder="e.g. Discussed with family on 14/10/2026 regarding prognosis. Agreed for ward-bound ceiling of care, DNAR in event of cardiac arrest.")
+        resus_notes = resus_discussion
+
+    st.markdown("---")
+
+    # Section 2: Bedside Critical Care & Haemodynamic Calculators
+    st.subheader("🏥 Bedside Critical Care & Haemodynamic Calculators")
+    st.caption("⚡ Auto-calculates MAP, Target MAP, Shock Index, P/F Ratio, S/F Ratio, A-a Gradient, ROX Index, eGFR (CKD-EPI 2021), and Cockcroft-Gault CrCl in real-time!")
+
+    c_cc1, c_cc2, c_cc3 = st.columns(3)
+    with c_cc1:
+        rev_physician = st.text_input("Reviewing Physician", value="Dr Carmen Koay Gaik Bee", key="txt_rev_physician")
+        pt_weight_kg = st.number_input("Patient Weight (kg)", min_value=10.0, max_value=250.0, value=60.0, step=0.5, key="num_pt_weight_kg")
+        crt_sec = st.number_input("Capillary Refill Time (CRT sec)", min_value=0.0, max_value=20.0, value=2.0, step=0.1, key="num_crt_sec")
+        periphery_status = st.selectbox("Periphery", ["Warm", "Cold", "Mottled"], key="sel_periphery_status")
+
+    with c_cc2:
+        sel_gcs_loc = st.selectbox("Level of Consciousness", ["Active / Alert", "Lethargy", "Stupor", "Agitated", "Drowsy", "Unresponsive"], key="sel_gcs_loc")
+        num_gcs_score = st.number_input("GCS Score (3–15)", min_value=3, max_value=15, value=15, step=1, key="num_gcs_score")
+        hr_bpm = st.number_input("Heart Rate (bpm)", min_value=0, max_value=300, value=90, key="num_hr_bpm")
+        rr_min = st.number_input("Respiratory Rate (/min)", min_value=0, max_value=80, value=18, key="num_rr_min")
+        sbp_mmHg = st.number_input("Systolic BP (mmHg)", min_value=0, max_value=300, value=120, key="num_sbp_mmHg")
+        dbp_mmHg = st.number_input("Diastolic BP (mmHg)", min_value=0, max_value=200, value=80, key="num_dbp_mmHg")
+
+    with c_cc3:
+        target_map = st.number_input("Target MAP (mmHg)", min_value=40.0, max_value=120.0, value=65.0, step=5.0, key="num_target_map")
+        spo2_pct = st.number_input("SpO2 (%)", min_value=0, max_value=100, value=98, key="num_spo2_pct")
+        fio2_pct = st.number_input("FiO2 (%)", min_value=21, max_value=100, value=21, key="num_fio2_pct")
+        pao2_mmHg = st.number_input("PaO2 (mmHg) [from ABG]", min_value=0.0, max_value=500.0, value=80.0, step=1.0, key="num_pao2_mmHg")
+        paco2_mmHg = st.number_input("PaCO2 (mmHg) [from ABG]", min_value=0.0, max_value=150.0, value=40.0, step=1.0, key="num_paco2_mmHg")
+        serum_lactate = st.number_input("Serum Lactate (mmol/L)", min_value=0.0, max_value=30.0, value=1.2, step=0.1, key="num_serum_lactate")
+
+    # Live Calculations
+    calc_map = round(dbp_mmHg + (sbp_mmHg - dbp_mmHg) / 3.0, 1) if sbp_mmHg > 0 else 0.0
+    calc_shock_index = round(hr_bpm / sbp_mmHg, 2) if sbp_mmHg > 0 else 0.0
+    calc_pf_ratio = round(pao2_mmHg / (fio2_pct / 100.0), 1) if fio2_pct > 0 else 0.0
+    calc_sf_ratio = round((spo2_pct / fio2_pct) * 100.0, 1) if fio2_pct > 0 else 0.0
+    calc_rox_index = round((spo2_pct / fio2_pct) / (rr_min if rr_min > 0 else 1.0), 2) if fio2_pct > 0 else 0.0
     
-    resus_notes = st.text_area("Remarks/Family Discussion/Future Direction of Care", value="", key="txt_resus_notes")
+    # Alveolar-Arterial (A-a) Gradient = [ (FiO2/100) * (760 - 47) - (PaCO2 / 0.8) ] - PaO2
+    pA_O2 = (fio2_pct / 100.0) * (760.0 - 47.0) - (paco2_mmHg / 0.8)
+    calc_aa_gradient = round(pA_O2 - pao2_mmHg, 1)
 
-    ceiling_items = []
-    if resus_hfnc: ceiling_items.append("HFNC")
-    if resus_niv: ceiling_items.append("NIV")
-    if resus_hfmo: ceiling_items.append("HFM")
-    if resus_hd: ceiling_items.append("Acute Dialysis")
-    if resus_inotropes: ceiling_items.append("Vasopressors/Inotropes")
-    if resus_ab: ceiling_items.append("Antibiotics")
-    ceiling_str = ", ".join(ceiling_items) if ceiling_items else "Full Resuscitation / As per Resuscitation Code"
+    pt_age_val = 65
+    try:
+        pt_age_str = st.session_state.get('age_sex', '65')
+        age_match = re.search(r'\d+', str(pt_age_str))
+        if age_match:
+            pt_age_val = int(age_match.group(0))
+    except Exception:
+        pt_age_val = 65
+
+    scr_val_umol = 100.0
+    try:
+        scr_val_umol = float(st.session_state.get('sel_creat_d5', 100) or 100)
+    except Exception:
+        scr_val_umol = 100.0
+
+    is_female = 'f' in str(st.session_state.get('age_sex', '')).lower() or 'female' in str(st.session_state.get('age_sex', '')).lower()
+    
+    # Cockcroft-Gault CrCl
+    calc_crcl = round(((140 - pt_age_val) * pt_weight_kg) / (0.814 * scr_val_umol) * (0.85 if is_female else 1.0), 1) if scr_val_umol > 0 else 0.0
+    
+    # eGFR CKD-EPI 2021 Race-Free Equation
+    scr_mgdl = scr_val_umol / 88.4 if scr_val_umol > 0 else 1.13
+    kappa = 0.7 if is_female else 0.9
+    alpha = -0.241 if is_female else -0.302
+    gender_mult = 1.012 if is_female else 1.0
+    scr_k = scr_mgdl / kappa
+    min_scr = min(scr_k, 1.0)
+    max_scr = max(scr_k, 1.0)
+    calc_egfr_ckdepi = round(142.0 * (min_scr ** alpha) * (max_scr ** -1.200) * (0.9938 ** pt_age_val) * gender_mult, 1)
+
+    st.markdown("##### 📊 Live Auto-Calculated Haemodynamic & Critical Care Parameters")
+    m_col1, m_col2, m_col3, m_col4, m_col5, m_col6 = st.columns(6)
+    with m_col1:
+        st.metric("Calculated MAP", f"{calc_map} mmHg", delta=f"≥ {target_map} mmHg Target Met" if calc_map >= target_map else f"Below Target ({target_map} mmHg)", delta_color="normal" if calc_map >= target_map else "inverse")
+    with m_col2:
+        st.metric("Shock Index", f"{calc_shock_index}", delta="Normal (<0.7)" if calc_shock_index < 0.7 else "Elevated (Shock Risk)", delta_color="normal" if calc_shock_index < 0.7 else "inverse")
+    with m_col3:
+        st.metric("P/F Ratio", f"{calc_pf_ratio}", delta="≥ 300 Normal" if calc_pf_ratio >= 300 else "< 300 ARDS/Hypoxemia", delta_color="normal" if calc_pf_ratio >= 300 else "inverse")
+    with m_col4:
+        st.metric("A-a Gradient", f"{calc_aa_gradient} mmHg", delta="< 15 Normal" if calc_aa_gradient <= 15 else "> 15 Elevated", delta_color="normal" if calc_aa_gradient <= 15 else "inverse")
+    with m_col5:
+        st.metric("ROX Index", f"{calc_rox_index}", delta="≥ 4.88 Safe" if calc_rox_index >= 4.88 else "< 4.88 Intubation Risk", delta_color="normal" if calc_rox_index >= 4.88 else "inverse")
+    with m_col6:
+        st.metric("eGFR CKD-EPI", f"{calc_egfr_ckdepi}", delta=f"CrCl: {calc_crcl} mL/min", delta_color="normal" if calc_egfr_ckdepi >= 60 else "inverse")
+
+    st.markdown("---")
+
+    # Section 3: Daily Ward Round Progression Notes & Dynamic Reviews
+    st.subheader("📅 Daily Ward Round Progression & Management Plan")
+    st.caption("⚡ Record daily ward round notes with individual dates. Download individual daily notes below OR compile them collectively into the final summary!")
+
+    def _on_click_copy_live(text_key):
+        active_prob_str = _get_active_problem_list_summary(st.session_state)
+        live_hr = st.session_state.get('num_hr_bpm', 90)
+        live_sbp = st.session_state.get('num_sbp_mmHg', 120)
+        live_dbp = st.session_state.get('num_dbp_mmHg', 80)
+        live_rr = st.session_state.get('num_rr_min', 18)
+        live_spo2 = st.session_state.get('num_spo2_pct', 98)
+        live_fio2 = st.session_state.get('num_fio2_pct', 21)
+        live_pao2 = st.session_state.get('num_pao2_mmHg', 80.0)
+        live_paco2 = st.session_state.get('num_paco2_mmHg', 40.0)
+        live_target_m = st.session_state.get('num_target_map', 65.0)
+        
+        # GCS & LOC
+        live_gcs_loc = st.session_state.get('sel_gcs_loc', 'Active / Alert')
+        live_gcs_num = st.session_state.get('num_gcs_score', 15)
+        gcs_str = f"GCS {live_gcs_num}/15 ({live_gcs_loc})"
+        
+        # Calculated
+        l_map = round(live_dbp + (live_sbp - live_dbp) / 3.0, 1) if live_sbp > 0 else 0.0
+        l_si = round(live_hr / live_sbp, 2) if live_sbp > 0 else 0.0
+        l_pf = round(live_pao2 / (live_fio2 / 100.0), 1) if live_fio2 > 0 else 0.0
+        l_rox = round((live_spo2 / live_fio2) / (live_rr if live_rr > 0 else 1.0), 2) if live_fio2 > 0 else 0.0
+        l_pA = (live_fio2 / 100.0) * (760.0 - 47.0) - (live_paco2 / 0.8)
+        l_aa = round(l_pA - live_pao2, 1)
+        
+        # POCUS
+        live_pocus_h = st.session_state.get('txt_pocus_heart', '')
+        live_pocus_l = st.session_state.get('txt_pocus_lung', '')
+        live_pocus_v = st.session_state.get('txt_pocus_vessels', '')
+        pocus_summary_str = f"Cardiac: {live_pocus_h or 'EF normal'} | Lung: {live_pocus_l or 'A-lines'} | Vessels: {live_pocus_v or 'IVC collapsible'}"
+        
+        # Inotropes
+        live_ino_list = st.session_state.get('mult_inotropes_ward', [])
+        live_ino_rem = st.session_state.get('txt_inotropes_remarks', '')
+        ino_summary_str = ", ".join(live_ino_list) if live_ino_list else "Nil"
+        if live_ino_rem: ino_summary_str += f" ({live_ino_rem})"
+        
+        # O2
+        live_o2_mod = st.session_state.get('sel_max_o2', 'Room Air')
+        live_o2_fio2 = st.session_state.get('txt_max_fio2', '21')
+        o2_summary_str = f"{live_o2_mod} (FiO2 {live_o2_fio2}%)"
+        
+        # Meds
+        live_meds_custom = st.session_state.get('txt_inmed_custom', '')
+        meds_summary_str = live_meds_custom if live_meds_custom else "As prescribed on chart"
+        
+        # Ix
+        live_ecg = st.session_state.get('txt_ecg', '')
+        live_cxr = st.session_state.get('txt_cxr', '')
+        ix_summary_str = f"ECG: {live_ecg or 'Normal'} | CXR: {live_cxr or 'Clear'}"
+        
+        # Resus
+        live_resus = st.session_state.get('sel_resus_status', 'Full Code')
+        
+        m_stat = "Target Met" if l_map >= live_target_m else f"Below Target ({live_target_m})"
+        
+        st.session_state[text_key] = (
+            f"• 1. Problem List: {active_prob_str}\n"
+            f"• 2. VS: HR {live_hr} bpm, BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}], Shock Index {l_si}), RR {live_rr}/min, SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})\n"
+            f"• 3. Pt Gen & LOC: {gcs_str}, Periphery: {st.session_state.get('sel_periphery_status', 'Warm')}, CRT {st.session_state.get('num_crt_sec', 2.0)}s, Lactate {st.session_state.get('num_serum_lactate', 1.2)} mmol/L\n"
+            f"• 4. POCUS: {pocus_summary_str}\n"
+            f"• 5. Inotropes: {ino_summary_str}\n"
+            f"• 6. Oxygen Therapy: {o2_summary_str}\n"
+            f"• 7. IV & Oral Meds: {meds_summary_str}\n"
+            f"• 8. Ix Reviewed: {ix_summary_str} | A-a Grad: {l_aa} mmHg\n"
+            f"• 9. Family & Plan: Code: {live_resus} | Plan: Continue current care"
+        )
+
+    def _on_click_blank_template(text_key):
+        active_prob_str = _get_active_problem_list_summary(st.session_state)
+        st.session_state[text_key] = (
+            f"• 1. Problem List: {active_prob_str}\n"
+            "• 2. VS: HR __ bpm, BP __/__ mmHg (MAP __ mmHg), RR __/min, SpO2 __% (FiO2 __%)\n"
+            "• 3. Pt Gen & LOC: GCS 15/15 (Active/Alert), Periphery: Warm, CRT <2s, Lactate normal\n"
+            "• 4. POCUS: Cardiac: __ | Lung: __ | IVC: __ | PLR: __\n"
+            "• 5. Inotropes: Nil / __\n"
+            "• 6. Oxygen Therapy: Room Air / __\n"
+            "• 7. IV & Oral Meds: __\n"
+            "• 8. Ix Reviewed: Labs: __ | ABG: __ | CXR: __\n"
+            "• 9. Family & Plan: 1. __ 2. __"
+        )
+
+    def _render_day_block(day_label, date_key, text_key, prefix_key):
+        dt_val = st.date_input(f"{day_label} Date", value=None, format="DD/MM/YYYY", key=date_key)
+        date_str = dt_val.strftime("%d/%m/%Y") if dt_val else ""
+        
+        col_b1, col_b2 = st.columns([1.5, 1])
+        with col_b1:
+            st.button(
+                f"⚡ Copy Live Problem List, Vitals & Meds",
+                key=f"btn_copy_live_{prefix_key}",
+                on_click=_on_click_copy_live,
+                args=(text_key,),
+                use_container_width=True
+            )
+
+        with col_b2:
+            st.button(
+                f"📋 Blank 9-Point Template",
+                key=f"btn_tpl_{prefix_key}",
+                on_click=_on_click_blank_template,
+                args=(text_key,),
+                use_container_width=True
+            )
+
+        txt_val = st.text_area(f"{day_label} Plan / Progress Notes", value=st.session_state.get(text_key, ""), key=text_key, height=150, placeholder="e.g. 1. Problem List, 2. VS, 3. Pt Gen & LOC, 4. POCUS, 5. Inotropes, 6. O2, 7. Meds, 8. Ix, 9. Family & Plan")
+        
+        with st.expander(f"🛠️ Interactive 9-Point Note Builder ({day_label})", expanded=False):
+            st.caption(f"Fill any of the 9 structured fields below and click 'Compile Note' to populate {day_label}:")
+            active_prob_str = _get_active_problem_list_summary(st.session_state)
+            
+            c1, c2 = st.columns(2)
+            with c1:
+                v_prob = st.text_input("1. Problem List / Diagnoses", value=active_prob_str, key=f"txt_{prefix_key}_prob")
+                v_vs = st.text_input("2. VS (Vital Signs)", key=f"txt_{prefix_key}_vs", placeholder="e.g. HR 88, BP 120/80, MAP 93, SpO2 98%")
+                v_gen = st.text_input("3. Pt Gen & LOC", key=f"txt_{prefix_key}_gen", placeholder="e.g. GCS 15/15 (Active/Alert), CRT <2s")
+                v_pocus = st.text_input("4. POCUS Findings", key=f"txt_{prefix_key}_pocus", placeholder="e.g. Cardiac EF ~55%, Lung Bilateral A-lines")
+                v_ino = st.text_input("5. Inotropes / Vasopressors", key=f"txt_{prefix_key}_ino", placeholder="e.g. Nil / Noradrenaline 0.05 mcg/kg/min")
+            with c2:
+                v_o2 = st.text_input("6. Oxygen Therapy", key=f"txt_{prefix_key}_o2", placeholder="e.g. Room Air / HFNC 40L 0.4")
+                v_meds = st.text_input("7. IV & Oral Meds", key=f"txt_{prefix_key}_meds", placeholder="e.g. IV Tazosin Day 3, T. Augmentin 625mg TDS")
+                v_ix = st.text_input("8. Ix Reviewed (Labs, ABG, CXR)", key=f"txt_{prefix_key}_ix", placeholder="e.g. RP: Cr 110 (improving), CXR clearing")
+                v_fam = st.text_area("9. Family & Plan", key=f"txt_{prefix_key}_plan", height=68, placeholder="e.g. Updated family. 1. Complete IV Tazosin 2. Repeat RP")
+            
+            def _on_click_compile_builder(t_key, p_k):
+                vp = st.session_state.get(f"txt_{p_k}_prob", "").strip()
+                vvs = st.session_state.get(f"txt_{p_k}_vs", "").strip()
+                vg = st.session_state.get(f"txt_{p_k}_gen", "").strip()
+                vpo = st.session_state.get(f"txt_{p_k}_pocus", "").strip()
+                vi = st.session_state.get(f"txt_{p_k}_ino", "").strip()
+                vo = st.session_state.get(f"txt_{p_k}_o2", "").strip()
+                vm = st.session_state.get(f"txt_{p_k}_meds", "").strip()
+                vix = st.session_state.get(f"txt_{p_k}_ix", "").strip()
+                vpl = st.session_state.get(f"txt_{p_k}_plan", "").strip()
+                
+                parts = []
+                if vp: parts.append(f"• 1. Problem List: {vp}")
+                if vvs: parts.append(f"• 2. VS: {vvs}")
+                if vg: parts.append(f"• 3. Pt Gen & LOC: {vg}")
+                if vpo: parts.append(f"• 4. POCUS: {vpo}")
+                if vi: parts.append(f"• 5. Inotropes: {vi}")
+                if vo: parts.append(f"• 6. Oxygen Therapy: {vo}")
+                if vm: parts.append(f"• 7. IV & Oral Meds: {vm}")
+                if vix: parts.append(f"• 8. Ix Reviewed: {vix}")
+                if vpl: parts.append(f"• 9. Family & Plan: {vpl}")
+                if parts:
+                    st.session_state[t_key] = "\n".join(parts)
+
+            st.button(
+                f"⚡ Compile 9-Point Note into {day_label}",
+                key=f"btn_apply_{prefix_key}",
+                on_click=_on_click_compile_builder,
+                args=(text_key, prefix_key),
+                use_container_width=True
+            )
+        return date_str, txt_val
+
+    # Ward First Review
+    st.markdown("#### 📍 Ward First Review (Admission Ward Round Note)")
+    str_wr_first, txt_wr_first = _render_day_block("Ward First Review", "dt_wr_first", "txt_wr_first", "first")
+
+    st.markdown("---")
+    st.markdown("#### 🔄 Follow-Up Ward Reviews (Unlimited Daily Rounds)")
+    
+    fu_count = st.session_state.get("followup_review_count", 2)
+    
+    col_fu_a, col_fu_b = st.columns([2, 1])
+    with col_fu_a:
+        if st.button("➕ Add Follow-Up Ward Review / Daily Round Note", key="btn_add_fu_review", use_container_width=True):
+            st.session_state["followup_review_count"] = fu_count + 1
+            st.rerun()
+    with col_fu_b:
+        if fu_count > 1:
+            if st.button("➖ Remove Last Follow-Up Review", key="btn_rem_fu_review", use_container_width=True):
+                st.session_state["followup_review_count"] = fu_count - 1
+                st.rerun()
+
+    for i in range(1, fu_count + 1):
+        _render_day_block(f"Follow-Up Ward Review #{i}", f"dt_wr_fu_{i}", f"txt_wr_fu_{i}", f"fu_{i}")
+        st.markdown("---")
+
+    st.markdown("#### 🏁 Predischarge Day & Management Summary")
+    str_wr_predis, txt_wr_predis = _render_day_block("Predischarge Day Review", "dt_wr_predis", "txt_wr_predis", "predis")
+    
+    st.markdown("---")
+    txt_daily_plan_custom = st.text_area("Overall Ward Round Summary & Management Plan Notes", value=st.session_state.get("txt_daily_plan_custom", ""), key="txt_daily_plan_custom", height=140, placeholder="e.g. Active issues: 1. Resolved CAP (completed 5d Augmentin), 2. HFrEF optimized on SGLT2i & ACEi")
+
+    # --- Individual & Collective Daily Ward Round Note Generator ---
+    st.markdown("---")
+    st.markdown("#### 📥 Individual & Collective Daily Ward Round Note Generator")
+    st.caption("Generate and download individual daily ward round progress notes OR compile all days into a single report.")
+
+    fu_day_labels = [f"Follow-Up Ward Review #{i}" for i in range(1, fu_count + 1)]
+    all_export_options = ["Ward First Review"] + fu_day_labels + ["Predischarge Day Review", "ALL Reviews Combined"]
+
+    sel_wr_day_export = st.selectbox(
+        "Select Daily Ward Round to Preview / Export",
+        all_export_options,
+        key="sel_wr_day_export"
+    )
+
+    # Build Map
+    review_map = {
+        "Ward First Review": (str_wr_first, txt_wr_first),
+        "Predischarge Day Review": (str_wr_predis, txt_wr_predis)
+    }
+    for i in range(1, fu_count + 1):
+        dt_fu_i = st.session_state.get(f"dt_wr_fu_{i}")
+        str_fu_i = dt_fu_i.strftime("%d/%m/%Y") if dt_fu_i else ""
+        txt_fu_i = st.session_state.get(f"txt_wr_fu_{i}", "")
+        review_map[f"Follow-Up Ward Review #{i}"] = (str_fu_i, txt_fu_i)
+
+    if sel_wr_day_export == "ALL Reviews Combined":
+        all_day_lines = []
+        for d_label, (d_date, d_text) in review_map.items():
+            if d_text.strip():
+                d_str = f" [{d_date}]" if d_date else ""
+                all_day_lines.append(f"• {d_label}{d_str}: {d_text.strip()}")
+        if txt_daily_plan_custom.strip():
+            all_day_lines.append(f"• Overall Management Summary: {txt_daily_plan_custom.strip()}")
+        wr_single_preview = "\n".join(all_day_lines) if all_day_lines else "• Nil ward round notes recorded."
+    else:
+        d_date, d_text = review_map.get(sel_wr_day_export, ("", ""))
+        d_str = f" [{d_date}]" if d_date else ""
+        wr_single_preview = f"• {sel_wr_day_export}{d_str}: {d_text.strip()}" if d_text.strip() else f"• Nil notes recorded for {sel_wr_day_export}."
+
+    st.text_area(f"📋 Copyable Ward Round Progress Note ({sel_wr_day_export})", value=wr_single_preview, height=150, key="txt_wr_single_preview")
+
+    def generate_single_wr_docx(day_title, day_date_str, day_content):
+        wdoc = docx.Document()
+        p_hdr = wdoc.add_paragraph()
+        p_hdr.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_title = p_hdr.add_run(f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n")
+        r_title.bold = True
+        r_title.font.size = Pt(13)
+        p_hdr.add_run(f"Hospital Bukit Mertajam | {day_title} {f'({day_date_str})' if day_date_str else ''}\n")
+
+        p_pt = wdoc.add_paragraph()
+        p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed} | Physician: {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}\n").bold = True
+
+        p_vit = wdoc.add_paragraph()
+        p_vit.add_run("Bedside Haemodynamics & Critical Care Indices:\n").bold = True
+        p_vit.add_run(f"• MAP: {calc_map} mmHg | Shock Index: {calc_shock_index} | P/F: {calc_pf_ratio} | A-a Grad: {calc_aa_gradient} mmHg\n")
+        p_vit.add_run(f"• eGFR CKD-EPI: {calc_egfr_ckdepi} mL/min/1.73m² | CrCl: {calc_crcl} mL/min\n\n")
+
+        p_plan = wdoc.add_paragraph()
+        p_plan.add_run(f"Ward Round Progression Note & Management Plan:\n").bold = True
+        p_plan.add_run(f"{day_content}\n\n")
+
+        buf = io.BytesIO()
+        wdoc.save(buf)
+        return buf.getvalue()
+
+    def generate_single_wr_pdf(day_title, day_date_str, day_content):
+        if not globals().get("HAS_REPORTLAB", False):
+            return b""
+        pbuf = io.BytesIO()
+        doc = SimpleDocTemplate(pbuf, pagesize=A4, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36)
+        story = []
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle('WRTitle', parent=styles['Heading1'], fontSize=13, leading=15, alignment=1, textColor=colors.HexColor('#1E3A8A'))
+        body_style = ParagraphStyle('WRBody', parent=styles['Normal'], fontSize=9.5, leading=13, textColor=colors.HexColor('#1E293B'))
+
+        story.append(Paragraph(f"<b>ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE</b>", title_style))
+        story.append(Paragraph(f"Hospital Bukit Mertajam | {day_title} {f'({day_date_str})' if day_date_str else ''}", body_style))
+        story.append(Spacer(1, 6))
+        story.append(Paragraph(f"<b>Patient:</b> {patient_name} | <b>RN/MRN:</b> {rn_mrn} | <b>Physician:</b> {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}", body_style))
+        story.append(Spacer(1, 6))
+        story.append(Paragraph(f"<b>Bedside Vitals:</b> MAP {calc_map} mmHg, Shock Index {calc_shock_index}, P/F {calc_pf_ratio}, A-a {calc_aa_gradient} mmHg, eGFR {calc_egfr_ckdepi}", body_style))
+        story.append(Spacer(1, 8))
+
+        formatted_content = day_content.replace("\n", "<br/>")
+        story.append(Paragraph(f"<b>Ward Round Note & Plan:</b><br/>{formatted_content}", body_style))
+
+        doc.build(story)
+        return pbuf.getvalue()
+
+    col_wrd1, col_wrd2 = st.columns(2)
+    with col_wrd1:
+        if sel_wr_day_export == "ALL Reviews Combined":
+            d_t, d_s = "ALL Days Combined", ""
+        else:
+            d_s, _ = review_map.get(sel_wr_day_export, ("", ""))
+            d_t = sel_wr_day_export
+
+        wr_doc_bytes = generate_single_wr_docx(d_t, d_s, wr_single_preview)
+        st.download_button(
+            f"📄 Download {sel_wr_day_export} Note (.docx)",
+            data=wr_doc_bytes,
+            file_name=f"Ward_Round_{sel_wr_day_export.replace(' ', '_')}_{rn_mrn}.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            use_container_width=True
+        )
+
+    with col_wrd2:
+        wr_pdf_bytes = generate_single_wr_pdf(d_t, d_s, wr_single_preview)
+        st.download_button(
+            f"📑 Download {sel_wr_day_export} Note (.pdf)",
+            data=wr_pdf_bytes,
+            file_name=f"Ward_Round_{sel_wr_day_export.replace(' ', '_')}_{rn_mrn}.pdf",
+            mime="application/pdf",
+            use_container_width=True
+        )
 
 
-with tab4:
+with tab5:
     st.header("4. Investigations & Diagnostic Trends")
     st.caption("5 Serial Timestamps across admission, ward progress, and predischarge.")
 
@@ -2432,7 +2222,7 @@ with tab4:
                 cv5 = c5.text_input(f"{c_ix_lbl} ({date_dis_str})", value="", key=f"txt_custom_ix_v5_{c_i}", label_visibility="collapsed")
                 if cv1 or cv2 or cv3 or cv4 or cv5:
                     lab_inputs[c_ix_lbl.strip()] = (c_ix_lbl.strip(), "Custom", cv1, cv2, cv3, cv4, cv5)
-with tab5:
+with tab6:
     st.header("5. Discharge Medication Regimen & Medication Reconciliation")
 
     st.subheader("💊 Pre-Admission / Home Medications Reconciliation")
@@ -3135,7 +2925,7 @@ with tab5:
     st.session_state["txt_live_med_preview"] = live_med_preview
     st.text_area("📋 Live Medication Reconciliation Summary Box (Copyable Preview)", value=live_med_preview, height=260, key="txt_live_med_preview")
 
-with tab6:
+with tab7:
     st.header("6. Final Review & Export Options")
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
     aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="Review symptoms, fluid balance, repeat renal profile & electrolyte monitoring.", key="txt_aim_clinic_plan")
@@ -3257,7 +3047,7 @@ with tab6:
         if nyha_mets != "Not Specified": summary_text += f"• NYHA / METS Capacity: {nyha_mets}\n"
         if func_notes: summary_text += f"• Functional Notes: {func_notes}\n"
 
-        dp_lines = []
+    dp_lines = []
     txt_first = st.session_state.get('txt_wr_first', '').strip()
     dt_first = st.session_state.get('dt_wr_first')
     str_first = dt_first.strftime("%d/%m/%Y") if dt_first else ""
@@ -3376,22 +3166,22 @@ with tab6:
 
     if has_abg:
         summary_text += f"Serial Arterial Blood Gas (ABG) Flowsheet:\n"
-        hdr_str = f"{'Parameter':<18} | " + " | ".join(f"{abg_times[i]:<10}" for i in active_abg_indices) + "\n"
+        hdr_str = f"{'Parameter':<18} | " + " | ".join(f"{str(abg_times[i]):<10}" for i in active_abg_indices) + "\n"
         summary_text += hdr_str
         summary_text += "-"*len(hdr_str) + "\n"
         for label, vals in abg_inputs.items():
             row_vals = [vals[i] if i < len(vals) else "" for i in active_abg_indices]
             if any(row_vals):
-                summary_text += f"{label:<18} | " + " | ".join(f"{v:<10}" for v in row_vals) + "\n"
+                summary_text += f"{label:<18} | " + " | ".join(f"{str(v):<10}" for v in row_vals) + "\n"
         summary_text += "\n"
 
     summary_text += f"Main Laboratory Flowsheet:\n"
-    summary_text += f"{'Parameter':<18} | {date_adm_str:<12} | {date_mid1_str:<12} | {date_mid2_str:<12} | {date_mid3_str:<12} | {date_dis_str:<12}\n"
+    summary_text += f"{'Parameter':<18} | {str(date_adm_str):<12} | {str(date_mid1_str):<12} | {str(date_mid2_str):<12} | {str(date_mid3_str):<12} | {str(date_dis_str):<12}\n"
     summary_text += "-"*80 + "\n"
     for p_name, (p_n, p_u, v1, v2, v3, v4, v5) in lab_inputs.items():
         if v1 or v2 or v3 or v4 or v5:
             lbl = f"{p_n} ({p_u})" if p_u != "Custom" else p_n
-            summary_text += f"{lbl:<18} | {v1:<12} | {v2:<12} | {v3:<12} | {v4:<12} | {v5:<12}\n"
+            summary_text += f"{str(lbl):<18} | {str(v1):<12} | {str(v2):<12} | {str(v3):<12} | {str(v4):<12} | {str(v5):<12}\n"
 
     summary_text += "\n[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]\n"
     
