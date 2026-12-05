@@ -956,6 +956,242 @@ def _on_click_copy_live(text_key):
     )
 
 
+def _reset_all_session_state():
+    st.session_state.clear()
+
+# --- Ward Access Passcode & Security Lock ---
+if "ward_passcode" not in st.session_state:
+    st.session_state["ward_passcode"] = "AIM2026"
+
+if "authenticated" not in st.session_state:
+    st.session_state["authenticated"] = False
+
+if "last_activity_time" not in st.session_state:
+    st.session_state["last_activity_time"] = time.time()
+
+if "timeout_mins" not in st.session_state:
+    st.session_state["timeout_mins"] = 15
+
+# Check Automatic Session Timeout
+now_time = time.time()
+if st.session_state.get("authenticated", False):
+    timeout_val = st.session_state.get("timeout_mins", 15)
+    if timeout_val > 0:
+        elapsed_sec = now_time - st.session_state.get("last_activity_time", now_time)
+        if elapsed_sec > (timeout_val * 60):
+            st.session_state["authenticated"] = False
+            st.session_state["timed_out"] = True
+            st.session_state["timeout_elapsed_mins"] = int(elapsed_sec / 60)
+        else:
+            st.session_state["last_activity_time"] = now_time
+
+# Sidebar Security Panel
+with st.sidebar:
+    st.markdown("### 🔒 Ward Security Controls")
+    if st.session_state["authenticated"]:
+        st.success("🟢 Status: Portal Unlocked")
+        
+        # Timeout Setting Dropdown
+        timeout_options = {
+            "15 minutes (Default)": 15,
+            "5 minutes": 5,
+            "10 minutes": 10,
+            "30 minutes": 30,
+            "Disabled": 0
+        }
+        cur_mins = st.session_state.get("timeout_mins", 15)
+        default_idx = 0
+        opt_keys = list(timeout_options.keys())
+        for idx, key_name in enumerate(opt_keys):
+            if timeout_options[key_name] == cur_mins:
+                default_idx = idx
+                break
+        
+        sel_timeout_str = st.selectbox(
+            "⏱️ Auto-Lock Inactivity Timeout",
+            opt_keys,
+            index=default_idx,
+            key="sel_timeout_opt"
+        )
+        st.session_state["timeout_mins"] = timeout_options[sel_timeout_str]
+        
+        if st.button("🔒 Lock Portal / Log Out", use_container_width=True):
+            st.session_state["authenticated"] = False
+            st.rerun()
+            
+        st.markdown("---")
+        with st.expander("🔑 Change Ward Passcode"):
+            new_pass = st.text_input("New Passcode", type="password", key="txt_new_pass_val")
+            if st.button("Update Passcode", use_container_width=True):
+                if new_pass.strip():
+                    st.session_state["ward_passcode"] = new_pass.strip()
+                    st.success("Passcode updated successfully!")
+                else:
+                    st.error("Passcode cannot be blank.")
+    else:
+        st.warning("🔴 Status: Portal Locked")
+
+# Passcode Gate Check
+if not st.session_state.get("authenticated", False):
+    st.markdown("## 🔐 Ward Access Passcode Required")
+    
+    if st.session_state.get("timed_out", False):
+        st.warning(f"⏰ **Session Timed Out**: Portal was automatically locked after {st.session_state.get('timeout_elapsed_mins', 15)} minutes of inactivity to protect patient confidentiality. Enter passcode to resume.")
+    else:
+        st.info("🏥 **AIM Discharge & Referral Portal** — Access is restricted to authorized medical officers. Please enter the Ward Access Passcode below to unlock patient records.")
+    
+    col_l1, col_l2 = st.columns([2, 1])
+    with col_l1:
+        input_pass = st.text_input("Enter Ward Access Passcode", type="password", key="txt_ward_pass_entry")
+    with col_l2:
+        st.write("")
+        st.write("")
+        if st.button("🔓 Unlock Portal", use_container_width=True):
+            if input_pass == st.session_state.get("ward_passcode", "AIM2026"):
+                st.session_state["authenticated"] = True
+                st.session_state["timed_out"] = False
+                st.session_state["last_activity_time"] = time.time()
+                st.success("Access Granted! Loading portal...")
+                st.rerun()
+            else:
+                st.error("❌ Incorrect Passcode. (Default Passcode: AIM2026)")
+    st.caption("💡 *Default Passcode: **AIM2026** (Can be customized in the Ward Security Controls sidebar).*")
+    st.stop()
+
+# --- Save / Load Session Draft Expander ---
+with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expanded=False):
+    st.caption("⚡ **Choose from 2 draft backup & restore methods below:**")
+    
+    tab_d1, tab_d2 = st.tabs([
+        "📄 Standard Draft File (.json — No Password)",
+        "🔒 Encrypted Draft File (.json — Password Protected)"
+    ])
+    
+    # Build current session state draft dictionary
+    draft_dict = {}
+    for k, v in st.session_state.items():
+        if _is_system_or_widget_key(k):
+            continue
+        if isinstance(v, (str, int, float, bool, list, dict)):
+            draft_dict[k] = v
+        elif hasattr(v, 'strftime'):
+            draft_dict[k] = v.strftime('%Y-%m-%d')
+
+    rn_val = st.session_state.get('rn_mrn', 'Draft')
+    
+    # TAB 1: STANDARD DRAFT FILE (UNENCRYPTED)
+    with tab_d1:
+        c_std1, c_std2 = st.columns(2)
+        with c_std1:
+            st.markdown("**Download Standard Draft File (.json)**")
+            st.caption("Standard  file that downloads in 1 click and restores in 1 click without any password requirement.")
+            std_draft_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
+            st.download_button(
+                label="💾 Download Standard Draft (.json)",
+                data=std_draft_bytes,
+                file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}_Standard.json",
+                mime="application/json",
+                use_container_width=True
+            )
+            st.caption("📱 **Mobile/Tablet Tip**: On phones/iPads, **Press & Hold (Long Press)** the button and select **'Download Linked File'** so the browser downloads it in background without navigating away from the app.")
+
+            
+        with c_std2:
+            st.markdown("**Restore Standard Draft File (.json)**")
+            st.caption("Upload a standard  draft file to restore your patient form.")
+            std_uploaded_file = st.file_uploader("Select standard .json draft file", type=["json"], key="upl_std_draft_file")
+            if std_uploaded_file is not None:
+                if st.button("📂 Apply Standard Draft to Form", use_container_width=True):
+                    try:
+                        std_uploaded_file.seek(0)
+                        raw_payload = json.load(std_uploaded_file)
+                        if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
+                            st.warning("⚠️ This file is password-encrypted. Please use Tab 2 ('Encrypted Draft File') to enter password.")
+                        elif isinstance(raw_payload, dict):
+                            _apply_draft_to_session_state(raw_payload)
+                            st.success("✅ Standard draft loaded successfully! Form updated.")
+                            st.rerun()
+                        else:
+                            st.error("❌ Invalid draft JSON format.")
+                    except Exception as ex:
+                        st.error(f"❌ Failed to load file: {ex}")
+
+    # TAB 2: PASSWORD-PROTECTED ENCRYPTED DRAFT
+    with tab_d2:
+        show_pwd = st.checkbox("👁️ Show Passwords (Unmask text to check for typos)", key="chk_show_passwords")
+        pwd_field_type = "default" if show_pwd else "password"
+        
+        c_enc1, c_enc2 = st.columns(2)
+        with c_enc1:
+            st.markdown("**Save Encrypted Draft File (.json)**")
+            st.caption("Protects patient data inside the JSON file with SHA-256 encryption.")
+            save_draft_pass = st.text_input("Set Draft Encryption Password", type=pwd_field_type, key="txt_save_draft_passcode")
+            if save_draft_pass.strip():
+                enc_payload = _encrypt_draft_data(draft_dict, save_draft_pass.strip())
+                enc_json_bytes = json.dumps(enc_payload, indent=2).encode('utf-8')
+            else:
+                enc_json_bytes = json.dumps(draft_dict, indent=2).encode('utf-8')
+            
+            st.download_button(
+                label="🔒 Download Encrypted Draft (.json)",
+                data=enc_json_bytes,
+                file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}_Encrypted.json",
+                mime="application/json",
+                use_container_width=True
+            )
+            st.caption("📱 **Mobile/Tablet Tip**: On phones/iPads, **Press & Hold (Long Press)** the button and select **'Download Linked File'** so the browser downloads it in background without navigating away from the app.")
+
+            
+        with c_enc2:
+            st.markdown("**Restore Encrypted Draft File (.json)**")
+            st.caption("Upload your encrypted  file and enter your password.")
+            enc_uploaded_file = st.file_uploader("Select encrypted .json file", type=["json"], key="upl_enc_draft_file")
+            if enc_uploaded_file is not None:
+                try:
+                    enc_uploaded_file.seek(0)
+                    raw_payload = json.load(enc_uploaded_file)
+                    if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
+                        st.info("🔒 **This draft is password-protected.** Enter the password used when saving.")
+                        load_draft_pass = st.text_input("Enter Draft Decryption Password", type=pwd_field_type, key="txt_enc_load_passcode")
+                        if st.button("🔓 Decrypt & Apply Encrypted Draft", use_container_width=True):
+                            if not load_draft_pass.strip():
+                                st.warning("⚠️ Please enter your decryption password.")
+                            else:
+                                try:
+                                    decrypted_data = _decrypt_draft_data(raw_payload, load_draft_pass.strip())
+                                    _apply_draft_to_session_state(decrypted_data)
+                                    st.success("✅ Draft decrypted and loaded successfully! Form updated.")
+                                    st.rerun()
+                                except Exception as e:
+                                    st.error("❌ Decryption failed: Password mismatch or file corrupted. Try enabling '👁️ Show Passwords' above to check for typos or capitalization.")
+                    else:
+                        if st.button("📂 Apply Unencrypted Draft to Form", use_container_width=True):
+                            _apply_draft_to_session_state(raw_payload)
+                            st.success("✅ Draft loaded successfully! Form updated.")
+                            st.rerun()
+                except Exception as e:
+                    st.error(f"❌ Failed to parse draft file: {e}")
+
+col_title, col_reset = st.columns([3.5, 1])
+with col_title:
+    st.title("🏥 Acute Internal Medicine — Discharge & Referral Portal")
+    st.caption("Customized for AIM patients & Rapid Review Clinic | Fast, Structured & HIPAA/PDPA Offline Ready")
+with col_reset:
+    st.write("")
+    st.button("🧹 Clear All / Reset Form", on_click=_reset_all_session_state, use_container_width=True)
+
+# Tabs for input
+tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
+    "1. Demographics",
+    "2. Problem List & Comorbidities",
+    "3. Presentation & Initial Acute Interventions",
+    "4. Ward Clinical Progress & Haemodynamics",
+    "5. Inpatient Medications & Treatment",
+    "6. Lab & Imaging Trends",
+    "7. Discharge Medications",
+    "8. Review & Export"
+])
+
 with tab1:
     st.header("1. Patient Demographics")
     col1, col2 = st.columns(2)
