@@ -1084,6 +1084,7 @@ with tab1:
         )
         referral_other = st.text_input("Specify Source", value="", key="referral_other")
         ward_bed = st.text_input("Ward / Bed No.", value="", key="ward_bed")
+        vmo_name = st.text_input("Visiting Medical Officer (VMO)", value="", key="txt_vmo_name", placeholder="e.g. Dr Carmen Koay Gaik Bee / Visiting Specialist")
         attending_dr = st.text_input("Attending Doctor / Team", value="", key="attending_dr")
         subspec_team = st.text_input("Subspecialty Team(s) Involved", value="", key="subspec_team")
         address = st.text_area("Patient Address", value="", key="address")
@@ -1838,13 +1839,52 @@ with tab4:
 
     
 
-    st.subheader("POCUS & Diagnostic Investigations")
+    st.subheader("🩺 Venous Excess Ultrasound Score (VExUS) & POCUS Assessment")
+    st.caption("⚡ Assess systemic venous congestion, lung ultrasound score, and fluid responsiveness in real-time.")
+
+    c_vex1, c_vex2, c_vex3, c_vex4 = st.columns(4)
+    with c_vex1:
+        ivc_diam_cm = st.number_input("IVC Diameter (cm)", min_value=0.5, max_value=5.0, value=1.8, step=0.1, key="num_ivc_diam")
+        ivc_col_pct = st.selectbox("IVC Collapsibility", ["Collapsible (>50%)", "Plump (<50% collapse)", "Distended (0% collapse)"], key="sel_ivc_col")
+    with c_vex2:
+        hep_vein = st.selectbox("Hepatic Vein Doppler", ["Normal (S > D)", "Mild Abnormal (S < D)", "Severe Abnormal (Reversed S-wave)"], key="sel_hep_vein")
+    with c_vex3:
+        port_vein = st.selectbox("Portal Vein Doppler", ["Normal (<30% Pulsatility)", "Mild Pulsatile (30-49% Pulsatility)", "Severe Pulsatile (≥50% Pulsatility)"], key="sel_port_vein")
+    with c_vex4:
+        renal_vein = st.selectbox("Intrarenal Vein Doppler", ["Normal (Continuous Flow)", "Mild Pulsatile (Biphasic S & D)", "Severe Pulsatile (Monomorphic Diastolic)"], key="sel_renal_vein")
+
+    # VExUS Grade Calculation
+    sev_cnt = 0
+    if "Severe" in hep_vein: sev_cnt += 1
+    if "Severe" in port_vein: sev_cnt += 1
+    if "Severe" in renal_vein: sev_cnt += 1
+
+    vexus_grade = "VExUS Grade 0 (No Congestion)"
+    if ivc_diam_cm >= 2.0 or ivc_col_pct != "Collapsible (>50%)":
+        if sev_cnt >= 2:
+            vexus_grade = "VExUS Grade 3 (Severe Congestion)"
+        elif sev_cnt == 1:
+            vexus_grade = "VExUS Grade 2 (Moderate Congestion)"
+        else:
+            vexus_grade = "VExUS Grade 1 (Mild Congestion)"
+
+    c_vmet1, c_vmet2, c_vmet3 = st.columns([1.5, 1.5, 2])
+    with c_vmet1:
+        st.metric("VExUS Grade", vexus_grade, delta="No Venous Congestion" if "Grade 0" in vexus_grade else "Venous Congestion Alert!", delta_color="normal" if "Grade 0" in vexus_grade else "inverse")
+    with c_vmet2:
+        lus_score = st.number_input("12-Zone Lung Ultrasound Score (0-36)", min_value=0, max_value=36, value=2, step=1, key="num_lus_score")
+        st.caption("0-5: Normal | 6-14: Mild-Mod | ≥15: Severe B-pattern")
+    with c_vmet3:
+        plr_responsive = st.selectbox("Passive Leg Raising (PLR) Responsiveness", ["Fluid Responsive (ΔSV / ΔVTI > 10%)", "Non-Responsive", "Equivocal / Not Tested"], key="sel_plr_resp")
+        vti_var_pct = st.number_input("VTI / SV Variation (Δ%)", min_value=0.0, max_value=100.0, value=5.0, step=0.5, key="num_vti_var")
+
+    st.markdown("#### 🔍 Additional POCUS Findings & Diagnostics")
     pocus_lung = st.text_input("POCUS Lung (e.g. B-lines, pleural effusion, sliding)", value="", key="txt_pocus_lung")
     pocus_heart = st.text_input("POCUS Cardiac (EF, RV strain, pericardial fluid)", value="", key="txt_pocus_heart")
-    pocus_plr = st.text_input("Passive Leg Raising (PLR) / Fluid Responsiveness", value="", key="txt_pocus_plr")
-    pocus_vessels = st.text_input("POCUS Vessels (IVC collapsibility, DVT scan)", value="", key="txt_pocus_vessels")
+    pocus_plr = st.text_input("Passive Leg Raising Remarks", value="", key="txt_pocus_plr")
+    pocus_vessels = st.text_input("POCUS Vessels / DVT Scan", value="", key="txt_pocus_vessels")
     pocus_others = st.text_input("POCUS Others", value="", key="txt_pocus_others")
-    pocus_interp = st.text_area("Clinical Interpretation", value="", key="txt_pocus_interp")
+    pocus_interp = st.text_area("Clinical Interpretation & Hemodynamic Impression", value="", key="txt_pocus_interp")
     
     ecg_findings = st.text_area("ECG Findings", value="", key="txt_ecg")
     cxr_findings = st.text_area("CXR Findings", value="", key="txt_cxr")
@@ -2040,11 +2080,30 @@ with tab4:
         l_pA = (live_fio2 / 100.0) * (760.0 - 47.0) - (live_paco2 / 0.8)
         l_aa = round(l_pA - live_pao2, 1)
 
-        # POCUS
+        # VExUS & POCUS
         live_pocus_h = st.session_state.get('txt_pocus_heart', '')
         live_pocus_l = st.session_state.get('txt_pocus_lung', '')
-        live_pocus_v = st.session_state.get('txt_pocus_vessels', '')
-        pocus_summary_str = f"Cardiac: {live_pocus_h or 'EF normal'} | Lung: {live_pocus_l or 'A-lines'} | Vessels: {live_pocus_v or 'IVC collapsible'}"
+        live_ivc_d = st.session_state.get('num_ivc_diam', 1.8)
+        live_lus = st.session_state.get('num_lus_score', 2)
+        live_plr = st.session_state.get('sel_plr_resp', 'Not Tested')
+        
+        l_hep = st.session_state.get('sel_hep_vein', 'Normal (S > D)')
+        l_port = st.session_state.get('sel_port_vein', 'Normal (<30% Pulsatility)')
+        l_ren = st.session_state.get('sel_renal_vein', 'Normal (Continuous Flow)')
+        l_col = st.session_state.get('sel_ivc_col', 'Collapsible (>50%)')
+        
+        s_cnt = 0
+        if 'Severe' in l_hep: s_cnt += 1
+        if 'Severe' in l_port: s_cnt += 1
+        if 'Severe' in l_ren: s_cnt += 1
+        
+        v_grade_str = "VExUS Grade 0"
+        if live_ivc_d >= 2.0 or l_col != 'Collapsible (>50%)':
+            if s_cnt >= 2: v_grade_str = "VExUS Grade 3"
+            elif s_cnt == 1: v_grade_str = "VExUS Grade 2"
+            else: v_grade_str = "VExUS Grade 1"
+            
+        pocus_summary_str = f"Cardiac: {live_pocus_h or 'EF normal'} | LUS: {live_lus}/36 ({live_pocus_l or 'A-lines'}) | IVC: {live_ivc_d}cm [{v_grade_str}] | PLR: {live_plr}"
 
         # Inotropes
         live_ino_list = st.session_state.get('mult_inotropes_ward', [])
@@ -2191,7 +2250,8 @@ with tab4:
         p_hdr.add_run(f"Hospital Bukit Mertajam | {day_title} {f'({day_date_str})' if day_date_str else ''}\n")
 
         p_pt = wdoc.add_paragraph()
-        p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed} | Physician: {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}\n").bold = True
+        vmo_hdr = f" | VMO: {st.session_state.get('txt_vmo_name', '') or st.session_state.get('txt_vmo_name_tab7', '')}" if (st.session_state.get('txt_vmo_name') or st.session_state.get('txt_vmo_name_tab7')) else ""
+        p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed} | Physician: {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}{vmo_hdr}\n").bold = True
 
         p_vit = wdoc.add_paragraph()
         p_vit.add_run("Bedside Haemodynamics & Critical Care Indices:\n").bold = True
@@ -3205,8 +3265,9 @@ with tab7:
     aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="Review symptoms, fluid balance, repeat renal profile & electrolyte monitoring.", key="txt_aim_clinic_plan")
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups (Nephro/Cardio/Resp)", value="", key="txt_other_clinic_plan")
     red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="Severe dyspnea at rest, acute chest pain, high fever (>38°C), marked reduction in urine output (<500ml/day), acute giddiness/syncope, or sudden pedal swelling.", key="txt_red_flags")
-    mo_name1 = st.text_input("Medical Officer Name", value="", key="txt_mo1_name")
-    mo_name2 = st.text_input("Medical Officer Incharged", value="", key="txt_mo2_name")
+    mo_name1 = st.text_input("Medical Officer Name (Preparing Summary)", value="", key="txt_mo1_name")
+    vmo_name = st.text_input("Visiting Medical Officer (VMO) / Attending Specialist", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
+    mo_name2 = st.text_input("Medical Officer Incharged / Specialist", value="", key="txt_mo2_name")
 
     # Row Data for Demographics Tables in DOCX
     row_data = [
@@ -3214,7 +3275,7 @@ with tab7:
         (f"IC / Passport: {ic_passport}", f"Age / Sex: {age_sex}"),
         (f"Admission Date: {adm_date}", f"Discharge Date: {dis_date}"),
         (f"Referral Source: {referral_place} {f'({referral_other})' if referral_other else ''}", f"Ward / Bed: {ward_bed}"),
-        (f"Attending Doctor: {attending_dr}", f"Subspecialty Team: {subspec_team}")
+        (f"Attending Doctor: {attending_dr} {f'(VMO: {vmo_name})' if vmo_name else ''}", f"Subspecialty Team: {subspec_team}")
     ]
 
     # Inotropes string helper
@@ -3519,7 +3580,7 @@ with tab7:
         f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan}\n"
         f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan}\n"
         f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n"
-        f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
+        f"Medical Officer: {mo_name1} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
     )
 
     # UI Section for Plain Text Box
@@ -3574,7 +3635,7 @@ with tab7:
             (f"IC / Passport: {ic_passport}", f"Age / Sex: {age_sex}"),
             (f"Admission Date: {adm_date}", f"Discharge Date: {dis_date}"),
             (f"Referral Source: {referral_place} ({referral_other})", f"Ward / Bed: {ward_bed}"),
-            (f"Attending Doctor: {attending_dr}", f"Subspecialty Team: {subspec_team}")
+            (f"Attending Doctor: {attending_dr} {f'(VMO: {vmo_name})' if vmo_name else ''}", f"Subspecialty Team: {subspec_team}")
         ]
         for idx, (c1, c2) in enumerate(row_data):
             t1.rows[idx].cells[0].text = c1
@@ -3800,7 +3861,7 @@ with tab7:
         p_plan.add_run(f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan}\n")
         p_plan.add_run(f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan}\n")
         p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n")
-        p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
+        p_plan.add_run(f"Medical Officer: {mo_name1} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
         target = io.BytesIO()
         doc.save(target)
@@ -4090,7 +4151,7 @@ with tab7:
             f"• <b>TCA AIM Rapid Review Clinic Plan:</b> {aim_clinic_plan}<br/>"
             f"• <b>TCA Other Specialist Clinic Appointments:</b> {other_clinic_plan}<br/>"
             f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags}<br/><br/>"
-            f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
+            f"<b>Medical Officer:</b> {mo_name1} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
         story.append(Paragraph(plan_text, body_style))
 
@@ -4409,7 +4470,7 @@ with tab7:
         p_plan.add_run(f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan}\n")
         p_plan.add_run(f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan}\n")
         p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags}\n\n")
-        p_plan.add_run(f"Medical Officer: {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
+        p_plan.add_run(f"Medical Officer: {mo_name1} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________ Date: ________")
 
         target = io.BytesIO()
         rdoc.save(target)
@@ -4703,7 +4764,7 @@ with tab7:
             f"• <b>TCA AIM Rapid Review Clinic Plan:</b> {aim_clinic_plan}<br/>"
             f"• <b>TCA Other Specialist Clinic Appointments:</b> {other_clinic_plan}<br/>"
             f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags}<br/><br/>"
-            f"<b>Medical Officer:</b> {mo_name1} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
+            f"<b>Medical Officer:</b> {mo_name1} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
         rstory.append(Paragraph(rplan_text, body_style))
 
