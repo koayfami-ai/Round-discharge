@@ -7,13 +7,34 @@ import hashlib
 import base64
 import os
 import time
-
 import datetime
 
 try:
     import pandas as pd
 except ImportError:
     pd = None
+
+try:
+    import docx
+    from docx.shared import Inches, Pt, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+    HAS_DOCX = True
+except ImportError:
+    HAS_DOCX = False
+    docx = None
+
+try:
+    from reportlab.lib.pagesizes import letter, A4
+    from reportlab.lib import colors
+    from reportlab.lib.units import inch
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    HAS_REPORTLAB = True
+except ImportError:
+    HAS_REPORTLAB = False
 
 
 def _encrypt_draft_data(data_dict, password):
@@ -705,6 +726,281 @@ def _get_p_u(item):
         u = item[1] if len(item) > 1 else ""
         return p, u
     return str(item), ""
+
+
+def _get_export_context(ss):
+    # Demographics & Metadata
+    patient_name = ss.get('patient_name', '')
+    rn_mrn = ss.get('rn_mrn', '')
+    ic_passport = ss.get('ic_passport', '')
+    age_sex = ss.get('age_sex', '')
+    
+    adm_dt = ss.get('adm_date')
+    adm_date = adm_dt.strftime('%d/%m/%Y') if adm_dt else ''
+    
+    dis_dt = ss.get('dis_date')
+    dis_date = dis_dt.strftime('%d/%m/%Y') if dis_dt else ''
+    
+    referral_place = ss.get('referral_place', '')
+    referral_other = ss.get('referral_other', '')
+    ward_bed = ss.get('ward_bed', '')
+    vmo_name = ss.get('txt_vmo_name', '') or ss.get('txt_vmo_name_tab7', '')
+    attending_dr = ss.get('attending_dr', '')
+    subspec_team = ss.get('subspec_team', '')
+    contact_num = ss.get('contact_num', '')
+    caretaker = ss.get('caretaker', '')
+    address = ss.get('address', '')
+    
+    # Primary Problems & Diagnoses
+    p_ccf = ss.get('chk_p_ccf', False)
+    p_apo = ss.get('chk_p_apo', False)
+    p_copd = ss.get('chk_p_copd', False)
+    p_bronch = ss.get('chk_p_bronch', False)
+    bronch_type = ss.get('sel_bronch_type', '')
+    bronch_detail = ss.get('txt_bronch_detail', '')
+    p_ild = ss.get('chk_p_ild', False)
+    ild_type = ss.get('sel_ild_type', '')
+    ild_detail = ss.get('txt_ild_detail', '')
+    p_sepsis = ss.get('chk_p_sepsis', False)
+    sepsis_source = ss.get('txt_sepsis_source', '')
+    p_poisoning = ss.get('chk_p_poisoning', False)
+    poisoning_detail = ss.get('txt_poisoning_detail', '')
+    p_pneu = ss.get('chk_p_pneu', False)
+    pneu_type = ss.get('sel_pneu_type', '')
+    pneu_detail = ss.get('txt_pneu_detail', '')
+    p_snake = ss.get('chk_p_snake', False)
+    snake_detail = ss.get('txt_snake_detail', '')
+    p_acs = ss.get('chk_p_acs', False)
+    acs_type = ss.get('sel_acs_type', '')
+    acs_timi = ss.get('txt_acs_timi', '')
+    s_acs = ss.get('chk_s_acs', False)
+    p_pe = ss.get('chk_p_pe', False)
+    pe_category = ss.get('sel_pe_cat_2026', '')
+    pe_resp_mod = ss.get('sel_pe_resp_mod_2026', '')
+    p_stroke_pri = ss.get('chk_p_stroke_pri', False)
+    stroke_type = ss.get('sel_stroke_type_pri', '')
+    stroke_subtype = ss.get('sel_stroke_ischemic_sub', '') or ss.get('txt_stroke_hem_detail', '')
+    nihss_score = ss.get('txt_nihss_score', '')
+    p_withdrawal = ss.get('chk_p_withdrawal', False)
+    withdrawal_type = ss.get('sel_withdrawal_type', '')
+    p_seizure = ss.get('chk_p_seizure', False)
+    seizure_type = ss.get('sel_seizure_type', '')
+    seizure_detail = ss.get('txt_seizure_detail', '')
+    other_primary = ss.get('txt_other_primary', '')
+    
+    # Secondary Problems
+    s_aki = ss.get('chk_s_aki', False)
+    aki_cause = ss.get('txt_aki_cause', '')
+    s_ards = ss.get('chk_s_ards', False)
+    ards_severity = ss.get('sel_ards_sev', '')
+    s_rv_dys = ss.get('chk_s_rv_dys', False)
+    s_arrhythmia = ss.get('chk_s_arrhythmia', False)
+    arrhythmia_detail = ss.get('txt_arrhythmia_detail', '')
+    s_stroke = ss.get('chk_s_stroke', False)
+    s_stroke_detail = ss.get('txt_s_stroke_detail', '')
+    s_pe_sec = ss.get('chk_s_pe_sec', False)
+    s_pe_detail = ss.get('txt_s_pe_detail', '')
+    other_secondary = ss.get('txt_other_secondary', '')
+    
+    # Comorbidities
+    c_hf = ss.get('chk_c_hf', False)
+    hf_stage = ss.get('sel_hf_stage', '')
+    hf_subtype = ss.get('sel_hf_subtype', '')
+    hf_detail = ss.get('txt_hf_detail_pre', '') or ss.get('txt_hf_detail_symp', '') or ss.get('txt_hf_detail_adv', '') or ss.get('txt_hf_detail_atrisk', '')
+    c_ckd_early = ss.get('chk_c_ckd_early', False)
+    ckd_baseline = ss.get('txt_ckd_baseline', '')
+    ckd_stage_early = ss.get('sel_ckd_stage_early', '')
+    ckd_stage_sel = ckd_stage_early
+    c_esrf = ss.get('chk_c_esrf', False)
+    esrf_cat = ss.get('sel_esrf_cat', '')
+    esrf_detail = ss.get('txt_esrf_detail', '')
+    c_cad = ss.get('chk_c_cad', False)
+    cad_detail = ss.get('txt_cad_detail', '')
+    c_dm = ss.get('chk_c_dm', False)
+    dm_detail = ss.get('txt_dm_detail', '')
+    c_htn = ss.get('chk_c_htn', False)
+    other_comorb = ss.get('txt_other_comorb', '')
+    
+    mult_frailty = ss.get('mult_frailty', [])
+    frailty_selected = ', '.join(mult_frailty) if isinstance(mult_frailty, list) else str(mult_frailty)
+    nyha_mets = ss.get('sel_nyha_mets', '')
+    func_notes = ss.get('txt_func_notes', '')
+    
+    # Presentation & Oxygenation
+    presentation = ss.get('txt_presentation', '')
+    max_o2_modality = ss.get('sel_max_o2', 'Room Air')
+    max_fio2 = ss.get('txt_max_fio2', '21')
+    o2_duration = ss.get('txt_o2_duration', '')
+    o2_conc_dis = ss.get('sel_o2_conc', 'No')
+    o2_conc_duration = ss.get('txt_o2_conc_dur', '')
+    
+    inotropes_ward = ss.get('mult_inotropes_ward', [])
+    inotropes_remarks = ss.get('txt_inotropes_remarks', '')
+    inotropes_str = ', '.join(inotropes_ward) if isinstance(inotropes_ward, list) and inotropes_ward else 'Nil in ward'
+    if inotropes_remarks:
+        inotropes_str += f' ({inotropes_remarks})'
+        
+    mult_diet_plan = ss.get('mult_diet_plan', ['Low Salt Diet'])
+    txt_so_fluid_balance_aim = ss.get('txt_so_fluid_balance_aim', '')
+    chk_so_salt = 'Low Salt Diet' in mult_diet_plan or ss.get('chk_so_salt', False)
+    chk_so_dm_diet = 'Diabetic (DM) Diet' in mult_diet_plan or ss.get('chk_so_dm_diet', False)
+    chk_so_cbg = ss.get('chk_so_cbg', True)
+    txt_so_dxt_target = ss.get('txt_so_dxt_target', '4 - 10 mmol/L')
+    chk_so_vte = ss.get('chk_so_vte', True)
+    so_vte_detail = ss.get('sel_so_vte_detail', '')
+    chk_so_cardiac_mon = ss.get('chk_so_cardiac_mon', False)
+    chk_so_io = ss.get('chk_so_io', True)
+    chk_so_weight = ss.get('chk_so_weight', False)
+    chk_so_fluid_res = ss.get('chk_so_fluid_res', False)
+    so_fluid_res_amount = ss.get('sel_fluid_res_amount', '')
+    so_notes = ss.get('txt_so_notes', '')
+    
+    inmed_summary = _get_active_inpatient_meds_summary(ss)
+    inmed_list = [m for m in inmed_summary.split(', ') if m and m != 'As prescribed on chart']
+    inmed_custom = ss.get('txt_inmed_custom', '')
+    
+    dialysis_needed = ss.get('sel_dialysis_needed', 'No')
+    dialysis_mode = ss.get('sel_dialysis_mode', '')
+    dial_dt = ss.get('dt_dialysis')
+    dialysis_date = dial_dt.strftime('%d/%m/%Y') if dial_dt else ''
+    renal_recovery = ss.get('sel_renal_recovery', '')
+    
+    proc_pleural = ss.get('chk_proc_pleural', False)
+    proc_ascitic = ss.get('chk_proc_ascitic', False)
+    proc_lp = ss.get('chk_proc_lumbar', False)
+    proc_cvl = ss.get('chk_proc_cvl', False)
+    proc_hd_cath = ss.get('chk_proc_bmat', False)
+    proc_others_chk = False
+    
+    cxr_findings = ss.get('txt_cxr', '')
+    ecg_findings = ss.get('txt_ecg', '')
+    other_ix = ss.get('txt_other_rad', '')
+    
+    resus_code_selected = ss.get('sel_resus_recommendation', 'Full Code')
+    resus_notes = ss.get('txt_resus_discussion', '')
+    Advance_directive = ss.get('sel_adv_directive', 'Not Discussed')
+    ceiling_str = resus_code_selected if isinstance(resus_code_selected, str) else ', '.join(resus_code_selected)
+    
+    med_dict = _get_reconciled_meds_data(ss)
+    home_meds_list = med_dict['home_meds_list']
+    continued_home_meds = med_dict['continued_home_meds']
+    withheld_home_meds = med_dict['withheld_home_meds']
+    pred_regimen_summary = med_dict['pred_regimen_summary'] or ss.get('txt_pred_summary', '')
+    dexa_regimen_summary = med_dict['dexa_regimen_summary'] or ss.get('txt_dexa_summary', '')
+    ste_custom_summary = med_dict.get('ste_custom_summary', '')
+    
+    chk_p_reg = bool(pred_regimen_summary)
+    chk_d_reg = bool(dexa_regimen_summary)
+    chk_ste_custom = bool(ste_custom_summary)
+    ste_custom = ste_custom_summary
+    
+    adm_dt_val = ss.get('lbl_adm_date')
+    date_adm_str = adm_dt_val.strftime('%d/%m/%Y') if adm_dt_val else 'Admission'
+    mid1_dt_val = ss.get('lbl_mid1_date')
+    date_mid1_str = mid1_dt_val.strftime('%d/%m/%Y') if mid1_dt_val else 'Ward Day 1'
+    mid2_dt_val = ss.get('lbl_mid2_date')
+    date_mid2_str = mid2_dt_val.strftime('%d/%m/%Y') if mid2_dt_val else 'Ward Day 2'
+    mid3_dt_val = ss.get('lbl_mid3_date')
+    date_mid3_str = mid3_dt_val.strftime('%d/%m/%Y') if mid3_dt_val else 'Ward Day 3'
+    dis_dt_val = ss.get('lbl_dis_date')
+    date_dis_str = dis_dt_val.strftime('%d/%m/%Y') if dis_dt_val else 'Predischarge'
+    
+    dp_lines = []
+    txt_first = ss.get('txt_wr_first', '').strip()
+    dt_first = ss.get('dt_wr_first_block') or ss.get('dt_wr_first')
+    str_first = dt_first.strftime('%d/%m/%Y') if dt_first else ''
+    if txt_first: dp_lines.append(f'• Ward First Review ({str_first if str_first else "Admission"}): {txt_first}')
+    
+    txt_predis = ss.get('txt_wr_predis', '').strip()
+    dt_predis = ss.get('dt_wr_predis')
+    str_predis = dt_predis.strftime('%d/%m/%Y') if dt_predis else ''
+    if txt_predis: dp_lines.append(f'• Predischarge Review ({str_predis if str_predis else "Discharge Day"}): {txt_predis}')
+    
+    fu_cnt = ss.get('followup_review_count', 0)
+    for i_fu in range(fu_cnt):
+        t_fu = ss.get(f'txt_wr_followup_{i_fu}', '').strip()
+        d_fu = ss.get(f'dt_wr_followup_{i_fu}')
+        s_fu = d_fu.strftime('%d/%m/%Y') if d_fu else ''
+        if t_fu: dp_lines.append(f'• Progress Review #{i_fu+1} ({s_fu if s_fu else "Ward Day"}): {t_fu}')
+        
+    proc_summary_lines = []
+    
+    # Referral Plan Fields
+    ref_reason = ss.get('txt_ref_reason', '')
+    ref_target_facility = ss.get('txt_ref_target_facility', '')
+    ref_target_dept = ss.get('txt_ref_target_dept', '')
+    ref_urgency = ss.get('sel_ref_urgency', 'Routine')
+    
+    # Emergency POCUS & Scans
+    ed_pocus_performer = ss.get('txt_ed_pocus_by_custom', '') or ss.get('sel_ed_pocus_by', 'Medical Team')
+    ed_scan_findings = ss.get('txt_ed_scan_findings', '')
+    
+    pocus_heart = ss.get('txt_pocus_heart', '')
+    pocus_lung = ss.get('txt_pocus_lung', '')
+    pocus_vessels = f'IVC {ss.get("num_ivc_diam", 1.8)}cm ({ss.get("sel_ivc_coll", "Collapsible >50%")}) [{ss.get("sel_vexus_grade", "Grade 0")}]'
+    pocus_plr = f'VTI Δ {round(((ss.get("num_vti_post", 21.0) - ss.get("num_vti_pre", 18.0)) / ss.get("num_vti_pre", 18.0)) * 100.0, 1) if ss.get("num_vti_pre", 18.0) > 0 else 0.0}% ({ss.get("txt_plr_comment", "Fluid Responsive")})'
+    pocus_others = ss.get('txt_pocus_abd', '')
+    pocus_interp = ss.get('txt_overall_interpretation', '')
+    
+    int_o2 = ss.get('txt_int_o2', '')
+    int_o2_remarks = ss.get('txt_int_o2_remarks', '')
+    int_fluid = ss.get('txt_int_fluid', '')
+    int_fluid_remarks = ss.get('txt_int_fluid_remarks', '')
+    int_inotropes = ss.get('txt_int_inotropes', '')
+    int_inotropes_acute_remarks = ss.get('txt_int_inotropes_acute_remarks', '')
+    
+    # M-home values for reconciliation table in DOCX/PDF
+    m_panto = ('Pantoprazole', ss.get('sel_hm_panto_stat', 'Continuous'), ss.get('txt_hm_panto_reason', ''))
+    m_caco3 = ('Calcium Carbonate', ss.get('sel_hm_caco3_stat', 'Continuous'), ss.get('txt_hm_caco3_reason', ''))
+    m_rocal = ('Rocaltrol / Calcitriol', ss.get('sel_hm_rocal_stat', 'Continuous'), ss.get('txt_hm_rocal_reason', ''))
+    m_sglt2 = ('SGLT2i (Dapa/Empa)', ss.get('sel_hm_sglt2_stat', 'Continuous'), ss.get('txt_hm_sglt2_reason', ''))
+    m_spiro = ('Spironolactone', ss.get('sel_hm_spiro_stat', 'Continuous'), ss.get('txt_hm_spiro_reason', ''))
+    m_fruse = ('Frusemide', ss.get('sel_hm_fruse_stat', 'Continuous'), ss.get('txt_hm_fruse_reason', ''))
+    m_amlo = ('Amlodipine / Felodipine', ss.get('sel_hm_amlo_stat', 'Continuous'), ss.get('txt_hm_amlo_reason', ''))
+    m_glyprin = ('Aspirin / Glyprin', ss.get('sel_hm_glyprin_stat', 'Continuous'), ss.get('txt_hm_glyprin_reason', ''))
+    m_atorva = ('Atorvastatin / Simvastatin', ss.get('sel_hm_atorva_stat', 'Continuous'), ss.get('txt_hm_atorva_reason', ''))
+    m_biso = ('Bisoprolol', ss.get('sel_hm_biso_stat', 'Continuous'), ss.get('txt_hm_biso_reason', ''))
+    m_perin = ('Perindopril / ARB', ss.get('sel_hm_perin_stat', 'Continuous'), ss.get('txt_hm_perin_reason', ''))
+    m_arni = ('ARNI (Entresto)', ss.get('sel_hm_arni_stat', 'Continuous'), ss.get('txt_hm_arni_reason', ''))
+    m_metformin = ('Metformin', ss.get('sel_hm_metformin_stat', 'Continuous'), ss.get('txt_hm_metformin_reason', ''))
+    m_gliclazide = ('Gliclazide', ss.get('sel_hm_gliclazide_stat', 'Continuous'), ss.get('txt_hm_gliclazide_reason', ''))
+    m_insulin = ('Insulin (Pre-admission)', ss.get('sel_hm_insulin_stat', 'Continuous'), ss.get('txt_hm_insulin_reason', ''))
+    m_prazosin = ('Prazosin', ss.get('sel_hm_prazosin_stat', 'Continuous'), ss.get('txt_hm_prazosin_reason', ''))
+    m_zincofer = ('Zincofer / Iron', ss.get('sel_hm_zincofer_stat', 'Continuous'), ss.get('txt_hm_zincofer_reason', ''))
+    m_vit = ('Vitamin B Comp / C', ss.get('sel_hm_vit_stat', 'Continuous'), ss.get('txt_hm_vit_reason', ''))
+    m_morphine = ('Morphine / Opioids', ss.get('sel_hm_morphine_stat', 'Continuous'), ss.get('txt_hm_morphine_reason', ''))
+    m_pcm = ('Paracetamol', ss.get('sel_hm_pcm_stat', 'Continuous'), ss.get('txt_hm_pcm_reason', ''))
+    med_custom = ss.get('txt_med_custom', '')
+
+    val_panto = m_panto[1]; val_caco3 = m_caco3[1]; val_rocal = m_rocal[1]; val_sglt2 = m_sglt2[1]; val_spiro = m_spiro[1]
+    val_fruse = m_fruse[1]; val_amlo = m_amlo[1]; val_glyprin = m_glyprin[1]; val_atorva = m_atorva[1]; val_biso = m_biso[1]
+    val_perin = m_perin[1]; val_arni = m_arni[1]; val_metformin = m_metformin[1]; val_gliclazide = m_gliclazide[1]; val_insulin = m_insulin[1]
+    val_prazosin = m_prazosin[1]; val_zincofer = m_zincofer[1]; val_vit = m_vit[1]; val_morphine = m_morphine[1]; val_pcm = m_pcm[1]
+    
+    lab_params = [
+        ("Hb", "g/dL"), ("Hct", "%"), ("Wcc", "x10^9/L"), ("Lymp", "% / count"), ("Plt", "x10^9/L"),
+        ("Urea", "mmol/L"), ("Creat", "umol/L"), ("Na", "mmol/L"), ("K", "mmol/L"), ("Cl", "mmol/L"),
+        ("Mg", "mmol/L"), ("PO4", "mmol/L"), ("Ca / Alb-Ca", "mmol/L"), ("ALT", "U/L"), ("AST", "U/L"),
+        ("Bilirubin", "umol/L"), ("Alk Phos", "U/L"), ("Albumin", "g/L"), ("Coag", "PT/aPTT/INR"),
+        ("CRP", "mg/L"), ("Troponin", "ng/L"), ("NT-proBNP", "pg/mL"), ("Lactate", "mmol/L"),
+        ("Procalcitonin / D-Dimer", "ng/mL"), ("Other Ix #1", "Custom"), ("Other Ix #2", "Custom"),
+        ("Other Ix #3", "Custom"), ("Other Ix #4", "Custom"), ("Other Ix #5", "Custom")
+    ]
+    lab_inputs = {}
+    for item in lab_params:
+        p, u = _get_p_u(item)
+        lab_inputs[p] = (p, u, "", "", "", "", "")
+        
+    abg_inputs = {}
+    abg_times = ["Draw #1", "Draw #2", "Draw #3", "Draw #4", "Draw #5", "Draw #6", "Draw #7", "Draw #8", "Draw #9", "Draw #10"]
+    has_abg = False
+    active_abg_indices = [0, 1, 2, 3, 4]
+    
+    logo_file = ss.get('upl_logo', None)
+    title = "ACUTE INTERNAL MEDICINE DISCHARGE SUMMARY"
+    
+    return locals()
+
 
 def _get_active_problem_list_summary(ss):
     probs = []
@@ -3295,6 +3591,7 @@ with tab7:
     st.text_area("📋 Live Medication Reconciliation Summary Box (Copyable Preview)", value=live_med_preview, height=260, key="txt_live_med_preview")
 
 with tab8:
+    globals().update(_get_export_context(st.session_state))
     st.header("6. Final Review & Export Options")
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
     aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="Review symptoms, fluid balance, repeat renal profile & electrolyte monitoring.", key="txt_aim_clinic_plan")
@@ -3625,6 +3922,7 @@ with tab8:
 
     # Define DOCX & PDF generators for Discharge Summary
     def generate_docx():
+        globals().update(_get_export_context(st.session_state))
         doc = docx.Document()
 
         if logo_file is not None:
@@ -3903,6 +4201,7 @@ with tab8:
         return target.getvalue()
 
     def generate_pdf():
+        globals().update(_get_export_context(st.session_state))
         if not globals().get("HAS_REPORTLAB", False):
             return None
         buffer = io.BytesIO()
@@ -4247,6 +4546,7 @@ with tab8:
     st.text_area("Plain Text Referral Letter (Copyable for EHR)", value=referral_text, height=300, key="txt_referral_preview")
 
     def generate_referral_docx():
+        globals().update(_get_export_context(st.session_state))
         rdoc = docx.Document()
         
         if logo_file is not None:
@@ -4512,6 +4812,7 @@ with tab8:
         return target.getvalue()
 
     def generate_referral_pdf():
+        globals().update(_get_export_context(st.session_state))
         if not globals().get("HAS_REPORTLAB", False):
             return None
         buffer = io.BytesIO()
