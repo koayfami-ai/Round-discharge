@@ -10,6 +10,12 @@ import time
 
 import datetime
 
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
+
+
 def _encrypt_draft_data(data_dict, password):
     data_to_encrypt = dict(data_dict)
     data_to_encrypt['_checksum'] = 'AIM_DECRYPT_VERIFIED'
@@ -692,6 +698,13 @@ def _on_click_copy_live(text_key):
         f"• 9. Resus & Plan: Resus Directive: {resus_str} | Plan: Continue current management, monitor progress"
     )
 
+
+def _get_p_u(item):
+    if isinstance(item, (tuple, list)):
+        p = item[0]
+        u = item[1] if len(item) > 1 else ""
+        return p, u
+    return str(item), ""
 
 def _get_active_problem_list_summary(ss):
     probs = []
@@ -1488,6 +1501,7 @@ with tab4:
         txt_history = st.text_area("History of Present Illness / Clinical Background", value="", key="txt_history", placeholder="e.g. 68yo male presented with severe shortness of breath, acute cough, bilateral leg swelling x 3 days...")
     with col_wfr2:
         txt_examination = st.text_area("Physical Examination Findings", value="", key="txt_examination", placeholder="e.g. Conscious, alert, tachypneic, bilateral basal crepitations up to mid-zones, 2+ pedal edema...")
+        txt_sec1_others = st.text_input("Section 1 Remarks / Additional Notes", value="", key="txt_sec1_others", placeholder="e.g. Additional clinical background or baseline history remarks...")
 
     st.markdown("---")
 
@@ -1515,6 +1529,7 @@ with tab4:
         num_pao2_mmHg = st.number_input("PaO2 (mmHg) [from ABG]", min_value=0.0, max_value=500.0, value=80.0, step=1.0, key="num_pao2_mmHg")
         num_paco2_mmHg = st.number_input("PaCO2 (mmHg) [from ABG]", min_value=0.0, max_value=150.0, value=40.0, step=1.0, key="num_paco2_mmHg")
         num_abg_ph = st.number_input("pH [ABG]", min_value=6.50, max_value=8.00, value=7.40, step=0.01, format="%.2f", key="num_abg_ph")
+        txt_sec2_others = st.text_input("Section 2 Remarks / Additional Vitals Notes", value="", key="txt_sec2_others", placeholder="e.g. Temperature trend, CRT remarks, peripheral perfusion details...")
 
     st.markdown("---")
 
@@ -1565,6 +1580,7 @@ with tab4:
     with mc4: st.metric("A-a Gradient", f"{calc_aa_gradient} mmHg", delta="< 15 Normal" if calc_aa_gradient <= 15 else "> 15 Elevated", delta_color="normal" if calc_aa_gradient <= 15 else "inverse")
     with mc5: st.metric("CKD-EPI eGFR", f"{calc_egfr_ckdepi} mL/min/1.73m²", delta="Normal (≥60)" if calc_egfr_ckdepi >= 60 else "CKD Impairment", delta_color="normal" if calc_egfr_ckdepi >= 60 else "inverse")
     with mc6: st.metric("Cockcroft CrCl", f"{calc_crcl} mL/min", delta="Normal (≥60)" if calc_crcl >= 60 else "Renal Impairment", delta_color="normal" if calc_crcl >= 60 else "inverse")
+    txt_sec3_others = st.text_input("Section 3 Remarks / Additional Hemodynamic Formula Notes", value="", key="txt_sec3_others", placeholder="e.g. Baseline creatinine comparison, AKI stage remarks...")
 
     st.markdown("---")
 
@@ -1582,6 +1598,7 @@ with tab4:
         txt_dxt = st.text_input("DXT / Capillary Glucose (mmol/L)", value="", key="txt_dxt", placeholder="e.g. 8.5 mmol/L")
         txt_ketone = st.text_input("Blood Ketone (mmol/L)", value="", key="txt_ketone", placeholder="e.g. 0.3 mmol/L")
         txt_uo = st.text_input("Urine Output (U/O) Trend", value="", key="txt_uo", placeholder="e.g. 50 mL/hr, 1200 mL/24h")
+        txt_sec4_others = st.text_input("Section 4 Remarks / Additional Bedside Test Notes", value="", key="txt_sec4_others", placeholder="e.g. Point-of-care test notes, Serial Troponin trend...")
 
     st.markdown("---")
 
@@ -1651,6 +1668,7 @@ with tab4:
     with col_int2:
         txt_interp_lung = st.text_input("Lung Interpretation (EVLW / Pneumonia / Effusion)", value="", key="txt_interp_lung", placeholder="e.g. Bilateral EVLW secondary to volume overload, right lower lobe consolidation")
         txt_overall_interpretation = st.text_area("Overall Clinical Interpretation & Master Impression", value="", key="txt_overall_interpretation", placeholder="e.g. Biventricular failure with venous congestion (VExUS Grade 2), fluid responsive on PLR")
+    txt_sec5_others = st.text_input("Section 5 POCUS Remarks / Additional Scan Notes", value="", key="txt_sec5_others", placeholder="e.g. Other organ POCUS, pleural effusion tap notes, serial VExUS comparison...")
 
     st.markdown("---")
 
@@ -1661,6 +1679,7 @@ with tab4:
         txt_cxr = st.text_area("CXR Findings", value="", key="txt_cxr", placeholder="e.g. Cardiomegaly, bilateral cephalisation, batwing pulmonary edema")
     with col_rad2:
         txt_other_rad = st.text_area("Other Imagings (CT / Echo / MRI / Ultrasound)", value="", key="txt_other_rad", placeholder="e.g. Formal Echo: LVEF 30%, severe MR, TR Vmax 3.2 m/s")
+        txt_sec6_others = st.text_input("Section 6 Radiology Remarks / Additional Notes", value="", key="txt_sec6_others", placeholder="e.g. Previous imaging comparison, pending official radiologist report...")
 
     st.markdown("---")
 
@@ -1686,6 +1705,7 @@ with tab4:
     with col_el2:
         txt_mg_plan = st.text_input("Magnesium (Mg2+) Target & Plan", value="", key="txt_mg_plan", placeholder="e.g. Target Mg2+ > 0.9 mmol/L | IV MgSO4 2g STAT over 1 hour")
         txt_ca_plan = st.text_input("Calcium (Ca2+) Target & Plan", value="", key="txt_ca_plan", placeholder="e.g. Target Ionized Ca > 1.1 mmol/L | Oral Calcium Carbonate 1g BD")
+        txt_sec7_others = st.text_input("Section 7 Fluid Management Remarks / Additional Notes", value="", key="txt_sec7_others", placeholder="e.g. Strict fluid balance target, oral fluid limit, electrolyte replacement orders...")
 
     st.markdown("---")
 
@@ -1699,26 +1719,28 @@ with tab4:
     with col_ino2:
         txt_inotropes_off_dt = st.date_input("Inotropes Off Date", value=None, format="DD/MM/YYYY", key="txt_inotropes_off_dt")
     txt_inotropes_remarks = st.text_input("Ward Inotropes / Vasopressors Remarks (Max Dose & Duration)", value="", key="txt_inotropes_remarks", placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026")
+    txt_sec8_others = st.text_input("Section 8 Inotropes Remarks / Additional Support Notes", value="", key="txt_sec8_others", placeholder="e.g. Central venous catheter site, arterial line monitoring notes, weaning protocol...")
 
     with st.expander("💡 Inotrope & Vasopressor Dosage Guidelines Reference", expanded=False):
         st.markdown("""
-        * **Noradrenaline (NE)**: Standard: `0.01 – 1 mcg/kg/min` | High dose: `1 – 3 mcg/kg/min` (Dilutions: 4mg/50ml or 8mg/50ml NS)
-        * **Dobutamine (Dobu)**: Standard: `2 – 5 mcg/kg/min` | High dose: `5.1 – 20 mcg/kg/min` (Inotropic support)
-        * **Dopamine**: Standard: `1 – 3 mcg/kg/min` | High dose: `3 – 20 mcg/kg/min`
-        * **Adrenaline**: Standard: `0.01 – 0.05 mcg/kg/min` | High: `0.05 – 0.5 mcg/kg/min` | Cardiac arrest: `>0.5 – 1 mcg/kg/min` (Dilution: 6mg/50ml NS)
-        * **Vasopressin**: Fixed rate: `0.01 – 0.03 unit/min` (vasoplegic shock) | Higher dose: `0.04 unit/min` (RV failure/post-cardiotomy) | Standard Dilution: `0.04 unit/hr = 1 mL/hr` (20 units in 50 mL NS)
+        * ⭐ **Adrenaline Standard High-Concentration Dilution**: `6 mg in 50 mL NS` (120 mcg/mL) | Standard dose: `0.01 – 0.05 mcg/kg/min` | High: `0.05 – 0.5 mcg/kg/min`
+        * ⭐ **Noradrenaline Double Strength (NE DS)**: `8 mg in 50 mL NS` (160 mcg/mL) | Standard dose: `0.01 – 1 mcg/kg/min` | High dose: `1 – 3 mcg/kg/min`
+        * ⭐ **Dobutamine Standard Dilution**: `250 mg in 50 mL NS` (5 mg/mL) | Standard dose: `2 – 5 mcg/kg/min` | High dose: `5.1 – 20 mcg/kg/min`
+        * **Noradrenaline Single Strength (NE SS)**: `4 mg in 50 mL NS` (80 mcg/mL)
+        * **Dopamine**: Standard: `1 – 3 mcg/kg/min` | High dose: `3 – 20 mcg/kg/min` (Dilution: 200mg/50ml or 400mg/50ml)
+        * **Vasopressin**: Fixed rate: `0.01 – 0.03 unit/min` (vasoplegic shock) | Higher dose: `0.04 unit/min` (RV failure) | Standard: `0.04 unit/hr = 1 mL/hr` (20u in 50mL NS)
         """)
 
     st.markdown("#### 🧮 Interactive Inotrope & Vasopressor Infusion Rate Calculator")
     col_calc1, col_calc2 = st.columns([1.2, 1])
     with col_calc1:
         sel_vp_agent = st.selectbox("Select Drug & Dilution Standard", [
-            "Noradrenaline (4 mg in 50 mL NS = 80 mcg/mL)",
-            "Noradrenaline Double (8 mg in 50 mL NS = 160 mcg/mL)",
-            "Dobutamine (250 mg in 50 mL NS = 5 mg/mL)",
-            "Dobutamine Double (500 mg in 50 mL NS = 10 mg/mL)",
-            "Adrenaline (6 mg in 50 mL NS = 120 mcg/mL)",
-            "Adrenaline Standard (1 mg in 50 mL NS = 20 mcg/mL)",
+            "⭐ Noradrenaline Double Strength (NE DS: 8 mg in 50 mL NS = 160 mcg/mL) [STANDARD]",
+            "Noradrenaline Single Strength (4 mg in 50 mL NS = 80 mcg/mL)",
+            "⭐ Dobutamine Standard (250 mg in 50 mL NS = 5 mg/mL) [STANDARD]",
+            "Dobutamine Double Strength (500 mg in 50 mL NS = 10 mg/mL)",
+            "⭐ Adrenaline Standard High (6 mg in 50 mL NS = 120 mcg/mL) [STANDARD]",
+            "Adrenaline Single Strength (1 mg in 50 mL NS = 20 mcg/mL)",
             "Vasopressin (20 units in 50 mL NS = 0.4 u/mL [1 mL/hr = 0.008 u/min])",
             "Vasopressin Fixed (50 units in 50 mL NS = 1 u/mL [1 mL/hr = 0.02 u/min])",
             "Dopamine (200 mg in 50 mL NS = 4 mg/mL)",
@@ -1803,17 +1825,27 @@ with tab4:
         txt_feed_target = st.text_input("Enteral / Oral Feeding Target (kcal/day or mL/hr)", value="70 mL/hr (1680 kcal/day)", key="txt_feed_target")
         txt_feed_supplements = st.text_input("Special Diet Details & Supplements", value="", key="txt_feed_supplements", placeholder="e.g. Nepro HP 1 sip feed BD, Resource Protein")
         chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
-        sel_so_vte_detail = st.selectbox("VTE Prophylaxis Type", ["Subcutaneous Clexane 40mg OD", "Subcutaneous Heparin 5000u BD", "TED Stockings / Pneumatic Compression", "Contraindicated / Withheld"], key="sel_so_vte_detail")
+        sel_so_vte_detail = st.selectbox("VTE Prophylaxis Type", ["Subcutaneous LMWH / Clexane 1 mg/kg OD", "Subcutaneous LMWH / Clexane 1 mg/kg BD", "Subcutaneous Clexane 40mg OD", "Subcutaneous Heparin 5000u BD", "Subcutaneous Heparin 5000u TDS", "TED Stockings / Pneumatic Compression", "Contraindicated / Withheld"], key="sel_so_vte_detail")
 
-    st.markdown("#### 💉 Diabetic Management & Insulin Regime")
-    col_ins1, col_ins2 = st.columns(2)
+    st.markdown("#### 💉 Diabetic Management & Multi-Column Insulin Regime (Basal-Bolus)")
+    col_ins1, col_ins2, col_ins3 = st.columns(3)
     with col_ins1:
+        st.markdown("**1️⃣ Regime & Basal Insulin**")
         sel_insulin_regime = st.selectbox("Insulin Regime", ["None", "VRIII", "Basal Regime", "Basal Plus", "Basal Bolus", "BIDS", "Mixtard 30/70", "Novomix 30"], key="sel_insulin_regime")
-        sel_basal_med = st.selectbox("Basal Insulin Medication", ["Glargine [Lantus / Toujeo]", "Degludec [Tresiba]", "NPH [Insulatard / Humulin N]", "Detemir [Levemir]", "None"], key="sel_basal_med")
-        num_basal_dose = st.number_input("Basal Insulin Dose (units)", min_value=0, max_value=100, value=10, step=1, key="num_basal_dose")
+        sel_basal_med = st.selectbox("Basal Insulin Medication", ["Insulin Glargine 100 units/mL [Lantus / Basaglar]", "Insulin Glargine 300 units/mL [Toujeo]", "Insulin Degludec [Tresiba]", "Insulin NPH [Insulatard / Humulin N]", "Insulin Detemir [Levemir]", "None"], key="sel_basal_med")
+        num_basal_dose = st.number_input("Basal Dose (units)", min_value=0, max_value=100, value=10, step=1, key="num_basal_dose")
+        sel_basal_timing = st.selectbox("Basal Timing", ["OD Night", "OD Morning", "BD"], key="sel_basal_timing")
+
     with col_ins2:
-        txt_insulin_rate_bolus = st.text_input("Insulin Rate / Bolus Dose Details", value="", key="txt_insulin_rate_bolus", placeholder="e.g. Actrapid 6u TDS before meals or VRIII 2-4 u/hr")
+        st.markdown("**2️⃣ Prandial / Bolus Insulin**")
+        sel_bolus_med = st.selectbox("Bolus / Prandial Insulin Medication", ["Insulin Actrapid / Humulin R", "Insulin NovoRapid / Aspart", "Insulin Humalog / Lispro", "Insulin Apidra / Glulisine", "None"], key="sel_bolus_med")
+        txt_bolus_dose = st.text_input("Bolus Dose & Schedule", value="", key="txt_bolus_dose", placeholder="e.g. 6u TDS before meals (6u - 6u - 6u)")
+        txt_insulin_rate_bolus = st.text_input("VRIII Rate / Sliding Scale Details", value="", key="txt_insulin_rate_bolus", placeholder="e.g. VRIII 2-4 u/hr target DXT 6-10 or Actrapid correction scale")
+
+    with col_ins3:
+        st.markdown("**3️⃣ Targets & Oral Agents**")
         txt_so_dxt_target = st.text_input("DXT Target Range & Frequency", value="4 - 10 mmol/L (QID / 4-Hourly)", key="txt_so_dxt_target")
+        txt_oha_plan = st.text_input("Oral Hypoglycemic Agents (OHA) Plan", value="", key="txt_oha_plan", placeholder="e.g. Continue Metformin 500mg BD, hold SGLT2i")
 
     st.markdown("#### 🏥 Allied Health Referrals")
     col_ah1, col_ah2 = st.columns(2)
@@ -1823,6 +1855,7 @@ with tab4:
     with col_ah2:
         chk_physio_ref = st.checkbox("Chest Physiotherapy Referral", key="chk_physio_ref")
         txt_physio_notes = st.text_input("Physiotherapy Notes", value="", key="txt_physio_notes", placeholder="e.g. Chest physio, deep breathing exercise, ambulation")
+        txt_sec9_others = st.text_input("Section 9 Care Remarks / Additional Nursing Notes", value="", key="txt_sec9_others", placeholder="e.g. Isolation precautions, wound care, fall risk management...")
 
     st.markdown("---")
 
@@ -1843,6 +1876,7 @@ with tab4:
             num_accum_net_fluid = st.number_input("Accumulative Net Fluid Removed (mL)", min_value=0, max_value=50000, value=0, step=100, key="num_accum_net_fluid")
             sel_renal_recovery = st.selectbox("Renal Status & Recovery at Discharge", ["Fully recovery back to baseline", "Dialysis dependent awaiting recovery", "Dialysis dependent no recovery declared ESRF by nephro"], key="sel_renal_recovery")
             txt_dialysis_regime = st.text_area("Dialysis Prescription / Regime Parameters", value="", key="txt_dialysis_regime", placeholder="e.g. QB 200, QD 500, UF target 2.0L over 4h, no heparin")
+        txt_sec10_others = st.text_input("Section 10 Dialysis Remarks / Additional RRT Notes", value="", key="txt_sec10_others", placeholder="e.g. Nephrology consult recommendations, vascular access plan...")
 
     st.markdown("---")
 
@@ -1888,6 +1922,7 @@ with tab4:
             dt_cvl_in = c_cin.date_input("Line In Date", value=None, format="DD/MM/YYYY", key="dt_cvl_in")
             dt_cvl_out = c_cout.date_input("Line Out Date", value=None, format="DD/MM/YYYY", key="dt_cvl_out")
             txt_cvl_remarks = st.text_input("CVL Line Site & Remarks", value="", key="txt_cvl_remarks", placeholder="e.g. Right Internal Jugular CVL, line intact, no infection")
+        txt_sec11_others = st.text_input("Section 11 Procedures Remarks / Additional Procedure Notes", value="", key="txt_sec11_others", placeholder="e.g. Post-procedure chest X-ray result, lab/cytology results pending...")
 
     st.markdown("---")
 
@@ -1916,6 +1951,7 @@ with tab4:
 
     with col_res2:
         txt_resus_discussion = st.text_area("Family Discussion Notes & Ceiling of Care Remarks", value="", key="txt_resus_discussion", placeholder="e.g. Discussed with patient's spouse regarding prognosis. Agreed for DNAR order, continue full active medical treatment on ward.")
+        txt_sec12_others = st.text_input("Section 12 Resuscitation Remarks / Additional Directives", value="", key="txt_sec12_others", placeholder="e.g. Next-of-kin contact details, surrogate decision maker notes...")
 
     st.markdown("---")
 
