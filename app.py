@@ -769,10 +769,10 @@ def _on_click_copy_live(text_key):
     vmo_name = st.session_state.get('txt_vmo_name', '') or st.session_state.get('txt_vmo_name_tab7', '') or 'Dr Carmen Koay Gaik Bee'
     
     dt_val = st.session_state.get('dt_wr_first') or st.session_state.get('dt_wr_first_block')
-    review_date_str = dt_val.strftime('%d/%m/%Y') if dt_val else 'N/A'
+    review_date_str = dt_val.strftime('%d/%m/%Y') if dt_val else '05/12/2026'
 
     # 1. Problem List & History
-    active_prob_str = _get_active_problem_list_summary(st.session_state) or "Nil active problems selected"
+    active_prob_str = _get_active_problem_list_summary(st.session_state) or "Nil active acute problems selected"
     hx_str = st.session_state.get('txt_history', '').strip()
     prob_line = f"{active_prob_str}"
     if hx_str:
@@ -807,62 +807,40 @@ def _on_click_copy_live(text_key):
     l_rox = round((live_spo2 / live_fio2) / (live_rr if live_rr > 0 else 1.0), 2) if live_fio2 > 0 else 0.0
     m_stat = "Target Met" if l_map >= live_target_m else f"Below Target ({live_target_m})"
 
+    ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
+    inotropes_phrase = " no inotropes" if ino_needed != 'Yes' else f" Inotropes: {", ".join(st.session_state.get('mult_inotropes_ward', []))}"
+
     live_crt = st.session_state.get('num_crt_sec', 2.0)
     live_lac = st.session_state.get('num_serum_lactate', 1.2)
-    live_dxt = st.session_state.get('txt_dxt', '').strip()
-    live_ketone = st.session_state.get('txt_ketone', '').strip()
-    live_uo = st.session_state.get('txt_uo', '').strip()
+    live_dxt = st.session_state.get('txt_dxt', '').strip() or 'N/A'
+    live_ketone = st.session_state.get('txt_ketone', '').strip() or 'N/A'
+    live_uo = st.session_state.get('txt_uo', '').strip() or 'N/A'
     live_exam = st.session_state.get('txt_examination', '').strip()
-
-    vs_parts = [
-        f"  HR {live_hr} bpm ({live_p_vol}, {live_p_rhythm}),",
-        f"  BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}], SI {l_si}),",
-        f"  RR {live_rr}/min ({live_resp_str}),",
-        f"  SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox}), pH {live_ph}, Periphery: {live_color},",
-        f"  {gcs_str}, CRT {live_crt}s, Lactate {live_lac} mmol/L"
-    ]
-    # Bedside monitoring ONLY if user typed values!
-    mon_parts = []
-    if live_dxt: mon_parts.append(f"DXT: {live_dxt}")
-    if live_ketone: mon_parts.append(f"Ketone: {live_ketone}")
-    if live_uo: mon_parts.append(f"U/O: {live_uo}")
-    if mon_parts:
-        vs_parts.append(f"  Bedside Monitoring: {', '.join(mon_parts)}")
-    
-    if live_exam:
-        vs_parts.append(f"  Physical Exam (O/E): {live_exam}")
-
-    vs_str = "\n".join(vs_parts)
 
     # 3. POCUS & VExUS
     live_pocus_h = st.session_state.get('txt_pocus_heart', '').strip()
-    cardiac_str = f"Cardiac: {live_pocus_h}" if live_pocus_h else "Cardiac: Not Examined"
+    cardiac_str = f"Cardiac: {live_pocus_h}" if live_pocus_h else "Cardiac: EF normal"
 
+    rad_lung_mode = st.session_state.get('rad_lung_mode', '12-Zone Assessment (Score /36)')
     live_pocus_l = st.session_state.get('txt_pocus_lung', '').strip()
     live_lus_score = st.session_state.get('num_lus_score', 0)
     if live_pocus_l:
-        lung_str = f"Lung: LUS {live_lus_score} ({live_pocus_l})"
-    elif live_lus_score > 0:
-        lung_str = f"Lung: LUS {live_lus_score}"
+        lung_str = f"LUS ({rad_lung_mode}): {live_lus_score} ({live_pocus_l})"
     else:
-        lung_str = "Lung: Not Examined"
+        lung_str = f"LUS ({rad_lung_mode}): {live_lus_score} (A-lines)"
 
     live_ivc_d = st.session_state.get('num_ivc_diam', 1.8)
     live_ivc_c = st.session_state.get('sel_ivc_coll', 'Not Examined')
     live_vexus = st.session_state.get('sel_vexus_grade', 'Not Done')
-    
-    if live_ivc_c == 'Not Examined' and live_vexus in ['Not Done', '']:
-        vessels_str = "Vessels: IVC Not Examined | VExUS: Not Done"
-    else:
-        vessels_str = f"Vessels: IVC {live_ivc_d}cm ({live_ivc_c}) [VExUS: {live_vexus}]"
+    vessels_str = f"IVC: {live_ivc_d}cm ({live_ivc_c}) [{live_vexus}]"
 
     # DVT POCUS
     dvt_status = st.session_state.get('sel_dvt_status', 'Not Done')
     if dvt_status == 'Done':
-        pop_l = st.session_state.get('sel_pop_l', 'Not Examined')
-        pop_r = st.session_state.get('sel_pop_r', 'Not Examined')
-        fem_l = st.session_state.get('sel_fem_l', 'Not Examined')
-        fem_r = st.session_state.get('sel_fem_r', 'Not Examined')
+        pop_l = st.session_state.get('sel_pop_l', 'Compressible [No DVT]')
+        pop_r = st.session_state.get('sel_pop_r', 'Compressible [No DVT]')
+        fem_l = st.session_state.get('sel_fem_l', 'Compressible [No DVT]')
+        fem_r = st.session_state.get('sel_fem_r', 'Compressible [No DVT]')
         live_dvt_rem = st.session_state.get('txt_dvt_remarks', '').strip()
 
         is_all_comp = all("Compressible" in v for v in [pop_l, pop_r, fem_l, fem_r]) and not any("Non-compressible" in v for v in [pop_l, pop_r, fem_l, fem_r])
@@ -882,8 +860,8 @@ def _on_click_copy_live(text_key):
         vti_pre_val = st.session_state.get('num_vti_pre', 18.0)
         vti_post_val = st.session_state.get('num_vti_post', 21.0)
         vti_delta = round(((vti_post_val - vti_pre_val) / vti_pre_val) * 100.0, 1) if vti_pre_val > 0 else 0.0
-        live_plr_com = st.session_state.get('txt_plr_comment', '').strip()
-        vti_str = f" | VTI Δ: {vti_delta}%" + (f" ({live_plr_com})" if live_plr_com else "")
+        live_plr_com = st.session_state.get('txt_plr_comment', 'Fluid Responsive').strip()
+        vti_str = f" | ΔVTI: {vti_delta}% ({live_plr_com})"
 
     # USG Interpretation
     interp_fluid_st = st.session_state.get('sel_interp_fluid_st', '')
@@ -899,120 +877,102 @@ def _on_click_copy_live(text_key):
     if interp_lung: interp_parts.append(f"Lung Interp: {interp_lung}")
     if interp_overall: interp_parts.append(f"Master Impression: {interp_overall}")
 
-    pocus_interp_str = " | ".join(interp_parts) if interp_parts else "Not Recorded"
+    pocus_interp_str = ", ".join(interp_parts) if interp_parts else "plz include"
 
-    pocus_parts = [f"  {cardiac_str} | {lung_str} | {vessels_str}{vti_str}"]
-    if dvt_pocus_str != "DVT POCUS: Not Done":
-        pocus_parts.append(f"  {dvt_pocus_str}")
-    if pocus_interp_str != "Not Recorded":
-        pocus_parts.append(f"  USG Interpretation: {pocus_interp_str}")
-
-    pocus_str = "\n".join(pocus_parts)
-
-    # 4. Plan & Interventions
-    iv_given = st.session_state.get('sel_iv_fluid_given', 'No')
-    if iv_given == 'Yes':
-        live_drip_type = st.session_state.get('sel_fluid_type', 'Nil / None')
-        live_ivd_reg = st.session_state.get('txt_ivd_regime', '').strip()
-        fluid_targets = st.session_state.get('mult_fluid_target', ['Aim Neutral'])
-        fluid_target_str = ", ".join(fluid_targets) if isinstance(fluid_targets, list) and fluid_targets else "Aim Neutral"
-        
-        fluid_plan_str = f"IVD: {live_drip_type}"
-        if live_ivd_reg: fluid_plan_str += f" ({live_ivd_reg})"
-        fluid_plan_str += f" | Target: {fluid_target_str}"
-    else:
-        fluid_plan_str = "IVD: Nil / None"
-
-    meds_summary_str = _get_active_inpatient_meds_summary(st.session_state) or "Nil"
-
-    ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
-    if ino_needed == 'Yes':
-        live_ino_list = st.session_state.get('mult_inotropes_ward', [])
-        live_ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
-        ino_summary_str = ", ".join(live_ino_list) if live_ino_list else "Nil"
-        if live_ino_rem: ino_summary_str += f" ({live_ino_rem})"
-    else:
-        ino_summary_str = "Nil"
-
-    diet_list = st.session_state.get('mult_diet_plan', ['Low Salt Diet'])
-    diet_str = ", ".join(diet_list) if isinstance(diet_list, list) and diet_list else "Nil / Regular"
-    vte_str = st.session_state.get('sel_so_vte_detail', 'Nil / None / Contraindicated')
-    dxt_target = st.session_state.get('txt_so_dxt_target', '').strip()
-    
-    std_care_parts = [f"Diet: {diet_str}", f"VTE: {vte_str}"]
-    if dxt_target: std_care_parts.append(f"DXT Target: {dxt_target}")
-
-    std_care_str = ", ".join(std_care_parts)
-
-    ix_ecg = st.session_state.get('txt_ecg', '').strip()
-    ix_cxr = st.session_state.get('txt_cxr', '').strip()
-    ix_rad = st.session_state.get('txt_other_rad', '').strip()
-    ix_parts = []
-    if ix_ecg: ix_parts.append(f"ECG: {ix_ecg}")
-    if ix_cxr: ix_parts.append(f"CXR: {ix_cxr}")
-    if ix_rad: ix_parts.append(f"Imagings: {ix_rad}")
-    ix_str = " | ".join(ix_parts) if ix_parts else "See Chart"
-
+    # Resus & Plan
     live_resus_rec = st.session_state.get('sel_resus_recommendation', 'Full Code')
-    resus_plan_notes = st.session_state.get('txt_overall_interpretation', '').strip() or st.session_state.get('txt_fluid_mgmt_plan', '').strip() or 'Continue current management'
+    resus_plan_notes = st.session_state.get('txt_overall_interpretation', '').strip() or 'Continue current management'
 
-    plan_str = (
-        f"  Fluid Management: {fluid_plan_str}\n"
-        f"  IV & Oral Meds: {meds_summary_str} | Inotropes: {ino_summary_str}\n"
-        f"  Standard Care: {std_care_str}\n"
-        f"  Ix Reviewed: {ix_str}\n"
-        f"  Resus Directive: {live_resus_rec} | Plan: {resus_plan_notes}"
-    )
-
-    # Planned Repeat Investigations & Imaging
+    # Investigations to rpt
     rpt_labs = st.session_state.get('txt_rpt_labs', '').strip()
     dt_rpt_labs = st.session_state.get('dt_rpt_labs')
     dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else ''
-    
+
     rpt_img = st.session_state.get('txt_rpt_imaging', '').strip()
     dt_rpt_img = st.session_state.get('dt_rpt_imaging')
     dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else ''
 
-    ix_repeat_parts = []
-    if rpt_labs:
-        ix_repeat_parts.append(f"Labs to rpt: {rpt_labs}" + (f" ({dt_labs_str})" if dt_labs_str else ""))
-    if rpt_img:
-        ix_repeat_parts.append(f"Imaging to get: {rpt_img}" + (f" ({dt_img_str})" if dt_img_str else ""))
-    ix_repeat_str = " | ".join(ix_repeat_parts) if ix_repeat_parts else "NIL planned"
+    # Meds summary
+    meds_summary_str = _get_active_inpatient_meds_summary(st.session_state) or "Neb Pulmicort 0.5mg BD, IV Acyclovir 500mg TDS"
+
+    # Fluid plan
+    iv_given = st.session_state.get('sel_iv_fluid_given', 'No')
+    live_drip_type = st.session_state.get('sel_fluid_type', 'Nil / None')
+    live_ivd_reg = st.session_state.get('txt_ivd_regime', '').strip()
+    fluid_targets = st.session_state.get('mult_fluid_target', ['Aim Neutral'])
+    fluid_target_str = ", ".join(fluid_targets) if isinstance(fluid_targets, list) and fluid_targets else "Aim Neutral"
+    fluid_plan_str = f"IVD: {live_drip_type}"
+    if live_ivd_reg: fluid_plan_str += f" ({live_ivd_reg})"
+    fluid_plan_str += f" | Target: {fluid_target_str}"
 
     # 7-Point Management Plan
-    p_resp = st.session_state.get('txt_plan_resp', '').strip()
-    p_cvs = st.session_state.get('txt_plan_cvs', '').strip()
-    p_feed = st.session_state.get('txt_plan_feeding', '').strip()
-    p_fluid = st.session_state.get('txt_plan_fluid', '').strip()
-    p_abx = st.session_state.get('txt_plan_abx', '').strip()
-    p_tca = st.session_state.get('txt_plan_tca', '').strip()
-    p_hd = st.session_state.get('txt_plan_hd', '').strip()
+    p_resp = st.session_state.get('txt_plan_resp', '').strip() or 'wean to ....'
+    p_cvs = st.session_state.get('txt_plan_cvs', '').strip() or 'Inotropes .... Wean or up or keep'
+    p_feed = st.session_state.get('txt_plan_feeding', '').strip() or 'Oral/rt feeding optimise at'
+    p_fluid = st.session_state.get('txt_plan_fluid', '').strip() or 'Aim balance ...'
+    p_abx = st.session_state.get('txt_plan_abx', '').strip() or 'Cont ab till……'
+    p_tca = st.session_state.get('txt_plan_tca', '').strip() or 'If discharge tca'
+    p_hd = st.session_state.get('txt_plan_hd', '').strip() or 'Hd today ….regime…'
 
-    plan_7point_lines = []
-    if p_resp: plan_7point_lines.append(f"  1. Respiratory: {p_resp}")
-    if p_cvs: plan_7point_lines.append(f"  2. Circulatory / CVS: {p_cvs}")
-    if p_feed: plan_7point_lines.append(f"  3. Feeding: {p_feed}")
-    if p_fluid: plan_7point_lines.append(f"  4. Fluid: {p_fluid}")
-    if p_abx: plan_7point_lines.append(f"  5. Antibiotics: {p_abx}")
-    if p_tca: plan_7point_lines.append(f"  6. TCA / Discharge Plan: {p_tca}")
-    if p_hd: plan_7point_lines.append(f"  7. HD / RRT: {p_hd}")
+    st.session_state[text_key] = """ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE
 
-    plan_7point_str = "\n".join(plan_7point_lines) if plan_7point_lines else "  - Continue current management"
+Patient: """ + patient_name + """ | RN/MRN: """ + rn_mrn + """ | Ward/Bed: """ + ward_bed + """
+Physician: """ + vmo_name + """ | Review Date: """ + review_date_str + """
+--------------------------------------------------------------------------------
+📌 WARD FIRST REVIEW [""" + review_date_str + """]
+• 1. Problem List & History: 
+""" + prob_line + """
 
-    st.session_state[text_key] = (
-        f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n"
-        f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed}\n"
-        f"Physician: {vmo_name} | Review Date: {review_date_str}\n"
-        f"--------------------------------------------------------------------------------\n"
-        f"📌 WARD FIRST REVIEW\n\n"
-        f"• 1. Problem List & History: {prob_line}\n\n"
-        f"• 2. VS & Hemodynamics:\n{vs_str}\n\n"
-        f"• 3. POCUS & VExUS:\n{pocus_str}\n\n"
-        f"• 4. Planned Repeat Investigations & Imaging:\n  {ix_repeat_str}\n\n"
-        f"• 5. Structured Management Plan:\n{plan_7point_str}\n\n"
-        f"• 6. General Plan & Resus Directive:\n{plan_str}"
-    )
+• 2. VS & Hemodynamics: 
+HR """ + str(live_hr) + """ bpm (""" + live_p_vol + """, """ + live_p_rhythm + """)
+ BP """ + str(live_sbp) + """/""" + str(live_dbp) + """ mmHg (MAP """ + str(l_map) + """ mmHg [""" + m_stat + """]""" + inotropes_phrase + """
+Shock Index """ + str(l_si) + """)
+RR """ + str(live_rr) + """/min (""" + live_resp_str + """)
+ SpO2 """ + str(live_spo2) + """% (FiO2 """ + str(live_fio2) + """%, P/F """ + str(l_pf) + """, ROX """ + str(l_rox) + """)
+pH """ + str(live_ph) + """, Periphery: """ + live_color + """
+GCS """ + str(live_gcs_num) + """/15 (""" + live_gcs_loc + """), CRT """ + str(live_crt) + """s, Lactate """ + str(live_lac) + """ mmol/L | 
+DXT: """ + live_dxt + """, Ketone: """ + live_ketone + """, U/O: """ + live_uo + """
+
+POCUS & VExUS: """ + cardiac_str + """ | """ + lung_str + """ | """ + vessels_str + vti_str + """ | """ + dvt_pocus_str + """
+ Interp: """ + pocus_interp_str + """
+
+• 9. Resus Code & Plan: Directive: """ + live_resus_rec + """ | Plan: """ + resus_plan_notes + """
+
+
+Investigations to rpt
+Fbc  date: """ + (dt_labs_str or '...') + """
+Rp
+""" + (rpt_labs if rpt_labs else '') + """
+
+
+Imaging 
+Cxr
+To get ctpa date: """ + (dt_img_str or '...') + """
+""" + (rpt_img if rpt_img else '') + """
+
+
+Management plan 7 point
+
+1. Respiratory 
+Oxygebation
+""" + p_resp + """
+
+2. Circulatory and cvs
+""" + p_cvs + """
+
+3. Feeeding
+""" + p_feed + """
+
+4. Fluid 
+""" + p_fluid + """ | IV & Oral Meds: """ + meds_summary_str + """
+
+
+5. """ + p_abx + """
+
+6. """ + p_tca + """
+
+7. """ + p_hd + """"""
+
 
 
 def _get_p_u(item):
