@@ -964,6 +964,42 @@ def _on_click_copy_live(text_key):
         f"  Resus Directive: {live_resus_rec} | Plan: {resus_plan_notes}"
     )
 
+    # Planned Repeat Investigations & Imaging
+    rpt_labs = st.session_state.get('txt_rpt_labs', '').strip()
+    dt_rpt_labs = st.session_state.get('dt_rpt_labs')
+    dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else ''
+    
+    rpt_img = st.session_state.get('txt_rpt_imaging', '').strip()
+    dt_rpt_img = st.session_state.get('dt_rpt_imaging')
+    dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else ''
+
+    ix_repeat_parts = []
+    if rpt_labs:
+        ix_repeat_parts.append(f"Labs to rpt: {rpt_labs}" + (f" ({dt_labs_str})" if dt_labs_str else ""))
+    if rpt_img:
+        ix_repeat_parts.append(f"Imaging to get: {rpt_img}" + (f" ({dt_img_str})" if dt_img_str else ""))
+    ix_repeat_str = " | ".join(ix_repeat_parts) if ix_repeat_parts else "NIL planned"
+
+    # 7-Point Management Plan
+    p_resp = st.session_state.get('txt_plan_resp', '').strip()
+    p_cvs = st.session_state.get('txt_plan_cvs', '').strip()
+    p_feed = st.session_state.get('txt_plan_feeding', '').strip()
+    p_fluid = st.session_state.get('txt_plan_fluid', '').strip()
+    p_abx = st.session_state.get('txt_plan_abx', '').strip()
+    p_tca = st.session_state.get('txt_plan_tca', '').strip()
+    p_hd = st.session_state.get('txt_plan_hd', '').strip()
+
+    plan_7point_lines = []
+    if p_resp: plan_7point_lines.append(f"  1. Respiratory: {p_resp}")
+    if p_cvs: plan_7point_lines.append(f"  2. Circulatory / CVS: {p_cvs}")
+    if p_feed: plan_7point_lines.append(f"  3. Feeding: {p_feed}")
+    if p_fluid: plan_7point_lines.append(f"  4. Fluid: {p_fluid}")
+    if p_abx: plan_7point_lines.append(f"  5. Antibiotics: {p_abx}")
+    if p_tca: plan_7point_lines.append(f"  6. TCA / Discharge Plan: {p_tca}")
+    if p_hd: plan_7point_lines.append(f"  7. HD / RRT: {p_hd}")
+
+    plan_7point_str = "\n".join(plan_7point_lines) if plan_7point_lines else "  - Continue current management"
+
     st.session_state[text_key] = (
         f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n"
         f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed}\n"
@@ -973,7 +1009,9 @@ def _on_click_copy_live(text_key):
         f"• 1. Problem List & History: {prob_line}\n\n"
         f"• 2. VS & Hemodynamics:\n{vs_str}\n\n"
         f"• 3. POCUS & VExUS:\n{pocus_str}\n\n"
-        f"• 4. Plan & Interventions:\n{plan_str}"
+        f"• 4. Planned Repeat Investigations & Imaging:\n  {ix_repeat_str}\n\n"
+        f"• 5. Structured Management Plan:\n{plan_7point_str}\n\n"
+        f"• 6. General Plan & Resus Directive:\n{plan_str}"
     )
 
 
@@ -3602,6 +3640,30 @@ with tab6:
         # --- Section 13: Daily Ward Round Progression & Management Plan ---
 
     with tab_w5:
+        st.subheader("🧪 Planned Repeat Investigations & Structured Management Plan")
+        st.caption("⚡ Specify planned repeat laboratory tests, imagings, and 7-point management goals before ward rounds:")
+        
+        col_plan_a, col_plan_b = st.columns(2)
+        with col_plan_a:
+            st.markdown("**🧪 Planned Repeat Laboratory & Imaging Investigations**")
+            txt_rpt_labs = st.text_input("Investigations to Repeat (e.g. FBC, RP, LFT, ABG)", value="", key="txt_rpt_labs", placeholder="e.g. FBC, RP, Serum Electrolytes")
+            dt_rpt_labs = st.date_input("Target Date for Repeat Labs", value=None, format="DD/MM/YYYY", key="dt_rpt_labs")
+            
+            txt_rpt_imaging = st.text_input("Imaging to Obtain / Repeat (e.g. CXR, CTPA, CT Brain, USG)", value="", key="txt_rpt_imaging", placeholder="e.g. Repeat CXR, CTPA for PE rule-out")
+            dt_rpt_imaging = st.date_input("Target Date for Imaging", value=None, format="DD/MM/YYYY", key="dt_rpt_imaging")
+
+        with col_plan_b:
+            st.markdown("**🎯 Structured 7-Point Clinical Management Plan**")
+            txt_plan_resp = st.text_input("1. Respiratory (Oxygenation & Weaning)", value="", key="txt_plan_resp", placeholder="e.g. Wean HFNC 60L 0.6 to nasal cannula 3L/min")
+            txt_plan_cvs = st.text_input("2. Circulatory & CVS (Inotropes & MAP)", value="", key="txt_plan_cvs", placeholder="e.g. Noradrenaline wean to off, aim MAP > 65 mmHg")
+            txt_plan_feeding = st.text_input("3. Feeding & Nutrition", value="", key="txt_plan_feeding", placeholder="e.g. Oral soft diet / RT feeding optimise at 70 mL/hr")
+            txt_plan_fluid = st.text_input("4. Fluid Strategy & Balance Target", value="", key="txt_plan_fluid", placeholder="e.g. Aim negative balance -500 mL/day, step down IV frusemide")
+            txt_plan_abx = st.text_input("5. Antibiotic Duration & Plan", value="", key="txt_plan_abx", placeholder="e.g. Cont IV Tazosin 4.5g QID till 18/10/2026")
+            txt_plan_tca = st.text_input("6. Discharge / TCA Plan", value="", key="txt_plan_tca", placeholder="e.g. If discharge TCA AIM Rapid Review Clinic in 2 weeks")
+            txt_plan_hd = st.text_input("7. Acute Dialysis / RRT Plan", value="", key="txt_plan_hd", placeholder="e.g. HD today 4 hours, UF target 2.0L, no heparin")
+
+        st.markdown("---")
+
         st.subheader("📅 Section 13: Daily Ward Round Progression & Management Plan")
         st.caption("⚡ Record daily ward round notes with individual dates. Download individual daily notes below OR compile them collectively into the final summary!")
 
