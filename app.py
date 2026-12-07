@@ -4246,8 +4246,27 @@ with tab8:
     globals().update(_get_export_context(st.session_state))
     st.header("6. Final Review & Export Options")
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
-    aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="", key="txt_aim_clinic_plan")
-    other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups (Nephro/Cardio/Resp)", value="", key="txt_other_clinic_plan")
+    aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="", key="txt_aim_clinic_plan", placeholder="e.g. Review symptoms, fluid balance, repeat renal profile & electrolytes in 2 weeks")
+    
+    st.markdown("#### 📅 Follow-Up (FUP) & TCA Appointment Dates")
+    c_tca1, c_tca2 = st.columns(2)
+    with c_tca1:
+        dt_tca_kk = st.date_input("Klinik Kesihatan (KK) TCA Date", value=None, format="DD/MM/YYYY", key="dt_tca_kk")
+        
+        txt_tca_subspec_name = st.text_input("Subspecialty Clinic Name/Type (e.g. Cardio / Nephro / Resp)", value="", key="txt_tca_subspec_name", placeholder="e.g. Cardiology / Echo Clinic")
+        dt_tca_subspec = st.date_input("Subspecialty Clinic TCA Date", value=None, format="DD/MM/YYYY", key="dt_tca_subspec")
+
+        txt_tca_imaging_type = st.text_input("Imaging Type to Obtain/Review (e.g. Repeat CXR, CTPA, Echo)", value="", key="txt_tca_imaging_type", placeholder="e.g. Repeat CXR & CTPA")
+        dt_tca_imaging = st.date_input("Imaging Follow-Up Appointment Date", value=None, format="DD/MM/YYYY", key="dt_tca_imaging")
+
+    with c_tca2:
+        txt_tca_intervention_type = st.text_input("Intervention / Procedure Type (e.g. Pleural Tap, Angiogram)", value="", key="txt_tca_intervention_type", placeholder="e.g. Pleural Drainage / Tap")
+        dt_tca_intervention = st.date_input("Intervention / Procedure Appointment Date", value=None, format="DD/MM/YYYY", key="dt_tca_intervention")
+
+        txt_tca_special_ix_type = st.text_input("Special Investigation Type (e.g. 24h Holter, Spirometry/PFT)", value="", key="txt_tca_special_ix_type", placeholder="e.g. 24h Holter Monitoring & PFT")
+        dt_tca_special_ix = st.date_input("Special Investigation Appointment Date", value=None, format="DD/MM/YYYY", key="dt_tca_special_ix")
+
+    other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups / Notes", value="", key="txt_other_clinic_plan", placeholder="e.g. Refer Cardiology for Echo optimization, Nephrology for AKI follow-up")
     red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="", key="txt_red_flags")
     mo_name1 = st.text_input("Medical Officer Name (Preparing Summary)", value="", key="txt_mo1_name")
     vmo_name = st.text_input("Visiting Medical Officer (VMO) / Attending Specialist", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
@@ -4520,19 +4539,31 @@ with tab8:
 
     tca_kk_dt = ss.get('dt_tca_kk')
     tca_kk_str = tca_kk_dt.strftime('%d/%m/%Y') if tca_kk_dt else 'Nil / Not Set'
+    
     tca_subspec_dt = ss.get('dt_tca_subspec')
     tca_subspec_str = tca_subspec_dt.strftime('%d/%m/%Y') if tca_subspec_dt else 'Nil / Not Set'
     tca_subspec_name = ss.get('txt_tca_subspec_name', '').strip()
+
     tca_img_dt = ss.get('dt_tca_imaging')
     tca_img_str = tca_img_dt.strftime('%d/%m/%Y') if tca_img_dt else 'Nil / Not Set'
     tca_img_type = ss.get('txt_tca_imaging_type', '').strip()
+
+    tca_intervention_dt = ss.get('dt_tca_intervention')
+    tca_intervention_str = tca_intervention_dt.strftime('%d/%m/%Y') if tca_intervention_dt else 'Nil / Not Set'
+    tca_intervention_type = ss.get('txt_tca_intervention_type', '').strip()
+
+    tca_special_ix_dt = ss.get('dt_tca_special_ix')
+    tca_special_ix_str = tca_special_ix_dt.strftime('%d/%m/%Y') if tca_special_ix_dt else 'Nil / Not Set'
+    tca_special_ix_type = ss.get('txt_tca_special_ix_type', '').strip()
 
     summary_text += (
         "\n[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
         f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan or 'NIL'}\n"
         f"• TCA Klinik Kesihatan (KK) Appointment Date: {tca_kk_str}\n"
-        f"• TCA Other Specialist Clinic Appointment Date: {tca_subspec_str}{f' ({tca_subspec_name})' if tca_subspec_name else ''}\n"
-        f"• TCA Imaging / Radiology Appointment Date: {tca_img_str}{f' ({tca_img_type})' if tca_img_type else ''}\n"
+        f"• TCA Other Specialist Clinic Appointment: {tca_subspec_str}{f' ({tca_subspec_name})' if tca_subspec_name else ''}\n"
+        f"• TCA Imaging / Radiology Appointment: {tca_img_str}{f' ({tca_img_type})' if tca_img_type else ''}\n"
+        f"• TCA Planned Intervention / Procedure: {tca_intervention_str}{f' ({tca_intervention_type})' if tca_intervention_type else ''}\n"
+        f"• TCA Special Investigation (Special Ix / Review): {tca_special_ix_str}{f' ({tca_special_ix_type})' if tca_special_ix_type else ''}\n"
         f"• Other Subspecialty Clinic Notes: {other_clinic_plan or 'NIL'}\n"
         f"• Refer Back / Emergency Return Criteria: {red_flags or 'NIL'}\n\n"
         f"Medical Officer: {mo_name1 or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
@@ -4824,8 +4855,10 @@ with tab8:
         p_plan = doc.add_paragraph()
         p_plan.add_run(f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan or 'NIL'}\n")
         p_plan.add_run(f"• TCA Klinik Kesihatan (KK) Appointment Date: {tca_kk_str}\n")
-        p_plan.add_run(f"• TCA Other Specialist Clinic Appointment Date: {tca_subspec_str}{f' ({tca_subspec_name})' if tca_subspec_name else ''}\n")
-        p_plan.add_run(f"• TCA Imaging / Radiology Appointment Date: {tca_img_str}{f' ({tca_img_type})' if tca_img_type else ''}\n")
+        p_plan.add_run(f"• TCA Other Specialist Clinic Appointment: {tca_subspec_str}{f' ({tca_subspec_name})' if tca_subspec_name else ''}\n")
+        p_plan.add_run(f"• TCA Imaging / Radiology Appointment: {tca_img_str}{f' ({tca_img_type})' if tca_img_type else ''}\n")
+        p_plan.add_run(f"• TCA Planned Intervention / Procedure: {tca_intervention_str}{f' ({tca_intervention_type})' if tca_intervention_type else ''}\n")
+        p_plan.add_run(f"• TCA Special Investigation (Special Ix / Review): {tca_special_ix_str}{f' ({tca_special_ix_type})' if tca_special_ix_type else ''}\n")
         if other_clinic_plan:
             p_plan.add_run(f"• Other Subspecialty Clinic Notes: {other_clinic_plan}\n")
         p_plan.add_run(f"• Refer Back / Emergency Return Criteria: {red_flags or 'NIL'}\n\n")
@@ -5126,10 +5159,15 @@ with tab8:
         # Section 6
         story.append(Paragraph("[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]", h_style))
         plan_text = (
-            f"• <b>TCA AIM Rapid Review Clinic Plan:</b> {aim_clinic_plan}<br/>"
-            f"• <b>TCA Other Specialist Clinic Appointments:</b> {other_clinic_plan}<br/>"
-            f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags}<br/><br/>"
-            f"<b>Medical Officer:</b> {mo_name1} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
+            f"• <b>TCA AIM Rapid Review Clinic Plan:</b> {aim_clinic_plan or 'NIL'}<br/>"
+            f"• <b>TCA Klinik Kesihatan (KK) Appointment Date:</b> {tca_kk_str}<br/>"
+            f"• <b>TCA Other Specialist Clinic Appointment:</b> {tca_subspec_str}{f' ({tca_subspec_name})' if tca_subspec_name else ''}<br/>"
+            f"• <b>TCA Imaging / Radiology Appointment:</b> {tca_img_str}{f' ({tca_img_type})' if tca_img_type else ''}<br/>"
+            f"• <b>TCA Planned Intervention / Procedure:</b> {tca_intervention_str}{f' ({tca_intervention_type})' if tca_intervention_type else ''}<br/>"
+            f"• <b>TCA Special Investigation (Special Ix / Review):</b> {tca_special_ix_str}{f' ({tca_special_ix_type})' if tca_special_ix_type else ''}<br/>"
+            f"• <b>Other Subspecialty Clinic Notes:</b> {other_clinic_plan or 'NIL'}<br/>"
+            f"• <b>Refer Back / Emergency Return Criteria:</b> {red_flags or 'NIL'}<br/><br/>"
+            f"<b>Medical Officer:</b> {mo_name1 or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Signature:</b> _______________&nbsp;&nbsp;&nbsp;&nbsp;<b>Date:</b> ________"
         )
         story.append(Paragraph(plan_text, body_style))
 
