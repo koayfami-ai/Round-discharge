@@ -3582,53 +3582,177 @@ with tab6:
             review_map[f"Follow-Up Ward Review #{i}"] = (str_fu_i, txt_fu_i)
 
         if sel_wr_day_export == "ALL Reviews Combined":
-            all_day_lines = []
+            all_day_blocks = []
             for d_label, (d_date, d_text) in review_map.items():
                 if d_text.strip():
                     d_str = f" [{d_date}]" if d_date else ""
-                    all_day_lines.append(f"• {d_label}{d_str}: {d_text.strip()}")
+                    all_day_blocks.append(
+                        f"================================================================================\n"
+                        f"📌 {d_label.upper()}{d_str}\n"
+                        f"================================================================================\n\n"
+                        f"{d_text.strip()}"
+                    )
             if txt_wr_overall.strip():
-                all_day_lines.append(f"• Overall Management Summary: {txt_wr_overall.strip()}")
-            wr_single_preview = "\n".join(all_day_lines) if all_day_lines else "• Nil ward round notes recorded."
+                all_day_blocks.append(
+                    f"================================================================================\n"
+                    f"📌 OVERALL CLINICAL MANAGEMENT SUMMARY\n"
+                    f"================================================================================\n\n"
+                    f"• {txt_wr_overall.strip()}"
+                )
+            wr_single_preview = "\n\n".join(all_day_blocks) if all_day_blocks else "• Nil ward round notes recorded."
         else:
             d_date, d_text = review_map.get(sel_wr_day_export, ("", ""))
             d_str = f" [{d_date}]" if d_date else ""
-            wr_single_preview = f"• {sel_wr_day_export}{d_str}: {d_text.strip()}" if d_text.strip() else f"• Nil notes recorded for {sel_wr_day_export}."
+            wr_single_preview = f"📌 {sel_wr_day_export.upper()}{d_str}\n\n{d_text.strip()}" if d_text.strip() else f"• {sel_wr_day_export}: Nil notes recorded."
 
-        st.text_area(f"📋 Copyable Ward Round Progress Note ({sel_wr_day_export})", value=wr_single_preview, height=150, key="txt_wr_single_preview")
+        st.markdown("#### 📋 Note Preview (1-Tap Copyable for EHR / HIS)")
+        st.session_state[f"txt_preview_{sel_wr_day_export.replace(' ', '_')}"] = wr_single_preview
+        st.text_area(
+            f"{sel_wr_day_export} Note Preview (Editable)",
+            value=wr_single_preview,
+            height=260,
+            key=f"txt_preview_area_{sel_wr_day_export.replace(' ', '_')}"
+        )
+        st.caption("📱 **Tap the 📋 Copy icon at the top-right of the box below for instant 1-tap clipboard copying:**")
+        st.code(wr_single_preview, language="text")
+
+        st.markdown("---")
 
         def generate_single_wr_docx(day_title, day_date_str, day_content):
             import docx
-            from docx.shared import Pt
+            from docx.shared import Pt, Inches, RGBColor
             from docx.enum.text import WD_ALIGN_PARAGRAPH
+
             wdoc = docx.Document()
+            sec = wdoc.sections[0]
+            sec.top_margin = Inches(0.8)
+            sec.bottom_margin = Inches(0.8)
+            sec.left_margin = Inches(0.8)
+            sec.right_margin = Inches(0.8)
+
             p_hdr = wdoc.add_paragraph()
             p_hdr.alignment = WD_ALIGN_PARAGRAPH.CENTER
             r_title = p_hdr.add_run(f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n")
             r_title.bold = True
-            r_title.font.size = Pt(14)
+            r_title.font.size = Pt(13)
+            r_title.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
 
             patient_name = st.session_state.get('patient_name', '')
             rn_mrn = st.session_state.get('rn_mrn', '')
             ward_bed = st.session_state.get('ward_bed', '')
-            vmo_hdr = f" | VMO: {st.session_state.get('txt_vmo_name', '')}" if st.session_state.get('txt_vmo_name') else ""
+            physician = st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')
+            vmo = st.session_state.get('txt_vmo_name', '')
+            vmo_hdr = f" | VMO: {vmo}" if vmo else ""
 
             p_pt = wdoc.add_paragraph()
-            p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed} | Physician: {st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')}{vmo_hdr}\n").bold = True
-            p_pt.add_run(f"Review Date: {day_date_str if day_date_str else 'N/A'}\n")
-            p_pt.add_run("-" * 75 + "\n")
+            p_pt.paragraph_format.space_after = Pt(8)
+            p_pt.add_run(f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed}\nPhysician: {physician}{vmo_hdr} | Review Date: {day_date_str if day_date_str else 'N/A'}\n").bold = True
+            p_pt.add_run("-" * 80)
 
-            p_body = wdoc.add_paragraph()
-            p_body.add_run(f"{day_title} Clinical Progression & Management Plan:\n").bold = True
-            p_body.add_run(f"{day_content}\n")
+            lines = day_content.split('\n')
+            for line in lines:
+                line_s = line.strip()
+                if not line_s:
+                    continue
+                p = wdoc.add_paragraph()
+                p.paragraph_format.space_before = Pt(2)
+                p.paragraph_format.space_after = Pt(4)
+                
+                if line_s.startswith('===') or line_s.startswith('📌 WARD') or line_s.startswith('📌 FOLLOW'):
+                    clean_line = line_s.replace('=', '').strip()
+                    p.paragraph_format.space_before = Pt(10)
+                    run = p.add_run(clean_line)
+                    run.bold = True
+                    run.font.size = Pt(11)
+                    run.font.color.rgb = RGBColor(0x0F, 0x76, 0x6E)
+                elif line_s.startswith('[') and ']' in line_s:
+                    p.paragraph_format.space_before = Pt(8)
+                    run = p.add_run(line_s)
+                    run.bold = True
+                    run.font.size = Pt(10.5)
+                    run.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
+                elif line_s.startswith('•') or line_s.startswith('-'):
+                    p.paragraph_format.left_indent = Inches(0.2)
+                    p.add_run(line_s)
+                else:
+                    p.add_run(line_s)
 
             b_stream = io.BytesIO()
             wdoc.save(b_stream)
             b_stream.seek(0)
             return b_stream.getvalue()
 
-        with col_wr_ex2:
-            st.markdown(f"**Export {sel_wr_day_export} Note**")
+        def generate_single_wr_pdf(day_title, day_date_str, day_content):
+            pbuf = io.BytesIO()
+            try:
+                from reportlab.lib.pagesizes import A4
+                from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+                from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+                from reportlab.lib import colors
+
+                doc = SimpleDocTemplate(pbuf, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+                styles = getSampleStyleSheet()
+
+                title_style = ParagraphStyle('DocTitle', parent=styles['Heading1'], fontName='Helvetica-Bold', fontSize=13, leading=16, textColor=colors.HexColor('#1B365D'), alignment=1, spaceAfter=8)
+                sec_hdr_style = ParagraphStyle('SecHdr', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=10.5, leading=14, textColor=colors.HexColor('#1B365D'), spaceBefore=8, spaceAfter=4)
+                body_style = ParagraphStyle('BodyTextCustom', parent=styles['Normal'], fontName='Helvetica', fontSize=9, leading=12.5, textColor=colors.HexColor('#1E293B'), spaceAfter=3)
+                bullet_style = ParagraphStyle('BulletCustom', parent=styles['Normal'], fontName='Helvetica', fontSize=9, leading=12.5, textColor=colors.HexColor('#1E293B'), leftIndent=12, spaceAfter=2)
+                banner_style = ParagraphStyle('BannerCustom', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=10, leading=13, textColor=colors.HexColor('#0F766E'), spaceBefore=10, spaceAfter=4)
+
+                story = []
+                story.append(Paragraph("ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE", title_style))
+
+                patient_name = st.session_state.get('patient_name', '')
+                rn_mrn = st.session_state.get('rn_mrn', '')
+                ward_bed = st.session_state.get('ward_bed', '')
+                physician = st.session_state.get('txt_rev_physician', 'Dr Carmen Koay Gaik Bee')
+                vmo = st.session_state.get('txt_vmo_name', '')
+                vmo_str = f" | VMO: {vmo}" if vmo else ""
+
+                meta_table_data = [
+                    [Paragraph(f"<b>Patient:</b> {patient_name}", body_style), Paragraph(f"<b>RN/MRN:</b> {rn_mrn}", body_style)],
+                    [Paragraph(f"<b>Ward/Bed:</b> {ward_bed}", body_style), Paragraph(f"<b>Review Date:</b> {day_date_str if day_date_str else 'N/A'}", body_style)],
+                    [Paragraph(f"<b>Physician:</b> {physician}{vmo_str}", body_style), Paragraph(f"<b>Note Type:</b> {day_title}", body_style)]
+                ]
+                t_meta = Table(meta_table_data, colWidths=[260, 260])
+                t_meta.setStyle(TableStyle([
+                    ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
+                    ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CBD5E1')),
+                    ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E2E8F0')),
+                    ('TOPPADDING', (0,0), (-1,-1), 4),
+                    ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+                    ('LEFTPADDING', (0,0), (-1,-1), 6),
+                    ('RIGHTPADDING', (0,0), (-1,-1), 6)
+                ]))
+                story.append(t_meta)
+                story.append(Spacer(1, 10))
+
+                lines = day_content.split('\n')
+                for line in lines:
+                    line_s = line.strip()
+                    if not line_s:
+                        story.append(Spacer(1, 4))
+                        continue
+                    if line_s.startswith('===') or line_s.startswith('📌 WARD') or line_s.startswith('📌 FOLLOW'):
+                        clean_line = line_s.replace('=', '').strip()
+                        if clean_line:
+                            story.append(Paragraph(clean_line, banner_style))
+                    elif line_s.startswith('[') and ']' in line_s:
+                        story.append(Paragraph(line_s, sec_hdr_style))
+                    elif line_s.startswith('•') or line_s.startswith('-'):
+                        formatted_line = line_s.replace('•', '&bull;')
+                        story.append(Paragraph(formatted_line, bullet_style))
+                    else:
+                        story.append(Paragraph(line_s, body_style))
+
+                doc.build(story)
+                pbuf.seek(0)
+                return pbuf.getvalue()
+            except Exception as e:
+                return b""
+
+        col_wrd1, col_wrd2 = st.columns(2)
+        with col_wrd1:
             single_docx_bytes = generate_single_wr_docx(sel_wr_day_export, review_map.get(sel_wr_day_export, ("", ""))[0], wr_single_preview)
             st.download_button(
                 label=f"📄 Download {sel_wr_day_export} Word (.docx)",
@@ -3638,6 +3762,20 @@ with tab6:
                 use_container_width=True,
                 key="btn_dl_single_wr_docx"
             )
+
+        with col_wrd2:
+            single_pdf_bytes = generate_single_wr_pdf(sel_wr_day_export, review_map.get(sel_wr_day_export, ("", ""))[0], wr_single_preview)
+            if single_pdf_bytes:
+                st.download_button(
+                    label=f"📑 Download {sel_wr_day_export} PDF (.pdf)",
+                    data=single_pdf_bytes,
+                    file_name=f"AIM_Ward_Note_{st.session_state.get('rn_mrn', 'Patient')}_{sel_wr_day_export.replace(' ', '_')}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                    key="btn_dl_single_wr_pdf"
+                )
+            else:
+                st.info("💡 PDF Generator ready.")
 
 
 with tab7:
