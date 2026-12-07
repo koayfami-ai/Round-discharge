@@ -857,36 +857,36 @@ def _on_click_copy_live(text_key):
         vessels_str = f"Vessels: IVC {live_ivc_d}cm ({live_ivc_c}) [VExUS: {live_vexus}]"
 
     # DVT POCUS
-    pop_l = st.session_state.get('sel_pop_l', 'Not Examined')
-    pop_r = st.session_state.get('sel_pop_r', 'Not Examined')
-    fem_l = st.session_state.get('sel_fem_l', 'Not Examined')
-    fem_r = st.session_state.get('sel_fem_r', 'Not Examined')
-    live_dvt_rem = st.session_state.get('txt_dvt_remarks', '').strip()
+    dvt_status = st.session_state.get('sel_dvt_status', 'Not Done')
+    if dvt_status == 'Done':
+        pop_l = st.session_state.get('sel_pop_l', 'Not Examined')
+        pop_r = st.session_state.get('sel_pop_r', 'Not Examined')
+        fem_l = st.session_state.get('sel_fem_l', 'Not Examined')
+        fem_r = st.session_state.get('sel_fem_r', 'Not Examined')
+        live_dvt_rem = st.session_state.get('txt_dvt_remarks', '').strip()
 
-    is_all_comp = all("Compressible" in v for v in [pop_l, pop_r, fem_l, fem_r]) and not any("Non-compressible" in v for v in [pop_l, pop_r, fem_l, fem_r])
-    is_all_not_exam = all("Not Examined" in v for v in [pop_l, pop_r, fem_l, fem_r])
-
-    if is_all_comp and not live_dvt_rem:
-        dvt_pocus_str = "DVT POCUS: All 4 veins compressible [No DVT]"
-    elif is_all_not_exam and not live_dvt_rem:
-        dvt_pocus_str = "DVT POCUS: Not Examined"
+        is_all_comp = all("Compressible" in v for v in [pop_l, pop_r, fem_l, fem_r]) and not any("Non-compressible" in v for v in [pop_l, pop_r, fem_l, fem_r])
+        if is_all_comp and not live_dvt_rem:
+            dvt_pocus_str = "DVT POCUS: All 4 veins compressible [No DVT]"
+        else:
+            dvt_pocus_str = f"DVT POCUS: Pop L {pop_l}, R {pop_r} | Fem L {fem_l}, R {fem_r}"
+            if live_dvt_rem:
+                dvt_pocus_str += f" ({live_dvt_rem})"
     else:
-        dvt_pocus_str = f"DVT POCUS: Pop L {pop_l}, R {pop_r} | Fem L {fem_l}, R {fem_r}"
-        if live_dvt_rem:
-            dvt_pocus_str += f" ({live_dvt_rem})"
+        dvt_pocus_str = "DVT POCUS: Not Done"
 
     # VTI / PLR
-    vti_done_stat = st.session_state.get('sel_vti_done', 'Not Done')
+    vti_status = st.session_state.get('sel_vti_status', 'Not Done')
     vti_str = ""
-    if vti_done_stat == 'Done':
+    if vti_status == 'Done':
         vti_pre_val = st.session_state.get('num_vti_pre', 18.0)
         vti_post_val = st.session_state.get('num_vti_post', 21.0)
         vti_delta = round(((vti_post_val - vti_pre_val) / vti_pre_val) * 100.0, 1) if vti_pre_val > 0 else 0.0
-        live_plr_com = st.session_state.get('txt_plr_comment', '')
+        live_plr_com = st.session_state.get('txt_plr_comment', '').strip()
         vti_str = f" | VTI Δ: {vti_delta}%" + (f" ({live_plr_com})" if live_plr_com else "")
 
     # USG Interpretation
-    interp_fluid_st = st.session_state.get('sel_interp_fluid_st', 'Euvolemic')
+    interp_fluid_st = st.session_state.get('sel_interp_fluid_st', '')
     interp_usg_dx = st.session_state.get('txt_interp_usg_dx', '').strip()
     interp_cardiac = st.session_state.get('txt_interp_cardiac_fn', '').strip()
     interp_lung = st.session_state.get('txt_interp_lung', '').strip()
@@ -901,23 +901,38 @@ def _on_click_copy_live(text_key):
 
     pocus_interp_str = " | ".join(interp_parts) if interp_parts else "Not Recorded"
 
-    pocus_str = (
-        f"  {cardiac_str} | {lung_str} | {vessels_str}{vti_str}\n"
-        f"  {dvt_pocus_str}\n"
-        f"  USG Interpretation: {pocus_interp_str}"
-    )
+    pocus_parts = [f"  {cardiac_str} | {lung_str} | {vessels_str}{vti_str}"]
+    if dvt_pocus_str != "DVT POCUS: Not Done":
+        pocus_parts.append(f"  {dvt_pocus_str}")
+    if pocus_interp_str != "Not Recorded":
+        pocus_parts.append(f"  USG Interpretation: {pocus_interp_str}")
+
+    pocus_str = "\n".join(pocus_parts)
 
     # 4. Plan & Interventions
-    live_drip_type = st.session_state.get('sel_fluid_type', 'Nil / None')
-    live_ivd_reg = st.session_state.get('txt_ivd_regime', '').strip()
-    fluid_targets = st.session_state.get('mult_fluid_target', ['Aim Neutral'])
-    fluid_target_str = ", ".join(fluid_targets) if isinstance(fluid_targets, list) and fluid_targets else "Aim Neutral"
-    
-    fluid_plan_str = f"IVD: {live_drip_type}"
-    if live_ivd_reg: fluid_plan_str += f" ({live_ivd_reg})"
-    fluid_plan_str += f" | Target: {fluid_target_str}"
+    iv_given = st.session_state.get('sel_iv_fluid_given', 'No')
+    if iv_given == 'Yes':
+        live_drip_type = st.session_state.get('sel_fluid_type', 'Nil / None')
+        live_ivd_reg = st.session_state.get('txt_ivd_regime', '').strip()
+        fluid_targets = st.session_state.get('mult_fluid_target', ['Aim Neutral'])
+        fluid_target_str = ", ".join(fluid_targets) if isinstance(fluid_targets, list) and fluid_targets else "Aim Neutral"
+        
+        fluid_plan_str = f"IVD: {live_drip_type}"
+        if live_ivd_reg: fluid_plan_str += f" ({live_ivd_reg})"
+        fluid_plan_str += f" | Target: {fluid_target_str}"
+    else:
+        fluid_plan_str = "IVD: Nil / None"
 
     meds_summary_str = _get_active_inpatient_meds_summary(st.session_state) or "Nil"
+
+    ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
+    if ino_needed == 'Yes':
+        live_ino_list = st.session_state.get('mult_inotropes_ward', [])
+        live_ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
+        ino_summary_str = ", ".join(live_ino_list) if live_ino_list else "Nil"
+        if live_ino_rem: ino_summary_str += f" ({live_ino_rem})"
+    else:
+        ino_summary_str = "Nil"
 
     diet_list = st.session_state.get('mult_diet_plan', ['Low Salt Diet'])
     diet_str = ", ".join(diet_list) if isinstance(diet_list, list) and diet_list else "Nil / Regular"
@@ -936,14 +951,14 @@ def _on_click_copy_live(text_key):
     if ix_ecg: ix_parts.append(f"ECG: {ix_ecg}")
     if ix_cxr: ix_parts.append(f"CXR: {ix_cxr}")
     if ix_rad: ix_parts.append(f"Imagings: {ix_rad}")
-    ix_str = " | ".join(ix_parts) if ix_parts else "ECG: Normal | CXR: Clear"
+    ix_str = " | ".join(ix_parts) if ix_parts else "See Chart"
 
     live_resus_rec = st.session_state.get('sel_resus_recommendation', 'Full Code')
-    resus_plan_notes = st.session_state.get('txt_overall_impression', 'Continue current management').strip()
+    resus_plan_notes = st.session_state.get('txt_overall_interpretation', '').strip() or st.session_state.get('txt_fluid_mgmt_plan', '').strip() or 'Continue current management'
 
     plan_str = (
         f"  Fluid Management: {fluid_plan_str}\n"
-        f"  IV & Oral Meds: {meds_summary_str}\n"
+        f"  IV & Oral Meds: {meds_summary_str} | Inotropes: {ino_summary_str}\n"
         f"  Standard Care: {std_care_str}\n"
         f"  Ix Reviewed: {ix_str}\n"
         f"  Resus Directive: {live_resus_rec} | Plan: {resus_plan_notes}"
@@ -3241,36 +3256,40 @@ with tab6:
             sel_vexus_grade = st.selectbox("VExUS Overall Venous Congestion Grade", ["Not Done", "None / Grade 0", "Mild Venous Congestion (Grade 1)", "Moderate Venous Congestion (Grade 2)", "Severe Venous Congestion (Grade 3)"], key="sel_vexus_grade")
 
         st.markdown("#### 3. Deep Vein Assessment (DVT POCUS)")
-        col_dvt1, col_dvt2 = st.columns(2)
-        with col_dvt1:
-            sel_pop_l = st.selectbox("Popliteal Vein Left", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_pop_l")
-            sel_pop_r = st.selectbox("Popliteal Vein Right", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_pop_r")
-        with col_dvt2:
-            sel_fem_l = st.selectbox("Femoral Vein Left", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_fem_l")
-            sel_fem_r = st.selectbox("Femoral Vein Right", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_fem_r")
-        txt_dvt_remarks = st.text_input("DVT POCUS Remarks / Findings", value="", key="txt_dvt_remarks", placeholder="e.g. Suspicious thrombus in Right Popliteal Vein, non-compressible")
+        sel_dvt_status = st.selectbox("DVT POCUS Assessment Status", ["Not Done", "Done"], key="sel_dvt_status")
+        if sel_dvt_status == "Done":
+            col_dvt1, col_dvt2 = st.columns(2)
+            with col_dvt1:
+                sel_pop_l = st.selectbox("Popliteal Vein Left", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_pop_l")
+                sel_pop_r = st.selectbox("Popliteal Vein Right", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_pop_r")
+            with col_dvt2:
+                sel_fem_l = st.selectbox("Femoral Vein Left", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_fem_l")
+                sel_fem_r = st.selectbox("Femoral Vein Right", ["Compressible [No DVT]", "Non-compressible [DVT Present]", "Not Examined"], key="sel_fem_r")
+            txt_dvt_remarks = st.text_input("DVT POCUS Remarks / Findings", value="", key="txt_dvt_remarks", placeholder="e.g. Suspicious thrombus in Right Popliteal Vein, non-compressible")
 
         st.markdown("#### 4. Cardiac POCUS & Dynamic Haemodynamics (PLR Protocol)")
         txt_pocus_heart = st.text_area("Cardiac POCUS Findings (LV EF%, RV size/strain, Pericardial fluid, Valves)", value="", key="txt_pocus_heart", placeholder="e.g. Visually moderately impaired LV EF ~35%, normal RV size, no pericardial effusion")
 
-        col_plr1, col_plr2, col_plr3 = st.columns(3)
-        with col_plr1:
-            num_vti_pre = st.number_input("VTI Pre-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=18.0, step=0.5, key="num_vti_pre")
-            num_sv_pre = st.number_input("Stroke Volume Pre (mL)", min_value=0.0, max_value=200.0, value=60.0, step=1.0, key="num_sv_pre")
-            num_co_pre = st.number_input("Cardiac Output Pre (L/min)", min_value=0.0, max_value=20.0, value=5.4, step=0.1, key="num_co_pre")
-        with col_plr2:
-            num_vti_post = st.number_input("VTI Post-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=21.0, step=0.5, key="num_vti_post")
-            num_sv_post = st.number_input("Stroke Volume Post (mL)", min_value=0.0, max_value=200.0, value=70.0, step=1.0, key="num_sv_post")
-            num_co_post = st.number_input("Cardiac Output Post (L/min)", min_value=0.0, max_value=20.0, value=6.3, step=0.1, key="num_co_post")
+        sel_vti_status = st.selectbox("VTI / PLR Challenge Assessment Status", ["Not Done", "Done"], key="sel_vti_status")
+        if sel_vti_status == "Done":
+            col_plr1, col_plr2, col_plr3 = st.columns(3)
+            with col_plr1:
+                num_vti_pre = st.number_input("VTI Pre-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=18.0, step=0.5, key="num_vti_pre")
+                num_sv_pre = st.number_input("Stroke Volume Pre (mL)", min_value=0.0, max_value=200.0, value=60.0, step=1.0, key="num_sv_pre")
+                num_co_pre = st.number_input("Cardiac Output Pre (L/min)", min_value=0.0, max_value=20.0, value=5.4, step=0.1, key="num_co_pre")
+            with col_plr2:
+                num_vti_post = st.number_input("VTI Post-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=21.0, step=0.5, key="num_vti_post")
+                num_sv_post = st.number_input("Stroke Volume Post (mL)", min_value=0.0, max_value=200.0, value=70.0, step=1.0, key="num_sv_post")
+                num_co_post = st.number_input("Cardiac Output Post (L/min)", min_value=0.0, max_value=20.0, value=6.3, step=0.1, key="num_co_post")
 
-        vti_chg_pct = round(((num_vti_post - num_vti_pre) / num_vti_pre) * 100.0, 1) if num_vti_pre > 0 else 0.0
-        sv_chg_pct = round(((num_sv_post - num_sv_pre) / num_sv_pre) * 100.0, 1) if num_sv_pre > 0 else 0.0
-        co_chg_pct = round(((num_co_post - num_co_pre) / num_co_pre) * 100.0, 1) if num_co_pre > 0 else 0.0
+            vti_chg_pct = round(((num_vti_post - num_vti_pre) / num_vti_pre) * 100.0, 1) if num_vti_pre > 0 else 0.0
+            sv_chg_pct = round(((num_sv_post - num_sv_pre) / num_sv_pre) * 100.0, 1) if num_sv_pre > 0 else 0.0
+            co_chg_pct = round(((num_co_post - num_co_pre) / num_co_pre) * 100.0, 1) if num_co_pre > 0 else 0.0
 
-        with col_plr3:
-            st.metric("Δ VTI % Post-PLR", f"{vti_chg_pct}%", delta="Fluid Responsive (>10-15%)" if vti_chg_pct >= 10.0 else "Non-Responsive (<10%)", delta_color="normal" if vti_chg_pct >= 10.0 else "inverse")
-            st.caption(f"Δ SV: {sv_chg_pct}% | Δ CO: {co_chg_pct}% post-PLR")
-            txt_plr_comment = st.text_input("Fluid Responsiveness / Tolerance Comment", value="", key="txt_plr_comment", placeholder="e.g. Fluid Responsive (ΔVTI 16.7%), Fluid Tolerant, Fluid Refractory")
+            with col_plr3:
+                st.metric("Δ VTI % Post-PLR", f"{vti_chg_pct}%", delta="Fluid Responsive (>10-15%)" if vti_chg_pct >= 10.0 else "Non-Responsive (<10%)", delta_color="normal" if vti_chg_pct >= 10.0 else "inverse")
+                st.caption(f"Δ SV: {sv_chg_pct}% | Δ CO: {co_chg_pct}% post-PLR")
+                txt_plr_comment = st.text_input("Fluid Responsiveness / Tolerance Comment", value="", key="txt_plr_comment", placeholder="e.g. Fluid Responsive (ΔVTI 16.7%), Fluid Tolerant, Fluid Refractory")
 
         st.markdown("#### 5. POCUS Abdomen, Kidneys & Pelvis")
         txt_pocus_abd = st.text_area("Abdomen & Kidney POCUS Findings", value="", key="txt_pocus_abd", placeholder="e.g. Bilateral normal renal size, no hydronephrosis, minimal free fluid in Morrison's pouch")
@@ -3304,17 +3323,19 @@ with tab6:
 
         # --- Section 7: Fluid Management & Electrolytes Supplementation ---
         st.subheader("💧 Section 7: Fluid Management & Electrolytes Supplementation")
-        col_f1, col_f2 = st.columns(2)
-        with col_f1:
-            sel_fluid_type = st.selectbox("Type of Drip / IV Fluid", ["Nil / None", "NS 0.9%", "Half Saline (0.45% Saline)", "1/4 Saline", "D5W", "D10W", "Sterofundin", "Plasmalyte", "Albumin 20%", "NSD5", "NSD10", "D5HS", "D5 1/4 Saline", "D10HS", "D10 1/4 Saline", "D20%"], key="sel_fluid_type")
-            dt_off_drip = st.date_input("Date Off Drip / Discontinued", value=None, format="DD/MM/YYYY", key="dt_off_drip")
-            txt_ivd_regime = st.text_input("Fluid Infusion Rate & Regime", value="", key="txt_ivd_regime", placeholder="e.g. 80 mL/hr continuous, Plasmalyte 500 mL over 4 hours")
-            txt_fluid_bolus = st.text_input("Fluid Bolus Administered", value="", key="txt_fluid_bolus", placeholder="e.g. Plasmalyte 250 mL STAT, NS 500 mL bolus over 30 min")
+        sel_iv_fluid_given = st.selectbox("IV Fluid Given in Ward?", ["No", "Yes"], key="sel_iv_fluid_given")
+        if sel_iv_fluid_given == "Yes":
+            col_f1, col_f2 = st.columns(2)
+            with col_f1:
+                sel_fluid_type = st.selectbox("Type of Drip / IV Fluid", ["Nil / None", "NS 0.9%", "Half Saline (0.45% Saline)", "1/4 Saline", "D5W", "D10W", "Sterofundin", "Plasmalyte", "Albumin 20%", "NSD5", "NSD10", "D5HS", "D5 1/4 Saline", "D10HS", "D10 1/4 Saline", "D20%"], key="sel_fluid_type")
+                dt_off_drip = st.date_input("Date Off Drip / Discontinued", value=None, format="DD/MM/YYYY", key="dt_off_drip")
+                txt_ivd_regime = st.text_input("Fluid Infusion Rate & Regime", value="", key="txt_ivd_regime", placeholder="e.g. 80 mL/hr continuous, Plasmalyte 500 mL over 4 hours")
+                txt_fluid_bolus = st.text_input("Fluid Bolus Administered", value="", key="txt_fluid_bolus", placeholder="e.g. Plasmalyte 250 mL STAT, NS 500 mL bolus over 30 min")
 
-        with col_f2:
-            mult_fluid_target = st.multiselect("Fluid Strategy Target (Select all that apply)", ["Nil / None", "Aim Positive", "Aim Neutral", "Aim Negative", "Slow decongestion", "Rapid decongestion", "Decongest when perfusion better"], default=["Aim Neutral"], key="mult_fluid_target")
-            txt_fluid_vol_target = st.text_input("Target Net Fluid Volume (mL)", value="", key="txt_fluid_vol_target", placeholder="e.g. Net -500 mL/24h, Neutral balance (0 mL/24h)")
-            txt_fluid_mgmt_plan = st.text_area("Fluid Management Plan & Remarks", value="", key="txt_fluid_mgmt_plan", placeholder="e.g. Step down IV Frusemide 40mg BD, restrict oral fluid 1.5L/24h")
+            with col_f2:
+                mult_fluid_target = st.multiselect("Fluid Strategy Target (Select all that apply)", ["Nil / None", "Aim Positive", "Aim Neutral", "Aim Negative", "Slow decongestion", "Rapid decongestion", "Decongest when perfusion better"], default=["Aim Neutral"], key="mult_fluid_target")
+                txt_fluid_vol_target = st.text_input("Target Net Fluid Volume (mL)", value="", key="txt_fluid_vol_target", placeholder="e.g. Net -500 mL/24h, Neutral balance (0 mL/24h)")
+                txt_fluid_mgmt_plan = st.text_area("Fluid Management Plan & Remarks", value="", key="txt_fluid_mgmt_plan", placeholder="e.g. Step down IV Frusemide 40mg BD, restrict oral fluid 1.5L/24h")
 
         st.markdown("#### 🧪 Electrolytes Supplementation Plan")
         col_el1, col_el2 = st.columns(2)
@@ -3330,15 +3351,17 @@ with tab6:
 
         # --- Section 8: Inotropic / Vasopressor Support & Interactive Calculator ---
         st.subheader("🚑 Section 8: Inotropic / Vasopressor Support & Interactive Calculator")
-        mult_inotropes_ward = st.multiselect("Inotropes / Vasopressors Required in Ward", ["Nil / None", "IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine", "IV Milrinone", "IV Isoprenaline"], key="mult_inotropes_ward")
+        sel_inotropes_needed = st.selectbox("Inotropes / Vasopressors Required in Ward?", ["No", "Yes"], key="sel_inotropes_needed")
+        if sel_inotropes_needed == "Yes":
+            mult_inotropes_ward = st.multiselect("Inotropes / Vasopressors Required in Ward", ["Nil / None", "IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine", "IV Milrinone", "IV Isoprenaline"], key="mult_inotropes_ward")
 
-        col_ino1, col_ino2 = st.columns(2)
-        with col_ino1:
-            txt_inotropes_s_dt = st.date_input("Inotropes Start Date", value=None, format="DD/MM/YYYY", key="txt_inotropes_s_dt")
-        with col_ino2:
-            txt_inotropes_off_dt = st.date_input("Inotropes Off Date", value=None, format="DD/MM/YYYY", key="txt_inotropes_off_dt")
-        txt_inotropes_remarks = st.text_input("Ward Inotropes / Vasopressors Remarks (Max Dose & Duration)", value="", key="txt_inotropes_remarks", placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026")
-        txt_sec8_others = st.text_input("Section 8 Inotropes Remarks / Additional Support Notes", value="", key="txt_sec8_others", placeholder="e.g. Central venous catheter site, arterial line monitoring notes, weaning protocol...")
+            col_ino1, col_ino2 = st.columns(2)
+            with col_ino1:
+                txt_inotropes_s_dt = st.date_input("Inotropes Start Date", value=None, format="DD/MM/YYYY", key="txt_inotropes_s_dt")
+            with col_ino2:
+                txt_inotropes_off_dt = st.date_input("Inotropes Off Date", value=None, format="DD/MM/YYYY", key="txt_inotropes_off_dt")
+            txt_inotropes_remarks = st.text_input("Ward Inotropes / Vasopressors Remarks (Max Dose & Duration)", value="", key="txt_inotropes_remarks", placeholder="e.g. Max Noradrenaline 0.2 mcg/kg/min, weaned off 16/10/2026")
+            txt_sec8_others = st.text_input("Section 8 Inotropes Remarks / Additional Support Notes", value="", key="txt_sec8_others", placeholder="e.g. Central venous catheter site, arterial line monitoring notes, weaning protocol...")
 
         with st.expander("💡 Inotrope & Vasopressor Dosage Guidelines Reference", expanded=False):
             st.markdown("""
