@@ -137,60 +137,67 @@ def _get_reconciled_meds_data(ss):
     continued_home_meds = []
     withheld_home_meds = []
 
-    med_configs = [
-        ('chk_hm_perin', 'Perindopril', 'sel_hm_perin_dose', '4 mg OD', 'sel_hm_perin_stat', 'txt_hm_perin_reason'),
-        ('chk_hm_entresto', 'Entresto (Sacubitril/Valsartan)', 'sel_hm_entresto_dose', '50 mg BD', 'sel_hm_entresto_stat', 'txt_hm_entresto_reason'),
-        ('chk_hm_empa', 'Empagliflozin', 'sel_hm_empa_dose', '10 mg OD', 'sel_hm_empa_stat', 'txt_hm_empa_reason'),
-        ('chk_hm_dapa', 'Dapagliflozin', 'sel_hm_dapa_dose', '10 mg OD', 'sel_hm_dapa_stat', 'txt_hm_dapa_reason'),
-        ('chk_hm_atorva', 'Atorvastatin', 'sel_hm_atorva_dose', '40 mg OD', 'sel_hm_atorva_stat', 'txt_hm_atorva_reason'),
-        ('chk_hm_metformin', 'Metformin', 'sel_hm_metformin_dose', '500 mg BD', 'sel_hm_metformin_stat', 'txt_hm_metformin_reason'),
-        ('chk_hm_glic', 'Gliclazide', 'sel_hm_glic_dose', '60 mg OD', 'sel_hm_glic_stat', 'txt_hm_glic_reason'),
-        ('chk_hm_glyprin', 'Glyprin (Aspirin)', 'sel_hm_glyprin_dose', '100 mg OD', 'sel_hm_glyprin_stat', 'txt_hm_glyprin_reason'),
-        ('chk_hm_spiro', 'Spironolactone', 'sel_hm_spiro_dose', '25 mg OD', 'sel_hm_spiro_stat', 'txt_hm_spiro_reason'),
-        ('chk_hm_fruse', 'Frusemide', 'sel_hm_fruse_dose', '40 mg OD', 'sel_hm_fruse_stat', 'txt_hm_fruse_reason'),
-        ('chk_hm_amlo', 'Amlodipine', 'sel_hm_amlo_dose', '10 mg OD', 'sel_hm_amlo_stat', 'txt_hm_amlo_reason'),
-        ('chk_hm_felodipine', 'Felodipine', 'sel_hm_felod_dose', '5 mg OD', 'sel_hm_felod_stat', 'txt_hm_felod_reason'),
-        ('chk_hm_biso', 'Bisoprolol', 'sel_hm_biso_dose', '2.5 mg OD', 'sel_hm_biso_stat', 'txt_hm_biso_reason'),
-        ('chk_hm_metop', 'Metoprolol', 'sel_hm_metop_dose', '50 mg BD', 'sel_hm_metop_stat', 'txt_hm_metop_reason'),
-        ('chk_hm_carved', 'Carvedilol', 'sel_hm_carved_dose', '6.25 mg BD', 'sel_hm_carved_stat', 'txt_hm_carved_reason'),
-        ('chk_hm_prazo', 'Prazosin', 'sel_hm_prazo_dose', '1 mg BD', 'sel_hm_prazo_stat', 'txt_hm_prazo_reason'),
-        ('chk_hm_o_aug', 'Oral Augmentin', 'sel_hm_o_aug_dose', '625 mg TDS', 'sel_hm_o_aug_stat', 'txt_hm_o_aug_reason'),
-        ('chk_hm_o_unasyn', 'Oral Unasyn', 'sel_hm_o_unasyn_dose', '375 mg BD', 'sel_hm_o_unasyn_stat', 'txt_hm_o_unasyn_reason'),
-        ('chk_hm_o_clinda', 'Oral Clindamycin', 'sel_hm_o_clinda_dose', '300 mg TDS', 'sel_hm_o_clinda_stat', 'txt_hm_o_clinda_reason'),
-        ('chk_hm_o_cloxa', 'Oral Cloxacillin', 'sel_hm_o_cloxa_dose', '500 mg QID', 'sel_hm_o_cloxa_stat', 'txt_hm_o_cloxa_reason'),
-        ('chk_hm_o_cipro', 'Oral Ciprofloxacin', 'sel_hm_o_cipro_dose', '500 mg BD', 'sel_hm_o_cipro_stat', 'txt_hm_o_cipro_reason'),
-    ]
-
-    for chk_key, label, dose_key, default_dose, stat_key, reason_key in med_configs:
+    def _add_hm(chk_key, name_prefix, dose_key, stat_key, reason_key, default_dose=""):
         if ss.get(chk_key):
             dose = ss.get(dose_key, default_dose)
-            stat = ss.get(stat_key, 'Continue in ward and discharge')
-            reason = ss.get(reason_key, '')
-            m_name = f'{label} {dose}'
-            e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+            stat = ss.get(stat_key, "Continue in ward and discharge")
+            reason = ss.get(reason_key, "")
+            m_name = f"{name_prefix} {dose}".strip()
+            e_str = f"• {m_name} — [{stat}]" + (f" (Reason: {reason})" if reason else "")
             home_meds_list.append(e_str)
             if _is_continued_home_med(stat):
                 continued_home_meds.append((m_name, stat, reason))
             else:
                 withheld_home_meds.append((m_name, stat, reason))
 
+    _add_hm('chk_hm_perin', 'Perindopril', 'sel_hm_perin_dose', 'sel_hm_perin_stat', 'txt_hm_perin_reason', '4 mg OD')
+    _add_hm('chk_hm_entresto', 'Entresto (Sacubitril/Valsartan)', 'sel_hm_entresto_dose', 'sel_hm_entresto_stat', 'txt_hm_entresto_reason', '50 mg BD')
+    _add_hm('chk_hm_empa', 'Empagliflozin', 'sel_hm_empa_dose', 'sel_hm_empa_stat', 'txt_hm_empa_reason', '10 mg OD')
+    _add_hm('chk_hm_dapa', 'Dapagliflozin', 'sel_hm_dapa_dose', 'sel_hm_dapa_stat', 'txt_hm_dapa_reason', '10 mg OD')
+    _add_hm('chk_hm_atorva', 'Atorvastatin', 'sel_hm_atorva_dose', 'sel_hm_atorva_stat', 'txt_hm_atorva_reason', '40 mg OD')
+    _add_hm('chk_hm_metformin', 'Metformin', 'sel_hm_metformin_dose', 'sel_hm_metformin_stat', 'txt_hm_metformin_reason', '500 mg BD')
+
     # SC Insulin
     if ss.get('chk_hm_ins'):
         type1 = ss.get('sel_hm_ins_t1', 'SC Actrapid')
-        dose1 = ss.get('txt_hm_ins_d1', '8u')
+        dose1 = ss.get('txt_hm_ins_d1', '')
         freq1 = ss.get('sel_hm_ins_f1', 'TDS')
         type2 = ss.get('sel_hm_ins_t2', 'None')
         dose2 = ss.get('txt_hm_ins_d2', '')
         freq2 = ss.get('sel_hm_ins_f2', 'ON')
         stat = ss.get('sel_hm_ins_stat', 'Continue in ward and discharge')
         reason = ss.get('txt_hm_ins_reason', '')
-        m_name = f'Insulin ({type1} {dose1} {freq1}' + (f' + {type2} {dose2} {freq2}' if type2 != 'None' and dose2 else '') + ')'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+        m_name = f"SC Insulin: {type1} {dose1} {freq1}".strip()
+        if type2 and type2 != 'None' and dose2.strip():
+            m_name += f" + {type2} {dose2} {freq2}"
+        e_str = f"• {m_name} — [{stat}]" + (f" (Reason: {reason})" if reason else "")
         home_meds_list.append(e_str)
         if _is_continued_home_med(stat):
             continued_home_meds.append((m_name, stat, reason))
         else:
             withheld_home_meds.append((m_name, stat, reason))
+
+    _add_hm('chk_hm_glic', 'Gliclazide', 'sel_hm_glic_dose', 'sel_hm_glic_stat', 'txt_hm_glic_reason', '60 mg OD')
+    _add_hm('chk_hm_glyprin', 'Glyprin (Aspirin)', 'sel_hm_glyprin_dose', 'sel_hm_glyprin_stat', 'txt_hm_glyprin_reason', '100 mg OD')
+    _add_hm('chk_hm_spiro', 'Spironolactone', 'sel_hm_spiro_dose', 'sel_hm_spiro_stat', 'txt_hm_spiro_reason', '25 mg OD')
+    _add_hm('chk_hm_fruse', 'Frusemide', 'sel_hm_fruse_dose', 'sel_hm_fruse_stat', 'txt_hm_fruse_reason', '40 mg OD')
+    _add_hm('chk_hm_amlo', 'Amlodipine', 'sel_hm_amlo_dose', 'sel_hm_amlo_stat', 'txt_hm_amlo_reason', '10 mg OD')
+    _add_hm('chk_hm_felodipine', 'Felodipine', 'sel_hm_felod_dose', 'sel_hm_felod_stat', 'txt_hm_felod_reason', '5 mg OD')
+    _add_hm('chk_hm_biso', 'Bisoprolol', 'sel_hm_biso_dose', 'sel_hm_biso_stat', 'txt_hm_biso_reason', '2.5 mg OD')
+    _add_hm('chk_hm_metop', 'Metoprolol', 'sel_hm_metop_dose', 'sel_hm_metop_stat', 'txt_hm_metop_reason', '50 mg BD')
+    _add_hm('chk_hm_carved', 'Carvedilol', 'sel_hm_carved_dose', 'sel_hm_carved_stat', 'txt_hm_carved_reason', '6.25 mg BD')
+    _add_hm('chk_hm_prazo', 'Prazosin', 'sel_hm_prazo_dose', 'sel_hm_prazo_stat', 'txt_hm_prazo_reason', '1 mg TDS')
+    _add_hm('chk_hm_o_aug', 'Oral Augmentin', 'sel_hm_o_aug_dose', 'sel_hm_o_aug_stat', 'txt_hm_o_aug_reason', '625 mg TDS')
+    _add_hm('chk_hm_o_unasyn', 'Oral Unasyn', 'sel_hm_o_unasyn_dose', 'sel_hm_o_unasyn_stat', 'txt_hm_o_unasyn_reason', '375 mg BD')
+    _add_hm('chk_hm_o_clinda', 'Oral Clindamycin', 'sel_hm_o_clinda_dose', 'sel_hm_o_clinda_stat', 'txt_hm_o_clinda_reason', '300 mg TDS')
+    _add_hm('chk_hm_o_cloxa', 'Oral Cloxacillin', 'sel_hm_o_cloxa_dose', 'sel_hm_o_cloxa_stat', 'txt_hm_o_cloxa_reason', '500 mg QID')
+    _add_hm('chk_hm_o_cipro', 'Oral Ciprofloxacin', 'sel_hm_o_cipro_dose', 'sel_hm_o_cipro_stat', 'txt_hm_o_cipro_reason', '500 mg BD')
+
+    # Inhalers Pre-admission
+    _add_hm('chk_hm_salb_mdi', 'MDI Salbutamol 100mcg', 'sel_hm_salb_mdi_dose', 'sel_hm_salb_mdi_stat', 'txt_hm_salb_mdi_reason', '2 puffs PRN')
+    _add_hm('chk_hm_berodual', 'MDI Berodual', 'sel_hm_berodual_dose', 'sel_hm_berodual_stat', 'txt_hm_berodual_reason', '2 puffs PRN')
+    _add_hm('chk_hm_spiriva', 'Respimat Spiriva 2.5mcg', 'sel_hm_spiriva_dose', 'sel_hm_spiriva_stat', 'txt_hm_spiriva_reason', '2 puffs OD')
+    _add_hm('chk_hm_spiolto', 'Spiolto Respimat', 'sel_hm_spiolto_dose', 'sel_hm_spiolto_stat', 'txt_hm_spiolto_reason', '2 puffs OD')
 
     # Custom Home Meds
     if ss.get('chk_hm_custom') and ss.get('txt_hm_custom_name'):
@@ -198,7 +205,7 @@ def _get_reconciled_meds_data(ss):
         stat = ss.get('sel_hm_custom_stat', 'Continue in ward and discharge')
         reason = ss.get('txt_hm_custom_reason', '')
         if m_name:
-            e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
+            e_str = f"• {m_name} — [{stat}]" + (f" (Reason: {reason})" if reason else "")
             home_meds_list.append(e_str)
             if _is_continued_home_med(stat):
                 continued_home_meds.append((m_name, stat, reason))
@@ -208,7 +215,7 @@ def _get_reconciled_meds_data(ss):
     # Steroids
     pred_summary = ''
     if ss.get('chk_p_reg'):
-        p_ind = ss.get('txt_p_ind', 'COPD / Asthma / ILD Flare')
+        p_ind = ss.get('txt_p_ind', '')
         p_steps = []
         if ss.get('sel_p_f1', 'OD') != 'OFF':
             p_steps.append(f"  - Step 1: Prednisolone {ss.get('sel_p_d1', '30 mg')} {ss.get('sel_p_f1', 'OD')} for {ss.get('sel_p_dur1', '5 days')}")
@@ -219,18 +226,20 @@ def _get_reconciled_meds_data(ss):
         if ss.get('sel_p_f4', 'OFF') != 'OFF':
             p_steps.append(f"  - Step 4: Then {ss.get('sel_p_d4', '5 mg')} {ss.get('sel_p_f4', 'OD')} for {ss.get('sel_p_dur4', '5 days')}")
         if p_steps:
-            pred_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(p_steps)
+            hdr = f"Oral Prednisolone Regimen (Indication: {p_ind}):" if p_ind else "Oral Prednisolone Regimen:"
+            pred_summary = hdr + "\n" + "\n".join(p_steps)
 
     dexa_summary = ''
     if ss.get('chk_d_reg'):
-        d_ind = ss.get('txt_d_ind', 'Brain Edema / Flare')
+        d_ind = ss.get('txt_d_ind', '')
         d_steps = []
         if ss.get('sel_d_f1', 'OD') != 'OFF':
             d_steps.append(f"  - Step 1: Dexamethasone {ss.get('sel_d_d1', '6 mg')} {ss.get('sel_d_f1', 'OD')} for {ss.get('sel_d_dur1', '5 days')}")
         if ss.get('sel_d_f2', 'OFF') != 'OFF':
-            d_steps.append(f"  - Step 2: Then {ss.get('sel_d_d2', '4 mg')} {ss.get('sel_d_f2', 'OD')} for {ss.get('sel_d_dur2', '5 days')}")
+            d_steps.append(f"  - Step 2: Then {ss.get('sel_d_d2', '4 mg')} {ss.get('sel_d_f2', 'OFF')} for {ss.get('sel_d_dur2', '5 days')}")
         if d_steps:
-            dexa_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(d_steps)
+            hdr = f"Oral Dexamethasone Regimen (Indication: {d_ind}):" if d_ind else "Oral Dexamethasone Regimen:"
+            dexa_summary = hdr + "\n" + "\n".join(d_steps)
 
     ste_custom_summary = ''
     if ss.get('chk_ste_custom'):
@@ -593,7 +602,36 @@ def _get_reconciled_meds_data(ss):
             else:
                 withheld_home_meds.append((med_name, hm_o_cipro_stat, hm_o_cipro_reason))
 
-        # 24. Custom Home Meds
+                # 25. Respiratory Inhalers Pre-Admission
+        chk_hm_salb_mdi = st.checkbox("MDI Salbutamol 100mcg (Ventolin)", key="chk_hm_salb_mdi")
+        if chk_hm_salb_mdi:
+            c_d, c_s = st.columns([2, 1])
+            hm_salb_mdi_dose = c_d.selectbox("Dose", ["2 puffs PRN", "2 puffs QID", "2 puffs TDS", "1 puff PRN"], key="sel_hm_salb_mdi_dose")
+            hm_salb_mdi_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_salb_mdi_stat")
+            hm_salb_mdi_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_salb_mdi_reason", placeholder="e.g. Reason for change / withholding")
+
+        chk_hm_berodual = st.checkbox("MDI Berodual (Fenoterol / Ipratropium)", key="chk_hm_berodual")
+        if chk_hm_berodual:
+            c_d, c_s = st.columns([2, 1])
+            hm_berodual_dose = c_d.selectbox("Dose", ["2 puffs PRN", "2 puffs QID", "2 puffs TDS"], key="sel_hm_berodual_dose")
+            hm_berodual_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_berodual_stat")
+            hm_berodual_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_berodual_reason", placeholder="e.g. Reason for change / withholding")
+
+        chk_hm_spiriva = st.checkbox("Respimat Spiriva (Tiotropium 2.5mcg)", key="chk_hm_spiriva")
+        if chk_hm_spiriva:
+            c_d, c_s = st.columns([2, 1])
+            hm_spiriva_dose = c_d.selectbox("Dose", ["2 puffs OD", "1 puff OD"], key="sel_hm_spiriva_dose")
+            hm_spiriva_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_spiriva_stat")
+            hm_spiriva_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_spiriva_reason", placeholder="e.g. Reason for change / withholding")
+
+        chk_hm_spiolto = st.checkbox("Spiolto Respimat (Tiotropium / Olodaterol)", key="chk_hm_spiolto")
+        if chk_hm_spiolto:
+            c_d, c_s = st.columns([2, 1])
+            hm_spiolto_dose = c_d.selectbox("Dose", ["2 puffs OD", "1 puff OD"], key="sel_hm_spiolto_dose")
+            hm_spiolto_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_spiolto_stat")
+            hm_spiolto_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_spiolto_reason", placeholder="e.g. Reason for change / withholding")
+
+# 24. Custom Home Meds
 # 16. Custom Home Meds
     if ss.get('chk_hm_custom') and ss.get('txt_hm_custom_name'):
         m_name = str(ss.get('txt_hm_custom_name', '')).strip()
@@ -683,11 +721,18 @@ def _get_active_inpatient_meds_summary(ss):
     if ss.get('chk_in_hcort'): meds.append(f"IV Hydrocortisone {ss.get('sel_in_hcort_d', '100mg')} {ss.get('sel_in_hcort_f', 'TDS')}")
     if ss.get('chk_in_dexain'): meds.append(f"IV Dexamethasone {ss.get('sel_in_dexain_d', '6mg')} {ss.get('sel_in_dexain_f', 'OD')}")
     if ss.get('chk_in_panto'): meds.append(f"IV Pantoprazole {ss.get('sel_in_panto_d', '40mg')} {ss.get('sel_in_panto_f', 'OD')}")
+    
+    # Respiratory / Inhalers & IV Salbutamol
+    if ss.get('chk_in_salb_iv'): meds.append(f"IVI Salbutamol {ss.get('sel_in_salb_iv_d', '5 mcg/min')}")
     if ss.get('chk_in_salb'): meds.append(f"Neb Salbutamol {ss.get('sel_in_salb_f', 'QID')}")
     if ss.get('chk_in_comb_neb'): meds.append(f"Neb Combivent {ss.get('sel_in_comb_f', 'QID')}")
     if ss.get('chk_in_gtn_neb'): meds.append("Neb GTN 5mg PRN")
     if ss.get('chk_in_pulm'): meds.append(f"Neb Pulmicort {ss.get('sel_in_pulm_d', '0.5mg BD')}")
     if ss.get('chk_in_acyclo'): meds.append(f"IV Acyclovir {ss.get('sel_in_acyclo_d', '500mg')} {ss.get('sel_in_acyclo_f', 'TDS')}")
+    if ss.get('chk_in_salb_mdi'): meds.append(f"MDI Salbutamol {ss.get('sel_in_salb_mdi_f', '2 puffs PRN')}")
+    if ss.get('chk_in_berodual'): meds.append(f"MDI Berodual {ss.get('sel_in_berodual_f', '2 puffs PRN')}")
+    if ss.get('chk_in_spiriva'): meds.append(f"Respimat Spiriva {ss.get('sel_in_spiriva_f', '2 puffs OD')}")
+    if ss.get('chk_in_spiolto'): meds.append(f"Spiolto Respimat {ss.get('sel_in_spiolto_f', '2 puffs OD')}")
     
     # Oral Meds
     if ss.get('chk_in_o_isordil'): meds.append(f"Oral Isordil 10mg {ss.get('sel_in_o_isordil_f', 'TDS')}")
@@ -2588,7 +2633,7 @@ with tab5:
 
                 c_reg1, c_d1, c_f1 = st.columns([1.5, 1, 1])
                 hm_ins_t1 = c_reg1.selectbox("Type #1", ins_types_options, index=0, key="sel_hm_ins_t1")
-                hm_ins_d1 = c_d1.text_input("Dose #1", value="8u", key="txt_hm_ins_d1")
+                hm_ins_d1 = c_d1.text_input("Dose #1", value="", key="txt_hm_ins_d1")
                 hm_ins_f1 = c_f1.selectbox("Freq #1", ins_freq_options, index=0, key="sel_hm_ins_f1")
 
                 c_reg2, c_d2, c_f2 = st.columns([1.5, 1, 1])
@@ -2921,6 +2966,36 @@ with tab5:
                 acyclo_freq = c_f.selectbox("Freq", ["TDS", "BD", "OD"], key="sel_in_acyclo_f")
                 inmed_list.append(f"• IV Acyclovir {acyclo_dose} {acyclo_freq}")
 
+            # 19. IVI Salbutamol
+            chk_salb_iv = st.checkbox("IVI Salbutamol (IV Salbutamol Infusion / STAT)", key="chk_in_salb_iv")
+            if chk_salb_iv:
+                c_d = st.selectbox("Infusion Dose / Rate", ["5 mcg/min", "10 mcg/min", "250 mcg STAT over 10 min", "500 mcg STAT"], key="sel_in_salb_iv_d")
+                inmed_list.append(f"• IVI Salbutamol {c_d}")
+
+            # 20. MDI Salbutamol
+            chk_salb_mdi = st.checkbox("MDI Salbutamol 100mcg", key="chk_in_salb_mdi")
+            if chk_salb_mdi:
+                c_f = st.selectbox("Freq", ["2 puffs PRN", "2 puffs QID", "2 puffs TDS"], key="sel_in_salb_mdi_f")
+                inmed_list.append(f"• MDI Salbutamol {c_f}")
+
+            # 21. MDI Berodual
+            chk_berodual = st.checkbox("MDI Berodual (Fenoterol / Ipratropium)", key="chk_in_berodual")
+            if chk_berodual:
+                c_f = st.selectbox("Freq", ["2 puffs PRN", "2 puffs QID", "2 puffs TDS"], key="sel_in_berodual_f")
+                inmed_list.append(f"• MDI Berodual {c_f}")
+
+            # 22. Respimat Spiriva
+            chk_spiriva = st.checkbox("Respimat Spiriva (Tiotropium 2.5mcg)", key="chk_in_spiriva")
+            if chk_spiriva:
+                c_f = st.selectbox("Freq", ["2 puffs OD"], key="sel_in_spiriva_f")
+                inmed_list.append(f"• Respimat Spiriva {c_f}")
+
+            # 23. Spiolto Respimat
+            chk_spiolto = st.checkbox("Spiolto Respimat (Tiotropium / Olodaterol)", key="chk_in_spiolto")
+            if chk_spiolto:
+                c_f = st.selectbox("Freq", ["2 puffs OD"], key="sel_in_spiolto_f")
+                inmed_list.append(f"• Spiolto Respimat {c_f}")
+
         st.markdown("---")
         st.markdown("#### 💊 Inpatient Oral Medications Administered")
         co_1, co_2 = st.columns(2)
@@ -3170,7 +3245,7 @@ with tab6:
         with col_plr3:
             st.metric("Δ VTI % Post-PLR", f"{vti_chg_pct}%", delta="Fluid Responsive (>10-15%)" if vti_chg_pct >= 10.0 else "Non-Responsive (<10%)", delta_color="normal" if vti_chg_pct >= 10.0 else "inverse")
             st.caption(f"Δ SV: {sv_chg_pct}% | Δ CO: {co_chg_pct}% post-PLR")
-            txt_plr_comment = st.text_input("Fluid Responsiveness / Tolerance Comment", value="Fluid Responsive", key="txt_plr_comment", placeholder="e.g. Fluid Responsive (ΔVTI 16.7%), Fluid Tolerant, Fluid Refractory")
+            txt_plr_comment = st.text_input("Fluid Responsiveness / Tolerance Comment", value="", key="txt_plr_comment", placeholder="e.g. Fluid Responsive (ΔVTI 16.7%), Fluid Tolerant, Fluid Refractory")
 
         st.markdown("#### 5. POCUS Abdomen, Kidneys & Pelvis")
         txt_pocus_abd = st.text_area("Abdomen & Kidney POCUS Findings", value="", key="txt_pocus_abd", placeholder="e.g. Bilateral normal renal size, no hydronephrosis, minimal free fluid in Morrison's pouch")
@@ -3219,7 +3294,7 @@ with tab6:
         st.markdown("#### 🧪 Electrolytes Supplementation Plan")
         col_el1, col_el2 = st.columns(2)
         with col_el1:
-            txt_k_plan = st.text_input("Potassium (K+) Target & Plan", value="Target K+ 4.0 - 4.5 mmol/L", key="txt_k_plan", placeholder="e.g. Target K+ 4.0-4.5 mmol/L | IV KCl 40 mmol infusion + Oral Mist Pot Citrate")
+            txt_k_plan = st.text_input("Potassium (K+) Target & Plan", value="", key="txt_k_plan", placeholder="e.g. Target K+ 4.0-4.5 mmol/L | IV KCl 40 mmol infusion + Oral Mist Pot Citrate")
             txt_po4_plan = st.text_input("Phosphate (PO4) Target & Plan", value="", key="txt_po4_plan", placeholder="e.g. Target PO4 > 1.0 mmol/L | Oral Phosphate Sandoz 2 tab TDS")
         with col_el2:
             txt_mg_plan = st.text_input("Magnesium (Mg2+) Target & Plan", value="", key="txt_mg_plan", placeholder="e.g. Target Mg2+ > 0.9 mmol/L | IV MgSO4 2g STAT over 1 hour")
@@ -3338,12 +3413,12 @@ with tab6:
         col_d1, col_d2 = st.columns(2)
         with col_d1:
             mult_diet_plan = st.multiselect("Diet & Nutrition Plan", ["Low Salt Diet", "Low PO4 Diet", "High Protein Diet", "High Calorie Diet", "Diabetic (DM) Diet", "NPO / Soft Diet"], default=["Low Salt Diet"], key="mult_diet_plan")
-            txt_sodium_target = st.text_input("Target Sodium (if Low Salt Diet)", value="< 2 g/day (< 5g NaCl)", key="txt_sodium_target")
-            txt_protein_target = st.text_input("Target Protein (if High Protein)", value="1.2 - 1.5 g/kg/day", key="txt_protein_target")
-            txt_calorie_target = st.text_input("Target Calorie (kcal/day)", value="25 - 30 kcal/kg/day", key="txt_calorie_target")
+            txt_sodium_target = st.text_input("Target Sodium (if Low Salt Diet)", value="", key="txt_sodium_target")
+            txt_protein_target = st.text_input("Target Protein (if High Protein)", value="", key="txt_protein_target")
+            txt_calorie_target = st.text_input("Target Calorie (kcal/day)", value="", key="txt_calorie_target")
 
         with col_d2:
-            txt_feed_target = st.text_input("Enteral / Oral Feeding Target (kcal/day or mL/hr)", value="70 mL/hr (1680 kcal/day)", key="txt_feed_target")
+            txt_feed_target = st.text_input("Enteral / Oral Feeding Target (kcal/day or mL/hr)", value="", key="txt_feed_target")
             txt_feed_supplements = st.text_input("Special Diet Details & Supplements", value="", key="txt_feed_supplements", placeholder="e.g. Nepro HP 1 sip feed BD, Resource Protein")
             chk_so_vte = st.checkbox("DVT Prophylaxis Order", value=True, key="chk_so_vte")
             sel_so_vte_detail = st.selectbox("VTE Prophylaxis Type", ["Subcutaneous LMWH / Clexane 1 mg/kg OD", "Subcutaneous LMWH / Clexane 1 mg/kg BD", "Subcutaneous Clexane 40mg OD", "Subcutaneous Heparin 5000u BD", "Subcutaneous Heparin 5000u TDS", "TED Stockings / Pneumatic Compression", "Contraindicated / Withheld"], key="sel_so_vte_detail")
@@ -3365,7 +3440,7 @@ with tab6:
 
         with col_ins3:
             st.markdown("**3️⃣ Targets & Oral Agents**")
-            txt_so_dxt_target = st.text_input("DXT Target Range & Frequency", value="4 - 10 mmol/L (QID / 4-Hourly)", key="txt_so_dxt_target")
+            txt_so_dxt_target = st.text_input("DXT Target Range & Frequency", value="", key="txt_so_dxt_target")
             txt_oha_plan = st.text_input("Oral Hypoglycemic Agents (OHA) Plan", value="", key="txt_oha_plan", placeholder="e.g. Continue Metformin 500mg BD, hold SGLT2i")
 
         st.markdown("#### 🏥 Allied Health Referrals")
@@ -3946,7 +4021,7 @@ with tab7:
             with c1:
                 ins_t1 = st.selectbox("Insulin #1 Type", ins_types_options, index=0, key="sel_ins_t1")
             with c2:
-                ins_d1 = st.text_input("Dose #1", value="8u", key="txt_ins_d1")
+                ins_d1 = st.text_input("Dose #1", value="", key="txt_ins_d1")
             with c3:
                 ins_f1 = st.selectbox("Freq #1", ins_freq_options, index=0, key="sel_ins_f1")
                 
@@ -3954,7 +4029,7 @@ with tab7:
             with c4:
                 ins_t2 = st.selectbox("Insulin #2 (Optional)", ["None"] + ins_types_options, index=3, key="sel_ins_t2")
             with c5:
-                ins_d2 = st.text_input("Dose #2", value="10u" if ins_t2 != "None" else "", key="txt_ins_d2")
+                ins_d2 = st.text_input("Dose #2", value="", key="txt_ins_d2")
             with c6:
                 ins_f2 = st.selectbox("Freq #2", ins_freq_options, index=2, key="sel_ins_f2")
                 
@@ -4001,7 +4076,7 @@ with tab7:
         if m_morphine:
             c1, c2 = st.columns(2)
             with c1:
-                morph_dose = st.text_input("Dosage (e.g. 5mg / 2.5ml)", value="5mg", key="txt_morph_dose")
+                morph_dose = st.text_input("Dosage (e.g. 5mg / 2.5ml)", value="", key="txt_morph_dose")
             with c2:
                 morph_freq = st.selectbox("Freq", ["4-hourly", "PRN", "OD", "BD", "TDS", "QID"], key="sel_morph_freq")
             val_morphine = f"{morph_dose} {morph_freq}"
@@ -4017,6 +4092,42 @@ with tab7:
                 pcm_freq = st.selectbox("Freq", ["QID PRN", "TDS PRN", "QID", "TDS", "PRN"], key="sel_pcm_freq")
             val_pcm = f"{pcm_dose} {pcm_freq}"
 
+        # 21. MDI Salbutamol
+        m_salb_mdi = st.checkbox("MDI Salbutamol 100mcg", value=False, key="chk_m_salb_mdi")
+        val_salb_mdi = ""
+        if m_salb_mdi:
+            c1, c2 = st.columns(2)
+            with c1: salb_d = st.selectbox("Dose", ["2 puffs", "1 puff"], key="sel_salb_mdi_dose")
+            with c2: salb_f = st.selectbox("Freq", ["PRN", "QID", "TDS", "BD"], key="sel_salb_mdi_freq")
+            val_salb_mdi = f"{salb_d} {salb_f}"
+
+        # 22. MDI Berodual
+        m_berodual = st.checkbox("MDI Berodual (Fenoterol / Ipratropium)", value=False, key="chk_m_berodual")
+        val_berodual = ""
+        if m_berodual:
+            c1, c2 = st.columns(2)
+            with c1: bero_d = st.selectbox("Dose", ["2 puffs", "1 puff"], key="sel_berodual_dose")
+            with c2: bero_f = st.selectbox("Freq", ["PRN", "QID", "TDS", "BD"], key="sel_berodual_freq")
+            val_berodual = f"{bero_d} {bero_f}"
+
+        # 23. Respimat Spiriva
+        m_spiriva = st.checkbox("Respimat Spiriva (Tiotropium 2.5mcg)", value=False, key="chk_m_spiriva")
+        val_spiriva = ""
+        if m_spiriva:
+            c1, c2 = st.columns(2)
+            with c1: spir_d = st.selectbox("Dose", ["2 puffs", "1 puff"], key="sel_spiriva_dose")
+            with c2: spir_f = st.selectbox("Freq", ["OD"], key="sel_spiriva_freq")
+            val_spiriva = f"{spir_d} {spir_f}"
+
+        # 24. Spiolto Respimat
+        m_spiolto = st.checkbox("Spiolto Respimat (Tiotropium / Olodaterol)", value=False, key="chk_m_spiolto")
+        val_spiolto = ""
+        if m_spiolto:
+            c1, c2 = st.columns(2)
+            with c1: spiol_d = st.selectbox("Dose", ["2 puffs", "1 puff"], key="sel_spiolto_dose")
+            with c2: spiol_f = st.selectbox("Freq", ["OD"], key="sel_spiolto_freq")
+            val_spiolto = f"{spiol_d} {spiol_f}"
+
     med_custom = st.text_area("Additional Discharge Medications", value="", key="txt_med_custom")
 
     # Oral Steroid Regimen Section
@@ -4027,7 +4138,7 @@ with tab7:
     pred_steps_list = []
     pred_regimen_summary = ""
     if chk_p_reg:
-        p_ind = st.text_input("Indication", value="COPD / Asthma / ILD Flare", key="txt_p_ind")
+        p_ind = st.text_input("Indication", value="", key="txt_p_ind")
         st.markdown("**Configure Step-by-Step Tapering Steps:**")
         
         c_s1, c_s2, c_s3 = st.columns(3)
@@ -4068,7 +4179,7 @@ with tab7:
     dexa_steps_list = []
     dexa_regimen_summary = ""
     if chk_d_reg:
-        d_ind = st.text_input("Indication (Dexa)", value="Brain Edema / Flare", key="txt_d_ind")
+        d_ind = st.text_input("Indication (Dexa)", value="", key="txt_d_ind")
         st.markdown("**Configure Step-by-Step Steps:**")
         
         cd_1, cd_2 = st.columns(2)
@@ -4182,9 +4293,9 @@ with tab8:
     globals().update(_get_export_context(st.session_state))
     st.header("6. Final Review & Export Options")
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
-    aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="Review symptoms, fluid balance, repeat renal profile & electrolyte monitoring.", key="txt_aim_clinic_plan")
+    aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="", key="txt_aim_clinic_plan")
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups (Nephro/Cardio/Resp)", value="", key="txt_other_clinic_plan")
-    red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="Severe dyspnea at rest, acute chest pain, high fever (>38°C), marked reduction in urine output (<500ml/day), acute giddiness/syncope, or sudden pedal swelling.", key="txt_red_flags")
+    red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="", key="txt_red_flags")
     mo_name1 = st.text_input("Medical Officer Name (Preparing Summary)", value="", key="txt_mo1_name")
     vmo_name = st.text_input("Visiting Medical Officer (VMO) / Attending Specialist", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
     mo_name2 = st.text_input("Medical Officer Incharged / Specialist", value="", key="txt_mo2_name")
@@ -4487,7 +4598,7 @@ with tab8:
     else:
         summary_text += "• Nil pre-admission home medications continued or restarted.\n"
 
-    # Group B: Newly Initiated Discharge Meds
+    # Group B: Newly Initiated Discharge Medications
     summary_text += "\nGroup B: Newly Initiated Discharge Medications:\n"
     med_idx = 1
     if m_panto: summary_text += f"{med_idx}. Pantoprazole: {val_panto}\n"; med_idx += 1
@@ -4506,6 +4617,10 @@ with tab8:
     if m_gliclazide: summary_text += f"{med_idx}. Gliclazide: {val_gliclazide}\n"; med_idx += 1
     if m_insulin: summary_text += f"{med_idx}. Insulin: {val_insulin}\n"; med_idx += 1
     if m_prazosin: summary_text += f"{med_idx}. Prazosin: {val_prazosin}\n"; med_idx += 1
+    if m_salb_mdi: summary_text += f"{med_idx}. MDI Salbutamol 100mcg: {val_salb_mdi}\n"; med_idx += 1
+    if m_berodual: summary_text += f"{med_idx}. MDI Berodual: {val_berodual}\n"; med_idx += 1
+    if m_spiriva: summary_text += f"{med_idx}. Respimat Spiriva: {val_spiriva}\n"; med_idx += 1
+    if m_spiolto: summary_text += f"{med_idx}. Spiolto Respimat: {val_spiolto}\n"; med_idx += 1
     if m_zincofer: summary_text += f"{med_idx}. Zincofer: {val_zincofer}\n"; med_idx += 1
     if m_vit: summary_text += f"{med_idx}. Vitamins: {val_vit}\n"; med_idx += 1
     if m_morphine: summary_text += f"{med_idx}. Syp Morphine: {val_morphine}\n"; med_idx += 1
@@ -5150,11 +5265,11 @@ with tab8:
 
     col_ref1, col_ref2 = st.columns(2)
     with col_ref1:
-        ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="Klinik Kesihatan / Hospital Cluster", key="txt_ref_facility")
-        ref_target_dept = st.text_input("Receiving Department / Specialist", value="Cardiology / Nephrology / General Medicine", key="txt_ref_dept")
+        ref_target_facility = st.text_input("Target Referral Facility / Clinic", value="", key="txt_ref_facility")
+        ref_target_dept = st.text_input("Receiving Department / Specialist", value="", key="txt_ref_dept")
     with col_ref2:
         ref_urgency = st.selectbox("Urgency Level", ["Routine (Within 2–4 weeks)", "Semi-Urgent (Within 1 week)", "Urgent / Immediate Transfer"], key="sel_ref_urgency")
-        ref_reason = st.text_area("Primary Reason for Referral & Clinical Question", value="For continuation of clinical care, optimization of guideline-directed medical therapy, and monitoring of renal function.", key="txt_ref_reason")
+        ref_reason = st.text_area("Primary Reason for Referral & Clinical Question", value="", key="txt_ref_reason")
 
     referral_text = (
         "================================================================================\n"
