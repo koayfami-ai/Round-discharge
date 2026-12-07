@@ -700,6 +700,10 @@ def _apply_draft_to_session_state(data_dict):
             except Exception:
                 pass
         st.session_state[k] = v
+    # Reset data editor cached states so Streamlit reloads the restored lab values into the touch grid
+    for ed_k in ["mob_editor_labs", "mob_editor_abg"]:
+        if ed_k in st.session_state:
+            del st.session_state[ed_k]
 
 
 
@@ -810,31 +814,17 @@ def _on_click_copy_live(text_key):
     ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
     ino_list = st.session_state.get('mult_inotropes_ward', [])
     ino_str = ", ".join(ino_list) if isinstance(ino_list, list) and ino_list else ""
+    ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
+    if ino_rem and ino_str:
+        ino_str += f" ({ino_rem})"
     inotropes_phrase = " no inotropes" if ino_needed != 'Yes' else f" Inotropes: {ino_str if ino_str else 'Active'}"
 
     live_crt = st.session_state.get('num_crt_sec', 2.0)
     live_lac = st.session_state.get('num_serum_lactate', 1.2)
-    live_dxt = st.session_state.get('txt_dxt', '').strip()
-    live_ketone = st.session_state.get('txt_ketone', '').strip()
-    live_uo = st.session_state.get('txt_uo', '').strip()
+    live_dxt = st.session_state.get('txt_dxt', '').strip() or 'N/A'
+    live_ketone = st.session_state.get('txt_ketone', '').strip() or 'N/A'
+    live_uo = st.session_state.get('txt_uo', '').strip() or 'N/A'
     live_exam = st.session_state.get('txt_examination', '').strip()
-
-    # Bedside monitoring ONLY if user typed values!
-    mon_parts = []
-    if live_dxt: mon_parts.append(f"DXT: {live_dxt}")
-    if live_ketone: mon_parts.append(f"Ketone: {live_ketone}")
-    if live_uo: mon_parts.append(f"U/O: {live_uo}")
-    mon_str = f" | {', '.join(mon_parts)}" if mon_parts else " | DXT: N/A, Ketone: N/A, U/O: N/A"
-
-    vs_block = (
-        f"HR {live_hr} bpm ({live_p_vol}, {live_p_rhythm})\n"
-        f" BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}]{inotropes_phrase}\n"
-        f"Shock Index {l_si})\n"
-        f"RR {live_rr}/min ({live_resp_str})\n"
-        f" SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})\n"
-        f"pH {live_ph}, Periphery: {live_color}\n"
-        f"{gcs_str}, CRT {live_crt}s, Lactate {live_lac} mmol/L{mon_str}"
-    )
 
     # 3. POCUS & VExUS
     live_pocus_h = st.session_state.get('txt_pocus_heart', '').strip()
@@ -898,70 +888,98 @@ def _on_click_copy_live(text_key):
 
     pocus_interp_str = " | ".join(interp_parts) if interp_parts else "See POCUS notes"
 
-    pocus_block = f"POCUS & VExUS: {cardiac_str} | {lung_str} | {vessels_str}{vti_str} | {dvt_pocus_str}\n Interp: {pocus_interp_str}"
-
-    # Resus Directive
+    # Plan & Resus Directive
     live_resus_rec = st.session_state.get('sel_resus_recommendation', 'Full Code')
-    resus_plan_notes = st.session_state.get('txt_overall_interpretation', '').strip() or st.session_state.get('txt_fluid_mgmt_plan', '').strip() or 'Continue current management'
+    resus_plan_notes = st.session_state.get('txt_resus_discussion', '').strip() or st.session_state.get('txt_sec12_others', '').strip() or 'Full active ward resuscitation & management'
 
     # Investigations to rpt
     rpt_labs = st.session_state.get('txt_rpt_labs', '').strip()
     dt_rpt_labs = st.session_state.get('dt_rpt_labs')
-    dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else '...'
+    dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else ''
 
     rpt_img = st.session_state.get('txt_rpt_imaging', '').strip()
     dt_rpt_img = st.session_state.get('dt_rpt_imaging')
-    dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else '...'
-
-    labs_rpt_line = f"Fbc  date: {dt_labs_str}\nRp  date: {dt_labs_str}"
-    if rpt_labs:
-        labs_rpt_line += f"\nOther Labs: {rpt_labs}"
-
-    img_rpt_line = f"Cxr  date: {dt_img_str}\nTo get ctpa date: {dt_img_str}"
-    if rpt_img:
-        img_rpt_line += f"\nOther Imagings: {rpt_img}"
+    dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else ''
 
     # Meds summary
-    meds_summary_str = _get_active_inpatient_meds_summary(st.session_state) or "Neb Pulmicort 0.5mg BD, IV Acyclovir 500mg TDS"
+    meds_summary_str = _get_active_inpatient_meds_summary(st.session_state) or "As prescribed on chart"
 
     # Fluid plan
-    p_fluid = st.session_state.get('txt_plan_fluid', '').strip() or 'Aim balance ...'
+    iv_given = st.session_state.get('sel_iv_fluid_given', 'No')
+    live_drip_type = st.session_state.get('sel_fluid_type', 'Nil / None')
+    live_ivd_reg = st.session_state.get('txt_ivd_regime', '').strip()
+    fluid_targets = st.session_state.get('mult_fluid_target', ['Aim Neutral'])
+    fluid_target_str = ", ".join(fluid_targets) if isinstance(fluid_targets, list) and fluid_targets else "Aim Neutral"
+    fluid_plan_str = f"Aim balance {fluid_target_str}"
+    if iv_given == 'Yes' and live_drip_type != 'Nil / None':
+        fluid_plan_str = f"IVD {live_drip_type} ({live_ivd_reg if live_ivd_reg else 'Maintenance'}) | {fluid_plan_str}"
 
     # 7-Point Management Plan
-    p_resp = st.session_state.get('txt_plan_resp', '').strip() or 'wean to ....'
-    p_cvs = st.session_state.get('txt_plan_cvs', '').strip() or 'Inotropes .... Wean or up or keep'
+    p_resp = st.session_state.get('txt_plan_resp', '').strip() or 'Oxygebation\nwean to ....'
+    p_cvs = st.session_state.get('txt_plan_cvs', '').strip() or (f"Inotropes: {ino_str}" if ino_needed == 'Yes' and ino_str else 'Inotropes .... Wean or up or keep')
     p_feed = st.session_state.get('txt_plan_feeding', '').strip() or 'Oral/rt feeding optimise at'
+    p_fluid = st.session_state.get('txt_plan_fluid', '').strip() or fluid_plan_str
     p_abx = st.session_state.get('txt_plan_abx', '').strip() or 'Cont ab till……'
     p_tca = st.session_state.get('txt_plan_tca', '').strip() or 'If discharge tca'
     p_hd = st.session_state.get('txt_plan_hd', '').strip() or 'Hd today ….regime…'
 
-    note_text = (
-        f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n\n"
-        f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed}\n"
-        f"Physician: {vmo_name} | Review Date: {review_date_str}\n"
-        f"--------------------------------------------------------------------------------\n"
-        f"📌 WARD FIRST REVIEW [{review_date_str}]\n"
-        f"• 1. Problem List & History: \n"
-        f"{prob_line}\n\n"
-        f"• 2. VS & Hemodynamics: \n"
-        f"{vs_block}\n\n"
-        f"{pocus_block}\n\n"
-        f"• 9. Resus Code & Plan: Directive: {live_resus_rec} | Plan: {resus_plan_notes}\n\n\n"
-        f"Investigations to rpt\n"
-        f"{labs_rpt_line}\n\n\n"
-        f"Imaging \n"
-        f"{img_rpt_line}\n\n\n"
-        f"Management plan 7 point\n\n"
-        f"1. Respiratory \nOxygebation\n{p_resp}\n\n"
-        f"2. Circulatory and cvs\n{p_cvs}\n\n"
-        f"3. Feeeding\n{p_feed}\n\n"
-        f"4. Fluid \n{p_fluid} | IV & Oral Meds: {meds_summary_str}\n\n"
-        f"5. {p_abx}\n\n"
-        f"6. {p_tca}\n\n"
-        f"7. {p_hd}"
-    )
+    st.session_state[text_key] = f"""ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE
 
-    st.session_state[text_key] = note_text
+Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed}
+Physician: {vmo_name} | Review Date: {review_date_str}
+--------------------------------------------------------------------------------
+📌 WARD FIRST REVIEW [{review_date_str}]
+• 1. Problem List & History: 
+{prob_line}
+
+• 2. VS & Hemodynamics: 
+HR {live_hr} bpm ({live_p_vol}, {live_p_rhythm})
+ BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}]{inotropes_phrase}
+Shock Index {l_si})
+RR {live_rr}/min ({live_resp_str})
+ SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})
+pH {live_ph}, Periphery: {live_color}
+GCS {live_gcs_num}/15 ({live_gcs_loc}), CRT {live_crt}s, Lactate {live_lac} mmol/L | 
+DXT: {live_dxt}, Ketone: {live_ketone}, U/O: {live_uo}
+
+POCUS & VExUS: {cardiac_str} | {lung_str} | {vessels_str}{vti_str} | {dvt_pocus_str}
+ Interp: {pocus_interp_str}
+
+• 9. Resus Code & Plan: Directive: {live_resus_rec} | Plan: {resus_plan_notes}
+
+
+Investigations to rpt
+Fbc  date: {dt_labs_str if dt_labs_str else ''}
+Rp
+{rpt_labs}
+
+
+Imaging 
+Cxr
+To get ctpa date: {dt_img_str if dt_img_str else ''}
+{rpt_img}
+
+
+Management plan 7 point
+
+1. Respiratory 
+{p_resp}
+
+2. Circulatory and cvs
+{p_cvs}
+
+3. Feeeding
+{p_feed}
+
+4. Fluid 
+{p_fluid} | IV & Oral Meds: {meds_summary_str}
+
+
+5. {p_abx}
+
+6. {p_tca}
+
+7. {p_hd}"""
 
 
 def _get_p_u(item):
@@ -2258,10 +2276,10 @@ with tab4:
     if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
         st.caption("💡 Tip: Enter ABG parameter values across 10 columns for each draw.")
         abg_grid_data = []
-        for label, _ in abg_params:
+        for label, key_prefix in abg_params:
             row_dict = {"Parameter": label}
-            for t_lbl in abg_times:
-                row_dict[t_lbl] = ""
+            for col_i, t_lbl in enumerate(abg_times, start=1):
+                row_dict[t_lbl] = st.session_state.get(f"{key_prefix}_{col_i}", "")
             abg_grid_data.append(row_dict)
             
         if pd is not None:
@@ -2274,10 +2292,13 @@ with tab4:
             )
             for idx, row in edited_abg_df.iterrows():
                 p_name = str(row.get("Parameter", "")).strip()
+                matching_prefix = next((kp for lbl, kp in abg_params if lbl == p_name), None)
                 vals = []
-                for t_lbl in abg_times:
+                for col_i, t_lbl in enumerate(abg_times, start=1):
                     v = str(row.get(t_lbl, "")) if row.get(t_lbl) is not None else ""
                     vals.append(v)
+                    if matching_prefix:
+                        st.session_state[f"{matching_prefix}_{col_i}"] = v
                 if p_name:
                     abg_inputs[p_name] = tuple(vals)
 
@@ -2349,14 +2370,21 @@ with tab4:
         grid_data = []
         for item in lab_params:
             p, u = _get_p_u(item)
+            p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+            v1_init = st.session_state.get(f"sel_{p_key}_d1", "")
+            v2_init = st.session_state.get(f"sel_{p_key}_d2", "")
+            v3_init = st.session_state.get(f"sel_{p_key}_d3", "")
+            v4_init = st.session_state.get(f"sel_{p_key}_d4", "")
+            v5_init = st.session_state.get(f"sel_{p_key}_d5", "")
+
             grid_data.append({
                 "Parameter": p,
                 "Unit": u,
-                date_adm_str: "",
-                date_mid1_str: "",
-                date_mid2_str: "",
-                date_mid3_str: "",
-                date_dis_str: ""
+                date_adm_str: v1_init,
+                date_mid1_str: v2_init,
+                date_mid2_str: v3_init,
+                date_mid3_str: v4_init,
+                date_dis_str: v5_init
             })
         
         if pd is not None:
@@ -2371,11 +2399,20 @@ with tab4:
             for idx, row in edited_df.iterrows():
                 p_name = str(row.get("Parameter", "")).strip()
                 p_unit = str(row.get("Unit", "")).strip()
+                p_key = p_name.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+
                 v1 = str(row.get(date_adm_str, "")) if row.get(date_adm_str) is not None else ""
                 v2 = str(row.get(date_mid1_str, "")) if row.get(date_mid1_str) is not None else ""
                 v3 = str(row.get(date_mid2_str, "")) if row.get(date_mid2_str) is not None else ""
                 v4 = str(row.get(date_mid3_str, "")) if row.get(date_mid3_str) is not None else ""
                 v5 = str(row.get(date_dis_str, "")) if row.get(date_dis_str) is not None else ""
+
+                st.session_state[f"sel_{p_key}_d1"] = v1
+                st.session_state[f"sel_{p_key}_d2"] = v2
+                st.session_state[f"sel_{p_key}_d3"] = v3
+                st.session_state[f"sel_{p_key}_d4"] = v4
+                st.session_state[f"sel_{p_key}_d5"] = v5
+
                 if p_name:
                     lab_inputs[p_name] = (p_name, p_unit, v1, v2, v3, v4, v5)
         else:
