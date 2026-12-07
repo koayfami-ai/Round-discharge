@@ -819,19 +819,25 @@ def _on_click_copy_live(text_key):
     live_pocus_h = st.session_state.get('txt_pocus_heart', '')
     live_ivc_d = st.session_state.get('num_ivc_diam', 1.8)
     live_ivc_c = st.session_state.get('sel_ivc_coll', 'Collapsible >50%')
-    live_vexus = st.session_state.get('sel_vexus_grade', 'None / Grade 0 (Normal)')
+    live_vexus = st.session_state.get('sel_vexus_grade', 'None / Grade 0')
     
     live_dvt_rem = st.session_state.get('txt_dvt_remarks', '')
     dvt_str = f"DVT: Pop L {st.session_state.get('sel_dvt_pop_l', 'Compressible')}, R {st.session_state.get('sel_dvt_pop_r', 'Compressible')} | Fem L {st.session_state.get('sel_dvt_fem_l', 'Compressible')}, R {st.session_state.get('sel_dvt_fem_r', 'Compressible')}"
     if live_dvt_rem: dvt_str += f" ({live_dvt_rem})"
 
-    vti_pre_val = st.session_state.get('num_vti_pre', 18.0)
-    vti_post_val = st.session_state.get('num_vti_post', 21.0)
-    vti_delta = round(((vti_post_val - vti_pre_val) / vti_pre_val) * 100.0, 1) if vti_pre_val > 0 else 0.0
-    live_plr_com = st.session_state.get('txt_plr_comment', 'Fluid Tolerant')
+    vti_done_stat = st.session_state.get('sel_vti_done', 'Not Done')
+    if vti_done_stat == 'Done':
+        vti_pre_val = st.session_state.get('num_vti_pre', 18.0)
+        vti_post_val = st.session_state.get('num_vti_post', 21.0)
+        vti_delta = round(((vti_post_val - vti_pre_val) / vti_pre_val) * 100.0, 1) if vti_pre_val > 0 else 0.0
+        live_plr_com = st.session_state.get('txt_plr_comment', '')
+        vti_str = f"VTI Δ: {vti_delta}% ({live_plr_com or 'Fluid Tolerant'})"
+    else:
+        vti_str = "VTI: Not Done"
+
     live_pocus_abd = st.session_state.get('txt_pocus_abd', '')
 
-    pocus_scan_str = f"Cardiac: {live_pocus_h or 'EF normal'} | Lung: LUS {live_lus_score} ({live_pocus_l or 'A-lines'}) | IVC: {live_ivc_d}cm ({live_ivc_c}) [{live_vexus}] | {dvt_str} | VTI Δ: {vti_delta}% ({live_plr_com})"
+    pocus_scan_str = f"Cardiac: {live_pocus_h or 'EF normal'} | Lung: LUS {live_lus_score} ({live_pocus_l or 'A-lines'}) | IVC: {live_ivc_d}cm ({live_ivc_c}) [VExUS: {live_vexus}] | {dvt_str} | {vti_str}"
     if live_pocus_abd:
         pocus_scan_str += f" | Abd/Kidneys: {live_pocus_abd}"
 
@@ -1666,8 +1672,8 @@ def _on_click_copy_live(text_key):
     live_lus_score = st.session_state.get('num_lus_score', 0)
     live_pocus_l = st.session_state.get('txt_pocus_lung', '')
     live_ivc_d = st.session_state.get('num_ivc_diam', 1.8)
-    live_ivc_c = st.session_state.get('sel_ivc_coll', 'Collapsible >50% (Normal)')
-    live_vexus = st.session_state.get('sel_vexus_grade', 'None / Grade 0 (Normal)')
+    live_ivc_c = st.session_state.get('sel_ivc_coll', 'Collapsible >50%')
+    live_vexus = st.session_state.get('sel_vexus_grade', 'None / Grade 0')
     
     live_dvt_rem = st.session_state.get('txt_dvt_remarks', '')
     dvt_str = f"DVT POCUS: Pop L {st.session_state.get('sel_pop_l', 'Compressible')}, R {st.session_state.get('sel_pop_r', 'Compressible')} | Fem L {st.session_state.get('sel_fem_l', 'Compressible')}, R {st.session_state.get('sel_fem_r', 'Compressible')}"
@@ -3217,7 +3223,7 @@ with tab6:
             num_ivc_diam = st.number_input("IVC Diameter (cm)", min_value=0.0, max_value=5.0, value=1.8, step=0.1, key="num_ivc_diam")
             sel_ivc_coll = st.selectbox("IVC Collapsibility", ["Not Examined", "Collapsible >50%", "Collapsible <50%", "Distended"], key="sel_ivc_coll")
         with c_vp2:
-            sel_vexus_grade = st.selectbox("VExUS Overall Venous Congestion Grade", ["Not Done", "None / Grade 0 (Normal)", "Mild Venous Congestion (Grade 1)", "Moderate Venous Congestion (Grade 2)", "Severe Venous Congestion (Grade 3)"], key="sel_vexus_grade")
+            sel_vexus_grade = st.selectbox("VExUS Overall Venous Congestion Grade", ["Not Done", "None / Grade 0", "Mild Venous Congestion (Grade 1)", "Moderate Venous Congestion (Grade 2)", "Severe Venous Congestion (Grade 3)"], key="sel_vexus_grade")
 
         st.markdown("#### 3. Deep Vein Assessment (DVT POCUS)")
         col_dvt1, col_dvt2 = st.columns(2)
@@ -3285,7 +3291,7 @@ with tab6:
         st.subheader("💧 Section 7: Fluid Management & Electrolytes Supplementation")
         col_f1, col_f2 = st.columns(2)
         with col_f1:
-            sel_fluid_type = st.selectbox("Type of Drip / IV Fluid", ["Nil / None", "NS 0.9%", "Half Saline (0.45% Saline)", "1/4 Saline", "D5%", "D10%", "D5W", "D10W", "Sterofundin", "Plasmalyte", "Albumin 20%", "NSD5", "NSD10", "D5HS", "D5 1/4 Saline", "D10HS", "D10 1/4 Saline", "D20%"], key="sel_fluid_type")
+            sel_fluid_type = st.selectbox("Type of Drip / IV Fluid", ["Nil / None", "NS 0.9%", "Half Saline (0.45% Saline)", "1/4 Saline", "D5W", "D10W", "Sterofundin", "Plasmalyte", "Albumin 20%", "NSD5", "NSD10", "D5HS", "D5 1/4 Saline", "D10HS", "D10 1/4 Saline", "D20%"], key="sel_fluid_type")
             dt_off_drip = st.date_input("Date Off Drip / Discontinued", value=None, format="DD/MM/YYYY", key="dt_off_drip")
             txt_ivd_regime = st.text_input("Fluid Infusion Rate & Regime", value="", key="txt_ivd_regime", placeholder="e.g. 80 mL/hr continuous, Plasmalyte 500 mL over 4 hours")
             txt_fluid_bolus = st.text_input("Fluid Bolus Administered", value="", key="txt_fluid_bolus", placeholder="e.g. Plasmalyte 250 mL STAT, NS 500 mL bolus over 30 min")
@@ -4454,7 +4460,7 @@ with tab8:
         f"• Bedside Hemodynamics: HR {ss.get('num_hr_bpm', 90)} bpm, BP {ss.get('num_sbp_mmHg', 120)}/{ss.get('num_dbp_mmHg', 80)} mmHg (MAP {calc_map} mmHg, SI {calc_shock_index}), RR {ss.get('num_rr_min', 18)}/min, SpO2 {ss.get('num_spo2_pct', 98)}% (FiO2 {ss.get('num_fio2_pct', 21)}%, P/F {calc_pf_ratio}, ROX {calc_rox_index}), pH {ss.get('num_abg_ph', 7.40)}, CRT {ss.get('num_crt_sec', 2.0)}s, Lactate {ss.get('num_serum_lactate', 1.2)} mmol/L | DXT: {ss.get('txt_dxt', '') or 'NIL'}, Ketone: {ss.get('txt_ketone', '') or 'NIL'}, U/O: {ss.get('txt_uo', '') or 'NIL'}\n\n"
 
         f"POCUS Summary & Diagnostics:\n"
-        f"• POCUS Summary: Cardiac: {ss.get('txt_pocus_heart', '') or 'EF normal'} | Lung: LUS {ss.get('num_lus_score', 0)} ({ss.get('txt_pocus_lung', '') or 'A-lines'}) | Vessels: IVC {ss.get('num_ivc_diam', 1.8)}cm ({ss.get('sel_ivc_coll', 'Collapsible >50%')}) [{ss.get('sel_vexus_grade', 'None / Grade 0 (Normal)')}]\n"
+        f"• POCUS Summary: Cardiac: {ss.get('txt_pocus_heart', '') or 'EF normal'} | Lung: LUS {ss.get('num_lus_score', 0)} ({ss.get('txt_pocus_lung', '') or 'A-lines'}) | Vessels: IVC {ss.get('num_ivc_diam', 1.8)}cm ({ss.get('sel_ivc_coll', 'Collapsible >50%')}) [{ss.get('sel_vexus_grade', 'None / Grade 0')}]\n"
         f"• Interpretation: Fluid Status: {ss.get('sel_interp_fluid_st', 'Euvolemic')} | USG Dx: {ss.get('txt_interp_usg_dx', '') or 'NIL'} | Cardiac Fn: {ss.get('txt_interp_cardiac_fn', '') or 'NIL'} | Lung Interp: {ss.get('txt_interp_lung', '') or 'NIL'} | Master Impression: {ss.get('txt_overall_interpretation', '') or 'NIL'}\n"
         f"• Diagnostics: ECG: {ecg_findings if ecg_findings else 'Normal'} | CXR: {cxr_findings if cxr_findings else 'Clear'} | QSTAT: {ss.get('sel_qstat_test', 'Not Done / Nil')} | Trop I: {ss.get('txt_trop_i', '') or 'NIL'} | ProBNP: {ss.get('txt_pro_bnp', '') or 'NIL'} | Other Imagings: {other_ix if other_ix else 'NIL'}\n"
         f"• Acute Dialysis: {dial_str}\n\n"
@@ -4540,10 +4546,22 @@ with tab8:
     else:
         summary_text += "• NIL / None\n"
 
+    tca_kk_dt = ss.get('dt_tca_kk')
+    tca_kk_str = tca_kk_dt.strftime('%d/%m/%Y') if tca_kk_dt else 'Nil / Not Set'
+    tca_subspec_dt = ss.get('dt_tca_subspec')
+    tca_subspec_str = tca_subspec_dt.strftime('%d/%m/%Y') if tca_subspec_dt else 'Nil / Not Set'
+    tca_subspec_name = ss.get('txt_tca_subspec_name', '').strip()
+    tca_img_dt = ss.get('dt_tca_imaging')
+    tca_img_str = tca_img_dt.strftime('%d/%m/%Y') if tca_img_dt else 'Nil / Not Set'
+    tca_img_type = ss.get('txt_tca_imaging_type', '').strip()
+
     summary_text += (
         "\n[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
         f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan or 'NIL'}\n"
-        f"• TCA Other Specialist Clinic Appointments: {other_clinic_plan or 'NIL'}\n"
+        f"• TCA Klinik Kesihatan (KK) Appointment Date: {tca_kk_str}\n"
+        f"• TCA Other Specialist Clinic Appointment Date: {tca_subspec_str}{f' ({tca_subspec_name})' if tca_subspec_name else ''}\n"
+        f"• TCA Imaging / Radiology Appointment Date: {tca_img_str}{f' ({tca_img_type})' if tca_img_type else ''}\n"
+        f"• Other Subspecialty Clinic Notes: {other_clinic_plan or 'NIL'}\n"
         f"• Refer Back / Emergency Return Criteria: {red_flags or 'NIL'}\n\n"
         f"Medical Officer: {mo_name1 or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
     )
