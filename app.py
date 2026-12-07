@@ -808,7 +808,9 @@ def _on_click_copy_live(text_key):
     m_stat = "Target Met" if l_map >= live_target_m else f"Below Target ({live_target_m})"
 
     ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
-    inotropes_phrase = " no inotropes" if ino_needed != 'Yes' else f" Inotropes: {", ".join(st.session_state.get('mult_inotropes_ward', []))}"
+    ino_list = st.session_state.get('mult_inotropes_ward', [])
+    ino_str = ", ".join(ino_list) if isinstance(ino_list, list) and ino_list else ""
+    inotropes_phrase = " no inotropes" if ino_needed != 'Yes' else f" Inotropes: {ino_str if ino_str else 'Active'}"
 
     live_crt = st.session_state.get('num_crt_sec', 2.0)
     live_lac = st.session_state.get('num_serum_lactate', 1.2)
@@ -836,12 +838,12 @@ def _on_click_copy_live(text_key):
 
     # DVT POCUS
     dvt_status = st.session_state.get('sel_dvt_status', 'Not Done')
+    live_dvt_rem = st.session_state.get('txt_dvt_remarks', '').strip()
     if dvt_status == 'Done':
         pop_l = st.session_state.get('sel_pop_l', 'Compressible [No DVT]')
         pop_r = st.session_state.get('sel_pop_r', 'Compressible [No DVT]')
         fem_l = st.session_state.get('sel_fem_l', 'Compressible [No DVT]')
         fem_r = st.session_state.get('sel_fem_r', 'Compressible [No DVT]')
-        live_dvt_rem = st.session_state.get('txt_dvt_remarks', '').strip()
 
         is_all_comp = all("Compressible" in v for v in [pop_l, pop_r, fem_l, fem_r]) and not any("Non-compressible" in v for v in [pop_l, pop_r, fem_l, fem_r])
         if is_all_comp and not live_dvt_rem:
@@ -860,8 +862,8 @@ def _on_click_copy_live(text_key):
         vti_pre_val = st.session_state.get('num_vti_pre', 18.0)
         vti_post_val = st.session_state.get('num_vti_post', 21.0)
         vti_delta = round(((vti_post_val - vti_pre_val) / vti_pre_val) * 100.0, 1) if vti_pre_val > 0 else 0.0
-        live_plr_com = st.session_state.get('txt_plr_comment', 'Fluid Responsive').strip()
-        vti_str = f" | ΔVTI: {vti_delta}% ({live_plr_com})"
+        live_plr_com = st.session_state.get('txt_plr_comment', '').strip()
+        vti_str = f" | ΔVTI: {vti_delta}%" + (f" ({live_plr_com})" if live_plr_com else " (Fluid Responsive)")
 
     # USG Interpretation
     interp_fluid_st = st.session_state.get('sel_interp_fluid_st', '')
@@ -877,9 +879,9 @@ def _on_click_copy_live(text_key):
     if interp_lung: interp_parts.append(f"Lung Interp: {interp_lung}")
     if interp_overall: interp_parts.append(f"Master Impression: {interp_overall}")
 
-    pocus_interp_str = ", ".join(interp_parts) if interp_parts else "plz include"
+    pocus_interp_str = " | ".join(interp_parts) if interp_parts else "See POCUS notes"
 
-    # Resus & Plan
+    # Plan & Resus Directive
     live_resus_rec = st.session_state.get('sel_resus_recommendation', 'Full Code')
     resus_plan_notes = st.session_state.get('txt_overall_interpretation', '').strip() or 'Continue current management'
 
@@ -914,67 +916,50 @@ def _on_click_copy_live(text_key):
     p_tca = st.session_state.get('txt_plan_tca', '').strip() or 'If discharge tca'
     p_hd = st.session_state.get('txt_plan_hd', '').strip() or 'Hd today ….regime…'
 
-    st.session_state[text_key] = """ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE
+    note_text = (
+        f"ACUTE INTERNAL MEDICINE — DAILY WARD ROUND PROGRESS NOTE\n\n"
+        f"Patient: {patient_name} | RN/MRN: {rn_mrn} | Ward/Bed: {ward_bed}\n"
+        f"Physician: {vmo_name} | Review Date: {review_date_str}\n"
+        f"--------------------------------------------------------------------------------\n"
+        f"📌 WARD FIRST REVIEW [{review_date_str}]\n"
+        f"• 1. Problem List & History: \n"
+        f"{prob_line}\n\n"
+        f"• 2. VS & Hemodynamics: \n"
+        f"HR {live_hr} bpm ({live_p_vol}, {live_p_rhythm})\n"
+        f" BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}]{inotropes_phrase}\n"
+        f"Shock Index {l_si})\n"
+        f"RR {live_rr}/min ({live_resp_str})\n"
+        f" SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})\n"
+        f"pH {live_ph}, Periphery: {live_color}\n"
+        f"GCS {live_gcs_num}/15 ({live_gcs_loc}), CRT {live_crt}s, Lactate {live_lac} mmol/L | \n"
+        f"DXT: {live_dxt}, Ketone: {live_ketone}, U/O: {live_uo}\n\n"
+        f"POCUS & VExUS: {cardiac_str} | {lung_str} | {vessels_str}{vti_str} | {dvt_pocus_str}\n"
+        f" Interp: {pocus_interp_str}\n\n"
+        f"• 9. Resus Code & Plan: Directive: {live_resus_rec} | Plan: {resus_plan_notes}\n\n\n"
+        f"Investigations to rpt\n"
+        f"Fbc  date: {dt_labs_str if dt_labs_str else ''}\n"
+        f"Rp  date: {dt_labs_str if dt_labs_str else ''}\n"
+        f"{f'({rpt_labs})' if rpt_labs else ''}\n\n\n"
+        f"Imaging \n"
+        f"Cxr  date: {dt_img_str if dt_img_str else ''}\n"
+        f"To get ctpa date: {dt_img_str if dt_img_str else ''}\n"
+        f"{f'({rpt_img})' if rpt_img else ''}\n\n\n"
+        f"Management plan 7 point\n\n"
+        f"1. Respiratory \n"
+        f"Oxygebation\n"
+        f"{p_resp}\n\n"
+        f"2. Circulatory and cvs\n"
+        f"{p_cvs}\n\n"
+        f"3. Feeeding\n"
+        f"{p_feed}\n\n"
+        f"4. Fluid \n"
+        f"{p_fluid} | IV & Oral Meds: {meds_summary_str}\n\n\n"
+        f"5. {p_abx}\n\n"
+        f"6. {p_tca}\n\n"
+        f"7. {p_hd}"
+    )
 
-Patient: """ + patient_name + """ | RN/MRN: """ + rn_mrn + """ | Ward/Bed: """ + ward_bed + """
-Physician: """ + vmo_name + """ | Review Date: """ + review_date_str + """
---------------------------------------------------------------------------------
-📌 WARD FIRST REVIEW [""" + review_date_str + """]
-• 1. Problem List & History: 
-""" + prob_line + """
-
-• 2. VS & Hemodynamics: 
-HR """ + str(live_hr) + """ bpm (""" + live_p_vol + """, """ + live_p_rhythm + """)
- BP """ + str(live_sbp) + """/""" + str(live_dbp) + """ mmHg (MAP """ + str(l_map) + """ mmHg [""" + m_stat + """]""" + inotropes_phrase + """
-Shock Index """ + str(l_si) + """)
-RR """ + str(live_rr) + """/min (""" + live_resp_str + """)
- SpO2 """ + str(live_spo2) + """% (FiO2 """ + str(live_fio2) + """%, P/F """ + str(l_pf) + """, ROX """ + str(l_rox) + """)
-pH """ + str(live_ph) + """, Periphery: """ + live_color + """
-GCS """ + str(live_gcs_num) + """/15 (""" + live_gcs_loc + """), CRT """ + str(live_crt) + """s, Lactate """ + str(live_lac) + """ mmol/L | 
-DXT: """ + live_dxt + """, Ketone: """ + live_ketone + """, U/O: """ + live_uo + """
-
-POCUS & VExUS: """ + cardiac_str + """ | """ + lung_str + """ | """ + vessels_str + vti_str + """ | """ + dvt_pocus_str + """
- Interp: """ + pocus_interp_str + """
-
-• 9. Resus Code & Plan: Directive: """ + live_resus_rec + """ | Plan: """ + resus_plan_notes + """
-
-
-Investigations to rpt
-Fbc  date: """ + (dt_labs_str or '...') + """
-Rp
-""" + (rpt_labs if rpt_labs else '') + """
-
-
-Imaging 
-Cxr
-To get ctpa date: """ + (dt_img_str or '...') + """
-""" + (rpt_img if rpt_img else '') + """
-
-
-Management plan 7 point
-
-1. Respiratory 
-Oxygebation
-""" + p_resp + """
-
-2. Circulatory and cvs
-""" + p_cvs + """
-
-3. Feeeding
-""" + p_feed + """
-
-4. Fluid 
-""" + p_fluid + """ | IV & Oral Meds: """ + meds_summary_str + """
-
-
-5. """ + p_abx + """
-
-6. """ + p_tca + """
-
-7. """ + p_hd + """"""
-
-
-
+    st.session_state[text_key] = note_text
 def _get_p_u(item):
     if isinstance(item, (tuple, list)):
         p = item[0]
@@ -4545,13 +4530,42 @@ with tab8:
         summary_text += "[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]\n• NIL / Not Applicable (No laboratory trend data recorded)\n\n"
 
     # Section 5
-    summary_text += (
-        "[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]\n"
-        f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n"
-        f"• Inpatient / Discharge Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n"
-        "Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
-    )
+    rpt_labs = ss.get('txt_rpt_labs', '').strip()
+    dt_rpt_labs = ss.get('dt_rpt_labs')
+    dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else ''
 
+    rpt_img = ss.get('txt_rpt_imaging', '').strip()
+    dt_rpt_img = ss.get('dt_rpt_imaging')
+    dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else ''
+
+    p_resp = ss.get('txt_plan_resp', '').strip()
+    p_cvs = ss.get('txt_plan_cvs', '').strip()
+    p_feed = ss.get('txt_plan_feeding', '').strip()
+    p_fluid = ss.get('txt_plan_fluid', '').strip()
+    p_abx = ss.get('txt_plan_abx', '').strip()
+    p_tca = ss.get('txt_plan_tca', '').strip()
+    p_hd = ss.get('txt_plan_hd', '').strip()
+
+    summary_text += "[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]\n"
+    summary_text += f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n"
+    summary_text += f"• Inpatient / Active Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n"
+
+    # Planned Repeat Investigations & Imaging
+    summary_text += "Planned Repeat Investigations & Imaging:\n"
+    summary_text += f"• Repeat Labs Planned: {rpt_labs if rpt_labs else 'NIL'}" + (f" (Target Date: {dt_labs_str})\n" if dt_labs_str else "\n")
+    summary_text += f"• Repeat Imaging Planned: {rpt_img if rpt_img else 'NIL'}" + (f" (Target Date: {dt_img_str})\n\n" if dt_img_str else "\n")
+
+    # Structured 7-Point Management Plan
+    summary_text += "Structured 7-Point Management Plan:\n"
+    summary_text += f"1. Respiratory (Oxygenation & Weaning): {p_resp if p_resp else 'NIL'}\n"
+    summary_text += f"2. Circulatory & CVS (Inotropes & MAP): {p_cvs if p_cvs else 'NIL'}\n"
+    summary_text += f"3. Feeding & Nutrition: {p_feed if p_feed else 'NIL'}\n"
+    summary_text += f"4. Fluid Strategy & Active Meds: {p_fluid if p_fluid else 'NIL'}" + (f" | Active Meds: {inmed_summary}" if inmed_summary else "") + "\n"
+    summary_text += f"5. Antibiotic Duration & Plan: {p_abx if p_abx else 'NIL'}\n"
+    summary_text += f"6. Discharge / TCA Plan: {p_tca if p_tca else 'NIL'}\n"
+    summary_text += f"7. Acute Dialysis / RRT Plan: {p_hd if p_hd else 'NIL'}\n\n"
+
+    summary_text += "Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
     if continued_home_meds:
         for name, stat, reason in continued_home_meds:
             r_str = f" (Reason/Notes: {reason})" if reason else ""
@@ -4841,17 +4855,26 @@ with tab8:
             t_labs.rows[r_idx].cells[5].text = v5
 
         # Section 5: Meds
-        add_sec_heading("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]")
+        add_sec_heading("[ 5. MANAGEMENT PLAN, REPEAT IX & DISCHARGE REGIMEN ]")
         p_meds = doc.add_paragraph()
-        
-        p_meds.add_run("Master Pre-Admission / Home Medication Reconciliation List:\n").bold = True
-        if home_meds_list:
-            for hline in home_meds_list:
-                p_meds.add_run(f"{hline}\n")
-        else:
-            p_meds.add_run("• Nil pre-admission home medications recorded.\n")
+        p_meds.add_run(f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n")
+        p_meds.add_run(f"• Inpatient / Active Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n")
 
-        p_meds.add_run("\nGroup A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n").bold = True
+        p_meds.add_run("Planned Repeat Investigations & Imaging:\n").bold = True
+        p_meds.add_run(f"• Repeat Labs Planned: {rpt_labs if rpt_labs else 'NIL'}" + (f" (Target Date: {dt_labs_str})\n" if dt_labs_str else "\n"))
+        p_meds.add_run(f"• Repeat Imaging Planned: {rpt_img if rpt_img else 'NIL'}" + (f" (Target Date: {dt_img_str})\n\n" if dt_img_str else "\n"))
+
+        p_meds.add_run("Structured 7-Point Management Plan:\n").bold = True
+        p_meds.add_run(f"1. Respiratory (Oxygenation & Weaning): {p_resp if p_resp else 'NIL'}\n")
+        p_meds.add_run(f"2. Circulatory & CVS (Inotropes & MAP): {p_cvs if p_cvs else 'NIL'}\n")
+        p_meds.add_run(f"3. Feeding & Nutrition: {p_feed if p_feed else 'NIL'}\n")
+        p_meds.add_run(f"4. Fluid Strategy & Active Meds: {p_fluid if p_fluid else 'NIL'}" + (f" | Active Meds: {inmed_summary}" if inmed_summary else "") + "\n")
+        p_meds.add_run(f"5. Antibiotic Duration & Plan: {p_abx if p_abx else 'NIL'}\n")
+        p_meds.add_run(f"6. Discharge / TCA Plan: {p_tca if p_tca else 'NIL'}\n")
+        p_meds.add_run(f"7. Acute Dialysis / RRT Plan: {p_hd if p_hd else 'NIL'}\n\n")
+
+        p_meds.add_run("Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n").bold = True
+
         if continued_home_meds:
             for name, stat, reason in continued_home_meds:
                 r_str = f" (Reason/Notes: {reason})" if reason else ""
@@ -5132,16 +5155,25 @@ with tab8:
         story.append(Spacer(1, 4))
 
         # Section 5
-        story.append(Paragraph("[ 5. DISCHARGE MEDICATIONS & MEDICATION RECONCILIATION ]", h_style))
-        
-        m_pdf_text = "<b>Master Pre-Admission / Home Medication Reconciliation List:</b><br/>"
-        if home_meds_list:
-            for hline in home_meds_list:
-                m_pdf_text += f"{hline}<br/>"
-        else:
-            m_pdf_text += "• Nil pre-admission home medications recorded.<br/>"
+        story.append(Paragraph("[ 5. MANAGEMENT PLAN, REPEAT IX & DISCHARGE REGIMEN ]", h_style))
+        m_pdf_text = f"• <b>Standard Care & Diet:</b> {standing_orders_summary if standing_orders_summary else 'NIL'}<br/>"
+        m_pdf_text += f"• <b>Inpatient / Active Meds:</b> {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}<br/><br/>"
 
-        m_pdf_text += "<br/><b>Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:</b><br/>"
+        m_pdf_text += "<b>Planned Repeat Investigations & Imaging:</b><br/>"
+        m_pdf_text += f"• <b>Repeat Labs Planned:</b> {rpt_labs if rpt_labs else 'NIL'}" + (f" (Target Date: {dt_labs_str})<br/>" if dt_labs_str else "<br/>")
+        m_pdf_text += f"• <b>Repeat Imaging Planned:</b> {rpt_img if rpt_img else 'NIL'}" + (f" (Target Date: {dt_img_str})<br/><br/>" if dt_img_str else "<br/>")
+
+        m_pdf_text += "<b>Structured 7-Point Management Plan:</b><br/>"
+        m_pdf_text += f"1. <b>Respiratory (Oxygenation & Weaning):</b> {p_resp if p_resp else 'NIL'}<br/>"
+        m_pdf_text += f"2. <b>Circulatory & CVS (Inotropes & MAP):</b> {p_cvs if p_cvs else 'NIL'}<br/>"
+        m_pdf_text += f"3. <b>Feeding & Nutrition:</b> {p_feed if p_feed else 'NIL'}<br/>"
+        m_pdf_text += f"4. <b>Fluid Strategy & Active Meds:</b> {p_fluid if p_fluid else 'NIL'}" + (f" | Active Meds: {inmed_summary}" if inmed_summary else "") + "<br/>"
+        m_pdf_text += f"5. <b>Antibiotic Duration & Plan:</b> {p_abx if p_abx else 'NIL'}<br/>"
+        m_pdf_text += f"6. <b>Discharge / TCA Plan:</b> {p_tca if p_tca else 'NIL'}<br/>"
+        m_pdf_text += f"7. <b>Acute Dialysis / RRT Plan:</b> {p_hd if p_hd else 'NIL'}<br/><br/>"
+
+        m_pdf_text += "<b>Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:</b><br/>"
+
         if continued_home_meds:
             for name, stat, reason in continued_home_meds:
                 r_str = f" (Reason: {reason})" if reason else ""
