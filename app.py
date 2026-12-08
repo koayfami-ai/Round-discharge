@@ -199,6 +199,12 @@ def _get_reconciled_meds_data(ss):
     _add_hm('chk_hm_spiriva', 'Respimat Spiriva 2.5mcg', 'sel_hm_spiriva_dose', 'sel_hm_spiriva_stat', 'txt_hm_spiriva_reason', '2 puffs OD')
     _add_hm('chk_hm_spiolto', 'Spiolto Respimat', 'sel_hm_spiolto_dose', 'sel_hm_spiolto_stat', 'txt_hm_spiolto_reason', '2 puffs OD')
 
+    _add_hm('chk_hm_coralen', 'Coralen (Ivabradine)', 'sel_hm_coralen_dose', 'sel_hm_coralen_stat', 'txt_hm_coralen_reason', '5 mg BD')
+    _add_hm('chk_hm_plavix', 'Plavix (Clopidogrel)', 'sel_hm_plavix_dose', 'sel_hm_plavix_stat', 'txt_hm_plavix_reason', '75 mg OD')
+    _add_hm('chk_hm_brilinta', 'Brilinta (Ticagrelor)', 'sel_hm_brilinta_dose', 'sel_hm_brilinta_stat', 'txt_hm_brilinta_reason', '90 mg BD')
+    _add_hm('chk_hm_digoxin', 'Digoxin', 'sel_hm_digoxin_dose', 'sel_hm_digoxin_stat', 'txt_hm_digoxin_reason', '0.125 mg OD')
+    _add_hm('chk_hm_verapamil', 'Verapamil', 'sel_hm_verapamil_dose', 'sel_hm_verapamil_stat', 'txt_hm_verapamil_reason', '40 mg TDS')
+
     # Custom Home Meds
     if ss.get('chk_hm_custom') and ss.get('txt_hm_custom_name'):
         m_name = str(ss.get('txt_hm_custom_name', '')).strip()
@@ -537,7 +543,23 @@ def _on_click_copy_live(text_key):
     # Ward Round Management Plan Structure
     # Acute Management Plan
     plan_resp = st.session_state.get('txt_plan_resp', '').strip() or 'Prop up patient, Chest physiotherapy'
-    plan_cvs = st.session_state.get('txt_plan_cvs', '').strip() or (f"Inotropes: {ino_str}" if (ino_needed == 'Yes' and ino_str) else 'Inotropes: Off / Wean / Keep')
+    plan_ino_type = st.session_state.get('txt_plan_ino_type', '').strip()
+    plan_ino_dose = st.session_state.get('txt_plan_ino_dose', '').strip()
+    plan_ino_notes = st.session_state.get('txt_plan_ino_notes', '').strip()
+    
+    ino_summary_parts = []
+    if plan_ino_type: ino_summary_parts.append(f"Type: {plan_ino_type}")
+    if plan_ino_dose: ino_summary_parts.append(f"Dose after adjust: {plan_ino_dose}")
+    if plan_ino_notes: ino_summary_parts.append(f"{plan_ino_notes}")
+    
+    plan_cvs = st.session_state.get('txt_plan_cvs', '').strip()
+    if not plan_cvs:
+        if ino_summary_parts:
+            plan_cvs = "Inotropes: " + " | ".join(ino_summary_parts)
+        elif ino_needed == 'Yes' and ino_str:
+            plan_cvs = f"Inotropes: {ino_str}"
+        else:
+            plan_cvs = 'Inotropes: Off / Wean / Keep' 
     plan_arrhythmia = st.session_state.get('txt_plan_arrhythmia', '').strip()
     plan_fluid = st.session_state.get('txt_plan_fluid', '').strip() or fluid_plan_str
     plan_dm = st.session_state.get('txt_plan_dm', '').strip()
@@ -1196,26 +1218,27 @@ def _get_patient_renal_function(ss):
     except Exception: pt_age_val = 65
 
     scr_val_umol = 0.0
-    for k in ['sel_creat_d1', 'sel_creat_d5', 'sel_creat_d2', 'sel_creat_d3', 'sel_creat_d4', 'txt_scr', 'txt_creat']:
+    for k in ['sel_creat_d1', 'sel_creat_d2', 'sel_creat_d3', 'sel_creat_d4', 'sel_creat_d5', 'txt_scr', 'txt_creat', 'sel_creatinine_d1']:
         val = ss.get(k)
         if val is not None and str(val).strip():
             m = re.search(r'(\d+(?:\.\d+)?)', str(val))
             if m:
                 parsed_num = float(m.group(1))
-                if parsed_num < 25.0:
-                    scr_val_umol = round(parsed_num * 88.4, 1)
-                else:
-                    scr_val_umol = parsed_num
-                break
+                if parsed_num > 0:
+                    if parsed_num < 25.0:
+                        scr_val_umol = round(parsed_num * 88.4, 1)
+                    else:
+                        scr_val_umol = parsed_num
+                    break
 
     if scr_val_umol <= 0:
-        return 0.0, 0.0
+        return None, None
 
     pt_wt_kg = float(ss.get('num_pt_weight_kg', 60.0))
     is_female = 'f' in str(ss.get('age_sex', '')).lower() or 'female' in str(ss.get('age_sex', '')).lower()
     
     # Cockcroft-Gault CrCl
-    calc_crcl = round(((140 - pt_age_val) * pt_wt_kg) / (0.814 * scr_val_umol) * (0.85 if is_female else 1.0), 1) if scr_val_umol > 0 else 0.0
+    calc_crcl = round(((140 - pt_age_val) * pt_wt_kg) / (0.814 * scr_val_umol) * (0.85 if is_female else 1.0), 1) if scr_val_umol > 0 else None
     
     # 2021 CKD-EPI eGFR
     scr_mg_dl = scr_val_umol / 88.4
@@ -1693,7 +1716,7 @@ with tab1:
         caretaker = st.text_input("Caretaker Name & Relationship", value="", key="caretaker")
     with col2:
         adm_date = st.date_input("Admission Date", key="adm_date")
-        dis_date = st.date_input("Date of Discharge", key="dis_date")
+        dis_date = st.date_input("Date of Discharge (Leave blank if Unknown / Inpatient)", value=None, format="DD/MM/YYYY", key="dis_date")
         referral_place = st.selectbox(
             "Referral Source", 
             ["ED", "Private Hospital/Private Clinic", "Klinik Kesihatan (KK)", "Ambulance", "Transfer from Other Wards HBM", "Transfer from Hospitals Cluster Perai", "Transfer from Hospitals of different Clusters", "Others"],
@@ -1701,7 +1724,7 @@ with tab1:
         )
         referral_other = st.text_input("Specify Source", value="", key="referral_other")
         ward_bed = st.text_input("Ward / Bed No.", value="", key="ward_bed")
-        vmo_name = st.text_input("Visiting Medical Officer (VMO)", value="", key="txt_vmo_name", placeholder="e.g. Dr Carmen Koay Gaik Bee / Visiting Specialist")
+        vmo_name = st.text_input("Medical Officer (MO) / Attending Specialist", value="", key="txt_vmo_name", placeholder="e.g. Dr Carmen Koay Gaik Bee / Attending MO")
         attending_dr = st.text_input("Attending Doctor / Team", value="", key="attending_dr")
         subspec_team = st.text_input("Subspecialty Team(s) Involved", value="", key="subspec_team")
         address = st.text_area("Patient Address", value="", key="address")
@@ -2910,30 +2933,9 @@ with tab6:
         pA_O2 = (num_fio2_pct / 100.0) * (760.0 - 47.0) - (num_paco2_mmHg / 0.8)
         calc_aa_gradient = round(pA_O2 - num_pao2_mmHg, 1)
 
-        pt_age_val = 65
-        try:
-            pt_age_str = st.session_state.get('age_sex', '65')
-            age_match = re.search(r'\d+', str(pt_age_str))
-            if age_match: pt_age_val = int(age_match.group(0))
-        except Exception: pt_age_val = 65
-
-        scr_val_umol = 100.0
-        try:
-            scr_val_umol = float(st.session_state.get('sel_creat_d5', 100) or 100)
-        except Exception: scr_val_umol = 100.0
-
-        pt_wt_kg = float(st.session_state.get('num_pt_weight_kg', 60.0))
-        is_female = 'f' in str(st.session_state.get('age_sex', '')).lower() or 'female' in str(st.session_state.get('age_sex', '')).lower()
-
-        calc_crcl = round(((140 - pt_age_val) * pt_wt_kg) / (0.814 * scr_val_umol) * (0.85 if is_female else 1.0), 1) if scr_val_umol > 0 else 0.0
-
-        scr_mg_dl = scr_val_umol / 88.4
-        kappa = 0.7 if is_female else 0.9
-        alpha = -0.241 if is_female else -0.302
-        gender_mult = 1.012 if is_female else 1.0
-        min_scr = min(scr_mg_dl / kappa, 1.0)
-        max_scr = max(scr_mg_dl / kappa, 1.0)
-        calc_egfr_ckdepi = round(142 * (min_scr ** alpha) * (max_scr ** -1.200) * (0.9938 ** pt_age_val) * gender_mult, 1)
+        # Dynamic Patient CrCl & Weight
+        num_pt_weight_kg = st.number_input("Patient Body Weight (kg) for CrCl & Nutritional Calculations", min_value=10.0, max_value=250.0, value=float(st.session_state.get("num_pt_weight_kg", 60.0)), step=0.5, key="num_pt_weight_kg")
+        calc_crcl, calc_egfr_ckdepi = _get_patient_renal_function(st.session_state)
 
         c_m1, c_m2, c_m3 = st.columns(3)
         with c_m1:
@@ -2944,7 +2946,10 @@ with tab6:
             st.metric("ROX Index (SpO2/FiO2/RR)", f"{calc_rox_index}", delta="Low Risk (> 4.88)" if calc_rox_index >= 4.88 else "High HFNC Failure (< 3.85)")
         with c_m3:
             st.metric("A-a Gradient", f"{calc_aa_gradient} mmHg")
-            st.metric("Cockcroft CrCl", f"{calc_crcl} mL/min", delta=f"eGFR CKD-EPI: {calc_egfr_ckdepi}")
+            if calc_crcl is not None:
+                st.metric("Cockcroft CrCl", f"{calc_crcl} mL/min", delta=f"eGFR CKD-EPI: {calc_egfr_ckdepi}")
+            else:
+                st.metric("Cockcroft CrCl", "N/A (Enter Creatinine)", delta="eGFR: N/A")
 
         st.markdown("---")
 
@@ -3239,7 +3244,26 @@ with tab6:
         if sel_dialysis_needed == "Yes":
             col_d1, col_d2 = st.columns(2)
             with col_d1:
-                sel_dialysis_mode = st.selectbox("Dialysis Mode", ["IHD", "UF", "SLEDD-F / SLED", "SCUF", "CRRT (CVVH / CVVHD / CVVHDF)", "Special regime Hemoperfusion", "Acute PD", "PD Cycler", "Continue own PD via Tenckhoff", "Conservative / Non-Dialysis"], key="sel_dialysis_mode")
+                sel_dialysis_mode = st.selectbox("Dialysis Mode", [
+                "IHD (Intermittent Hemodialysis)",
+                "SLEDD-F / SLED (Sustained Low-Efficiency Diafiltration)",
+                "SCUF (Slow Continuous Ultrafiltration)",
+                "CRRT (CVVH / CVVHD / CVVHDF)",
+                "Special regime Hemoperfusion",
+                "Acute PD",
+                "PD Cycler",
+                "Continue own PD via Tenckhoff",
+                "Conservative / Non-Dialysis"
+            ], key="sel_dialysis_mode")
+
+            c_vas1, c_vas2 = st.columns(2)
+            with c_vas1:
+                sel_vascatheter = st.selectbox("Vascular Access / Catheter Site", ["None / Not Applicable", "Right IJC", "Left IJC", "Right Femoral", "Left Femoral", "Cuffed Catheter (Permcath)", "AVF (AV Fistula)"], key="sel_vascatheter")
+                dt_line_in = st.date_input("Line / Catheter Insertion Date", value=None, format="DD/MM/YYYY", key="dt_line_in")
+                dt_line_out = st.date_input("Line / Catheter Removal Date", value=None, format="DD/MM/YYYY", key="dt_line_out")
+            with c_vas2:
+                dt_hd_start = st.date_input("HD / Dialysis Start Date", value=None, format="DD/MM/YYYY", key="dt_hd_start")
+                dt_hd_complete = st.date_input("HD / Dialysis Complete Date", value=None, format="DD/MM/YYYY", key="dt_hd_complete")
                 dt_dialysis = st.date_input("Dialysis Date", value=None, format="DD/MM/YYYY", key="dt_dialysis")
 
             with col_d2:
@@ -3363,6 +3387,9 @@ with tab6:
 
             st.caption("2) Circulatory & CVS:")
             sel_plan_ino_action = st.selectbox("Inotropic Support Action", ["Off", "Up", "Reduce", "Keep Same"], key="sel_plan_ino_action")
+            txt_plan_ino_type = st.text_input("Inotrope Type / Final Agent", value="", key="txt_plan_ino_type", placeholder="e.g. IV Noradrenaline / Dobutamine")
+            txt_plan_ino_dose = st.text_input("Final Dose After Adjustment", value="", key="txt_plan_ino_dose", placeholder="e.g. 0.05 mcg/kg/min (4 mL/hr)")
+            txt_plan_ino_notes = st.text_input("CVS / MAP Titration Remarks", value="", key="txt_plan_ino_notes", placeholder="e.g. Wean to off if MAP > 65 mmHg")
             num_plan_target_map = st.number_input("Target MAP (mmHg)", min_value=0.0, max_value=120.0, value=65.0, step=5.0, key="num_plan_target_map")
             num_plan_target_dbp = st.number_input("Target DBP (mmHg)", min_value=0.0, max_value=120.0, value=50.0, step=5.0, key="num_plan_target_dbp")
 
