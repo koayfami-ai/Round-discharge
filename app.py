@@ -1208,7 +1208,13 @@ def _get_patient_renal_function(ss):
     except Exception: pt_age_val = 65
 
     scr_val_umol = 0.0
-    for k in ['sel_creat_d1', 'sel_creat_d2', 'sel_creat_d3', 'sel_creat_d4', 'sel_creat_d5', 'txt_scr', 'txt_creat', 'sel_creatinine_d1']:
+    creat_keys = [
+        'sel_creat_d1', 'sel_creat_d2', 'sel_creat_d3', 'sel_creat_d4', 'sel_creat_d5',
+        'sel_ca___alb_ca_d1', 'sel_ca___alb_ca_d2', 'sel_ca___alb_ca_d3', 'sel_ca___alb_ca_d4', 'sel_ca___alb_ca_d5',
+        'sel_ca_alb_ca_d1', 'sel_ca_alb_ca_d2', 'sel_ca_alb_ca_d3', 'sel_ca_alb_ca_d4', 'sel_ca_alb_ca_d5',
+        'txt_scr', 'txt_creat', 'sel_creatinine_d1', 'sel_creat_adm'
+    ]
+    for k in creat_keys:
         val = ss.get(k)
         if val is not None and str(val).strip():
             m = re.search(r'(\d+(?:\.\d+)?)', str(val))
@@ -2284,18 +2290,63 @@ with tab5:
 
     with tab_m1:
         st.markdown("### 💉 Interactive Antibiotic Renal Dosing Calculator")
-        st.caption(f"⚡ Uses patient's live calculated Cockcroft CrCl ({calc_crcl} mL/min) and CKD-EPI eGFR ({calc_egfr_ckdepi} mL/min/1.73m²) to suggest adjusted renal dosing!")
+        st.caption("⚡ Calculate live Cockcroft-Gault CrCl and CKD-EPI eGFR on the spot to get recommended antibiotic renal dosing!")
+
+        st.markdown("#### 🧮 Live Patient Renal Function Calculator")
+        c_calc1, c_calc2, c_calc3, c_calc4 = st.columns(4)
+        with c_calc1:
+            calc_age_in = st.number_input("Age (years)", min_value=18, max_value=120, value=int(st.session_state.get("calc_pt_age", 65)), key="num_abx_calc_age")
+        with c_calc2:
+            calc_gender_in = st.selectbox("Gender", ["Male", "Female"], index=1 if 'f' in str(st.session_state.get('age_sex', '')).lower() or 'female' in str(st.session_state.get('age_sex', '')).lower() else 0, key="sel_abx_calc_gender")
+        with c_calc3:
+            calc_wt_in = st.number_input("Weight (kg)", min_value=20.0, max_value=250.0, value=float(st.session_state.get("num_pt_weight_kg", 60.0)), step=0.5, key="num_abx_calc_wt")
+        with c_calc4:
+            live_scr = 0.0
+            for k in ['sel_creat_d1', 'sel_creat_d2', 'sel_creat_d3', 'sel_creat_d4', 'sel_creat_d5', 'txt_scr', 'txt_creat']:
+                v_raw = str(st.session_state.get(k, '')).strip()
+                if v_raw:
+                    m_v = re.search(r'(\d+(?:\.\d+)?)', v_raw)
+                    if m_v:
+                        val_flt = float(m_v.group(1))
+                        if val_flt > 0:
+                            live_scr = val_flt if val_flt >= 25.0 else round(val_flt * 88.4, 1)
+                            break
+            calc_scr_in = st.number_input("Serum Creatinine (umol/L)", min_value=0.0, max_value=2000.0, value=float(live_scr), step=5.0, key="num_abx_calc_scr")
+
+        if calc_scr_in > 0:
+            is_fem = (calc_gender_in == "Female")
+            live_calc_crcl = round(((140 - calc_age_in) * calc_wt_in) / (0.814 * calc_scr_in) * (0.85 if is_fem else 1.0), 1)
+            scr_mg = calc_scr_in / 88.4
+            kappa = 0.7 if is_fem else 0.9
+            alpha = -0.241 if is_fem else -0.302
+            g_mult = 1.012 if is_fem else 1.0
+            min_s = min(scr_mg / kappa, 1.0)
+            max_s = max(scr_mg / kappa, 1.0)
+            live_calc_egfr = round(142 * (min_s ** alpha) * (max_s ** -1.200) * (0.9938 ** calc_age_in) * g_mult, 1)
+        else:
+            live_calc_crcl = calc_crcl
+            live_calc_egfr = calc_egfr_ckdepi
+
+        c_m_res1, c_m_res2 = st.columns(2)
+        with c_m_res1:
+            st.metric("Cockcroft-Gault CrCl", f"{live_calc_crcl} mL/min" if live_calc_crcl is not None else "N/A (Enter Creatinine)")
+        with c_m_res2:
+            st.metric("2021 CKD-EPI eGFR", f"{live_calc_egfr} mL/min/1.73m²" if live_calc_egfr is not None else "N/A (Enter Creatinine)")
+
+        st.markdown("---")
 
         c_abx1, c_abx2 = st.columns([1, 1.5])
         with c_abx1:
             sel_abx_drug = st.selectbox("Select Inpatient Antibiotic to Check Renal Dosing", ["IV Tazosin (Piperacillin/Tazobactam)", "IV Augmentin (Co-amoxiclav)", "IV Meropenem", "IV Cefepime", "IV Ceftriaxone (Rocephin)", "IV / Oral Unasyn (Ampicillin/Sulbactam)", "IV Vancomycin", "IV Cefazolin", "IV Ceftazidime (Fortum)", "IV / Oral Ciprofloxacin", "IV / Oral Levofloxacin", "IV Acyclovir"], key="sel_abx_calc_drug")
         with c_abx2:
-            abx_info = _get_antibiotic_renal_dosing(sel_abx_drug, calc_crcl)
+            abx_info = _get_antibiotic_renal_dosing(sel_abx_drug, live_calc_crcl if live_calc_crcl is not None else 100.0)
+            crcl_disp = f"{live_calc_crcl} mL/min" if live_calc_crcl is not None else "N/A"
+            egfr_disp = f"{live_calc_egfr} mL/min/1.73m²" if live_calc_egfr is not None else "N/A"
             st.info(f"""
             **{sel_abx_drug} Renal Dosing Guide:**
-            • **Patient Live CrCl:** {calc_crcl} mL/min (CKD-EPI eGFR: {calc_egfr_ckdepi} mL/min/1.73m²)
+            • **Patient Live CrCl:** {crcl_disp} (CKD-EPI eGFR: {egfr_disp})
             • **Standard Normal Dose:** {abx_info['normal']}
-            • **💡 Recommended Dose for CrCl {calc_crcl} mL/min:** **{abx_info['rec']}**
+            • **💡 Recommended Dose for CrCl {crcl_disp}:** **{abx_info['rec']}**
             • **Dialysis (HD) Dose:** {abx_info['hd']}
             • **Clinical Notes:** {abx_info['notes']}
             """)
