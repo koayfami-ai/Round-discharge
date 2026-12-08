@@ -1915,7 +1915,7 @@ with tab4:
 
     entry_mode = st.radio(
         "Select Layout for Your Device:",
-        ["💻 Desktop Grid (Individual Columns)", "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)"],
+        ["📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)", "💻 Desktop Grid (Individual Columns)"],
         horizontal=True,
         key="lab_entry_mode"
     )
@@ -1969,35 +1969,74 @@ with tab4:
 
     abg_inputs = {}
 
-    for label, key_prefix in abg_params:
-        st.markdown(f"**{label}**")
-        st.caption("Draws #1 to #5:")
-        c1, c2, c3, c4, c5 = st.columns(5)
-        k1 = f"{key_prefix}_1"
-        k2 = f"{key_prefix}_2"
-        k3 = f"{key_prefix}_3"
-        k4 = f"{key_prefix}_4"
-        k5 = f"{key_prefix}_5"
-        v1 = c1.text_input(f"{label} Col 1", value=st.session_state.get(k1, ""), key=k1, label_visibility="collapsed", placeholder=abg_time_1)
-        v2 = c2.text_input(f"{label} Col 2", value=st.session_state.get(k2, ""), key=k2, label_visibility="collapsed", placeholder=abg_time_2)
-        v3 = c3.text_input(f"{label} Col 3", value=st.session_state.get(k3, ""), key=k3, label_visibility="collapsed", placeholder=abg_time_3)
-        v4 = c4.text_input(f"{label} Col 4", value=st.session_state.get(k4, ""), key=k4, label_visibility="collapsed", placeholder=abg_time_4)
-        v5 = c5.text_input(f"{label} Col 5", value=st.session_state.get(k5, ""), key=k5, label_visibility="collapsed", placeholder=abg_time_5)
-        
-        st.caption("Draws #6 to #10:")
-        c6, c7, c8, c9, c10 = st.columns(5)
-        k6 = f"{key_prefix}_6"
-        k7 = f"{key_prefix}_7"
-        k8 = f"{key_prefix}_8"
-        k9 = f"{key_prefix}_9"
-        k10 = f"{key_prefix}_10"
-        v6 = c6.text_input(f"{label} Col 6", value=st.session_state.get(k6, ""), key=k6, label_visibility="collapsed", placeholder=abg_time_6)
-        v7 = c7.text_input(f"{label} Col 7", value=st.session_state.get(k7, ""), key=k7, label_visibility="collapsed", placeholder=abg_time_7)
-        v8 = c8.text_input(f"{label} Col 8", value=st.session_state.get(k8, ""), key=k8, label_visibility="collapsed", placeholder=abg_time_8)
-        v9 = c9.text_input(f"{label} Col 9", value=st.session_state.get(k9, ""), key=k9, label_visibility="collapsed", placeholder=abg_time_9)
-        v10 = c10.text_input(f"{label} Col 10", value=st.session_state.get(k10, ""), key=k10, label_visibility="collapsed", placeholder=abg_time_10)
-        
-        abg_inputs[label] = (v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
+    if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
+        st.caption("💡 Tip: Enter ABG parameter values across 10 columns for each draw in this interactive spreadsheet table.")
+        if pd is not None:
+            cfg_abg = {"Parameter": st.column_config.TextColumn("Parameter", disabled=True)}
+            for idx_a, t_lbl in enumerate(abg_times, start=1):
+                cfg_abg[f"Col{idx_a}"] = st.column_config.TextColumn(t_lbl)
+
+            abg_rows = []
+            for label, key_prefix in abg_params:
+                r = {"Parameter": label}
+                for col_i in range(1, 11):
+                    r[f"Col{col_i}"] = st.session_state.get(f"{key_prefix}_{col_i}", "")
+                abg_rows.append(r)
+
+            df_abg_init = pd.DataFrame(abg_rows)
+
+            edited_abg_df = st.data_editor(
+                df_abg_init,
+                column_config=cfg_abg,
+                num_rows="fixed",
+                use_container_width=True,
+                key="mob_editor_abg"
+            )
+
+            for idx, row in edited_abg_df.iterrows():
+                p_name = str(row.get("Parameter", "")).strip()
+                matching_prefix = next((kp for lbl, kp in abg_params if lbl == p_name), None)
+                vals = []
+                for col_i in range(1, 11):
+                    v = str(row.get(f"Col{col_i}", "")) if row.get(f"Col{col_i}") is not None else ""
+                    vals.append(v)
+                    if matching_prefix:
+                        st.session_state[f"{matching_prefix}_{col_i}"] = v
+                if p_name:
+                    abg_inputs[p_name] = tuple(vals)
+        else:
+            st.warning("Pandas is required for spreadsheet view. Reverting to form field view below.")
+
+    if not abg_inputs:
+        for label, key_prefix in abg_params:
+            st.markdown(f"**{label}**")
+            st.caption("Draws #1 to #5:")
+            c1, c2, c3, c4, c5 = st.columns(5)
+            k1 = f"{key_prefix}_1"
+            k2 = f"{key_prefix}_2"
+            k3 = f"{key_prefix}_3"
+            k4 = f"{key_prefix}_4"
+            k5 = f"{key_prefix}_5"
+            v1 = c1.text_input(f"{label} Col 1", value=st.session_state.get(k1, ""), key=k1, label_visibility="collapsed", placeholder=abg_time_1)
+            v2 = c2.text_input(f"{label} Col 2", value=st.session_state.get(k2, ""), key=k2, label_visibility="collapsed", placeholder=abg_time_2)
+            v3 = c3.text_input(f"{label} Col 3", value=st.session_state.get(k3, ""), key=k3, label_visibility="collapsed", placeholder=abg_time_3)
+            v4 = c4.text_input(f"{label} Col 4", value=st.session_state.get(k4, ""), key=k4, label_visibility="collapsed", placeholder=abg_time_4)
+            v5 = c5.text_input(f"{label} Col 5", value=st.session_state.get(k5, ""), key=k5, label_visibility="collapsed", placeholder=abg_time_5)
+            
+            st.caption("Draws #6 to #10:")
+            c6, c7, c8, c9, c10 = st.columns(5)
+            k6 = f"{key_prefix}_6"
+            k7 = f"{key_prefix}_7"
+            k8 = f"{key_prefix}_8"
+            k9 = f"{key_prefix}_9"
+            k10 = f"{key_prefix}_10"
+            v6 = c6.text_input(f"{label} Col 6", value=st.session_state.get(k6, ""), key=k6, label_visibility="collapsed", placeholder=abg_time_6)
+            v7 = c7.text_input(f"{label} Col 7", value=st.session_state.get(k7, ""), key=k7, label_visibility="collapsed", placeholder=abg_time_7)
+            v8 = c8.text_input(f"{label} Col 8", value=st.session_state.get(k8, ""), key=k8, label_visibility="collapsed", placeholder=abg_time_8)
+            v9 = c9.text_input(f"{label} Col 9", value=st.session_state.get(k9, ""), key=k9, label_visibility="collapsed", placeholder=abg_time_9)
+            v10 = c10.text_input(f"{label} Col 10", value=st.session_state.get(k10, ""), key=k10, label_visibility="collapsed", placeholder=abg_time_10)
+            
+            abg_inputs[label] = (v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
 
     st.markdown("---")
 
@@ -2018,22 +2057,82 @@ with tab4:
 
     lab_inputs = {}
 
-    for item in lab_params:
-        p, u = _get_p_u(item)
-        p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
-        st.markdown(f"**{p}** ({u})")
-        c1, c2, c3, c4, c5 = st.columns(5)
-        k1 = f"sel_{p_key}_d1"
-        k2 = f"sel_{p_key}_d2"
-        k3 = f"sel_{p_key}_d3"
-        k4 = f"sel_{p_key}_d4"
-        k5 = f"sel_{p_key}_d5"
-        v1 = c1.text_input(f"{p} Col 1", value=st.session_state.get(k1, ""), key=k1, label_visibility="collapsed", placeholder=date_adm_str)
-        v2 = c2.text_input(f"{p} Col 2", value=st.session_state.get(k2, ""), key=k2, label_visibility="collapsed", placeholder=date_mid1_str)
-        v3 = c3.text_input(f"{p} Col 3", value=st.session_state.get(k3, ""), key=k3, label_visibility="collapsed", placeholder=date_mid2_str)
-        v4 = c4.text_input(f"{p} Col 4", value=st.session_state.get(k4, ""), key=k4, label_visibility="collapsed", placeholder=date_mid3_str)
-        v5 = c5.text_input(f"{p} Col 5", value=st.session_state.get(k5, ""), key=k5, label_visibility="collapsed", placeholder=date_dis_str)
-        lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
+    if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
+        st.caption("💡 Tip: Enter serial values across columns for each lab parameter in this interactive spreadsheet table.")
+        if pd is not None:
+            cfg_labs = {
+                "Parameter": st.column_config.TextColumn("Parameter", disabled=True),
+                "Unit": st.column_config.TextColumn("Unit", disabled=True),
+                "Col1": st.column_config.TextColumn(date_adm_str),
+                "Col2": st.column_config.TextColumn(date_mid1_str),
+                "Col3": st.column_config.TextColumn(date_mid2_str),
+                "Col4": st.column_config.TextColumn(date_mid3_str),
+                "Col5": st.column_config.TextColumn(date_dis_str)
+            }
+
+            lab_rows = []
+            for item in lab_params:
+                p, u = _get_p_u(item)
+                p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+                lab_rows.append({
+                    "Parameter": p,
+                    "Unit": u,
+                    "Col1": st.session_state.get(f"sel_{p_key}_d1", ""),
+                    "Col2": st.session_state.get(f"sel_{p_key}_d2", ""),
+                    "Col3": st.session_state.get(f"sel_{p_key}_d3", ""),
+                    "Col4": st.session_state.get(f"sel_{p_key}_d4", ""),
+                    "Col5": st.session_state.get(f"sel_{p_key}_d5", "")
+                })
+
+            df_labs_init = pd.DataFrame(lab_rows)
+
+            edited_labs_df = st.data_editor(
+                df_labs_init,
+                column_config=cfg_labs,
+                num_rows="fixed",
+                use_container_width=True,
+                key="mob_editor_labs"
+            )
+
+            for idx, row in edited_labs_df.iterrows():
+                p_name = str(row.get("Parameter", "")).strip()
+                p_unit = str(row.get("Unit", "")).strip()
+                p_key = p_name.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+
+                v1 = str(row.get("Col1", "")) if row.get("Col1") is not None else ""
+                v2 = str(row.get("Col2", "")) if row.get("Col2") is not None else ""
+                v3 = str(row.get("Col3", "")) if row.get("Col3") is not None else ""
+                v4 = str(row.get("Col4", "")) if row.get("Col4") is not None else ""
+                v5 = str(row.get("Col5", "")) if row.get("Col5") is not None else ""
+
+                st.session_state[f"sel_{p_key}_d1"] = v1
+                st.session_state[f"sel_{p_key}_d2"] = v2
+                st.session_state[f"sel_{p_key}_d3"] = v3
+                st.session_state[f"sel_{p_key}_d4"] = v4
+                st.session_state[f"sel_{p_key}_d5"] = v5
+
+                if p_name:
+                    lab_inputs[p_name] = (p_name, p_unit, v1, v2, v3, v4, v5)
+        else:
+            st.warning("Pandas is required for spreadsheet view. Reverting to form field view below.")
+
+    if not lab_inputs:
+        for item in lab_params:
+            p, u = _get_p_u(item)
+            p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+            st.markdown(f"**{p}** ({u})")
+            c1, c2, c3, c4, c5 = st.columns(5)
+            k1 = f"sel_{p_key}_d1"
+            k2 = f"sel_{p_key}_d2"
+            k3 = f"sel_{p_key}_d3"
+            k4 = f"sel_{p_key}_d4"
+            k5 = f"sel_{p_key}_d5"
+            v1 = c1.text_input(f"{p} Col 1", value=st.session_state.get(k1, ""), key=k1, label_visibility="collapsed", placeholder=date_adm_str)
+            v2 = c2.text_input(f"{p} Col 2", value=st.session_state.get(k2, ""), key=k2, label_visibility="collapsed", placeholder=date_mid1_str)
+            v3 = c3.text_input(f"{p} Col 3", value=st.session_state.get(k3, ""), key=k3, label_visibility="collapsed", placeholder=date_mid2_str)
+            v4 = c4.text_input(f"{p} Col 4", value=st.session_state.get(k4, ""), key=k4, label_visibility="collapsed", placeholder=date_mid3_str)
+            v5 = c5.text_input(f"{p} Col 5", value=st.session_state.get(k5, ""), key=k5, label_visibility="collapsed", placeholder=date_dis_str)
+            lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
 
     st.markdown("---")
     st.markdown("#### 🔬 Other Investigations & Custom Lab Parameters (Other Ix)")
@@ -2048,7 +2147,7 @@ with tab4:
             c1, c2, c3, c4, c5 = st.columns(5)
             cv1 = c1.text_input(f"Custom Ix #{c_i} Col 1", value=st.session_state.get(f"txt_custom_ix_v1_{c_i}", ""), key=f"txt_custom_ix_v1_{c_i}", label_visibility="collapsed", placeholder=date_adm_str)
             cv2 = c2.text_input(f"Custom Ix #{c_i} Col 2", value=st.session_state.get(f"txt_custom_ix_v2_{c_i}", ""), key=f"txt_custom_ix_v2_{c_i}", label_visibility="collapsed", placeholder=date_mid1_str)
-            cv3 = c3.text_input(f"Custom Ix #{c_i} Col 3", value=st.session_state.get(f"txt_custom_ix_v3_{c_i}", ""), key=f"txt_custom_ix_v3_{c_i}", label_visibility="collapsed", placeholder=date_mid3_str)
+            cv3 = c3.text_input(f"Custom Ix #{c_i} Col 3", value=st.session_state.get(f"txt_custom_ix_v3_{c_i}", ""), key=f"txt_custom_ix_v3_{c_i}", label_visibility="collapsed", placeholder=date_mid2_str)
             cv4 = c4.text_input(f"Custom Ix #{c_i} Col 4", value=st.session_state.get(f"txt_custom_ix_v4_{c_i}", ""), key=f"txt_custom_ix_v4_{c_i}", label_visibility="collapsed", placeholder=date_mid3_str)
             cv5 = c5.text_input(f"Custom Ix #{c_i} Col 5", value=st.session_state.get(f"txt_custom_ix_v5_{c_i}", ""), key=f"txt_custom_ix_v5_{c_i}", label_visibility="collapsed", placeholder=date_dis_str)
 
