@@ -993,7 +993,10 @@ def _get_export_context(ss):
     ref_urgency = ss.get('sel_ref_urgency', 'Routine')
     
     # Emergency POCUS & Scans
-    ed_pocus_performer = ss.get('txt_ed_pocus_by_custom', '') or ss.get('sel_ed_pocus_by', 'Medical Team')
+    ed_by_list = ss.get('mult_ed_pocus_by', ['ED'])
+    ed_by_str = ", ".join(ed_by_list) if isinstance(ed_by_list, list) and ed_by_list else "ED"
+    txt_custom_ed_by = ss.get('txt_ed_pocus_by_custom', '').strip()
+    ed_pocus_performer = f"{ed_by_str} ({txt_custom_ed_by})" if txt_custom_ed_by else ed_by_str
     ed_scan_findings = ss.get('txt_ed_scan_findings', '')
     
     pocus_heart = ss.get('txt_pocus_heart', '')
@@ -1098,18 +1101,84 @@ def _get_export_context(ss):
         ("Mg", "mmol/L"), ("PO4", "mmol/L"), ("Ca / Alb-Ca", "mmol/L"), ("ALT", "U/L"), ("AST", "U/L"),
         ("Bilirubin", "umol/L"), ("Alk Phos", "U/L"), ("Albumin", "g/L"), ("Coag", "PT/aPTT/INR"),
         ("CRP", "mg/L"), ("Troponin", "ng/L"), ("NT-proBNP", "pg/mL"), ("Lactate", "mmol/L"),
-        ("Procalcitonin / D-Dimer", "ng/mL"), ("Other Ix #1", "Custom"), ("Other Ix #2", "Custom"),
-        ("Other Ix #3", "Custom"), ("Other Ix #4", "Custom"), ("Other Ix #5", "Custom")
+        ("Procalcitonin / D-Dimer", "ng/mL")
     ]
     lab_inputs = {}
     for item in lab_params:
         p, u = _get_p_u(item)
-        lab_inputs[p] = (p, u, "", "", "", "", "")
-        
+        p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+        v1 = str(ss.get(f"sel_{p_key}_d1", "") or "")
+        v2 = str(ss.get(f"sel_{p_key}_d2", "") or "")
+        v3 = str(ss.get(f"sel_{p_key}_d3", "") or "")
+        v4 = str(ss.get(f"sel_{p_key}_d4", "") or "")
+        v5 = str(ss.get(f"sel_{p_key}_d5", "") or "")
+        lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
+
+    for c_i in range(1, 6):
+        c_lbl = str(ss.get(f"txt_custom_ix_lbl_{c_i}", "") or "").strip()
+        cv1 = str(ss.get(f"txt_custom_ix_v1_{c_i}", "") or "")
+        cv2 = str(ss.get(f"txt_custom_ix_v2_{c_i}", "") or "")
+        cv3 = str(ss.get(f"txt_custom_ix_v3_{c_i}", "") or "")
+        cv4 = str(ss.get(f"txt_custom_ix_v4_{c_i}", "") or "")
+        cv5 = str(ss.get(f"txt_custom_ix_v5_{c_i}", "") or "")
+        if c_lbl or cv1 or cv2 or cv3 or cv4 or cv5:
+            p_title = c_lbl if c_lbl else f"Other Ix #{c_i}"
+            lab_inputs[p_title] = (p_title, "Custom", cv1, cv2, cv3, cv4, cv5)
+
+    abg_params = [
+        ("FiO2 (%)", "txt_abg_fio2"),
+        ("pH", "txt_abg_ph"),
+        ("PaO2 (mmHg)", "txt_abg_pao2"),
+        ("PaCO2 (mmHg)", "txt_abg_paco2"),
+        ("HCO3- (mmol/L)", "txt_abg_hco3"),
+        ("BE (Base Excess)", "txt_abg_be"),
+        ("Lactate (mmol/L)", "txt_abg_lac")
+    ]
     abg_inputs = {}
-    abg_times = ["Draw #1", "Draw #2", "Draw #3", "Draw #4", "Draw #5", "Draw #6", "Draw #7", "Draw #8", "Draw #9", "Draw #10"]
     has_abg = False
-    active_abg_indices = [0, 1, 2, 3, 4]
+    for label, key_prefix in abg_params:
+        vals = []
+        for col_i in range(1, 11):
+            val_a = str(ss.get(f"{key_prefix}_{col_i}", "") or "")
+            vals.append(val_a)
+            if val_a: has_abg = True
+        abg_inputs[label] = tuple(vals)
+
+    abg_times = [
+        str(ss.get("txt_abg_time_1", "ABG #1") or "ABG #1"),
+        str(ss.get("txt_abg_time_2", "ABG #2") or "ABG #2"),
+        str(ss.get("txt_abg_time_3", "ABG #3") or "ABG #3"),
+        str(ss.get("txt_abg_time_4", "ABG #4") or "ABG #4"),
+        str(ss.get("txt_abg_time_5", "ABG #5") or "ABG #5"),
+        str(ss.get("txt_abg_time_6", "ABG #6") or "ABG #6"),
+        str(ss.get("txt_abg_time_7", "ABG #7") or "ABG #7"),
+        str(ss.get("txt_abg_time_8", "ABG #8") or "ABG #8"),
+        str(ss.get("txt_abg_time_9", "ABG #9") or "ABG #9"),
+        str(ss.get("txt_abg_time_10", "ABG #10") or "ABG #10"),
+    ]
+    active_abg_indices = [idx for idx in range(10) if any(abg_inputs[lbl][idx] for lbl in abg_inputs)]
+    if not active_abg_indices: active_abg_indices = [0, 1, 2, 3, 4]
+
+    cs_params = [
+        ("Antibiotics Given", "txt_cs_abx"),
+        ("Sputum C&S", "txt_cs_sputum"),
+        ("Blood C&S", "txt_cs_blood"),
+        ("Peri-CVL C&S", "txt_cs_pericvl"),
+        ("CVL Lumen C&S", "txt_cs_cvllumen"),
+        ("Tracheal Aspirate (TA) C&S", "txt_cs_tacs"),
+        ("BAL C&S", "txt_cs_bal"),
+        ("Urine C&S", "txt_cs_urine")
+    ]
+    cs_inputs = {}
+    has_cs = False
+    for label, key_prefix in cs_params:
+        v1 = str(ss.get(f"{key_prefix}_d1", "") or "")
+        v2 = str(ss.get(f"{key_prefix}_d2", "") or "")
+        v3 = str(ss.get(f"{key_prefix}_d3", "") or "")
+        v4 = str(ss.get(f"{key_prefix}_d4", "") or "")
+        v5 = str(ss.get(f"{key_prefix}_d5", "") or "")
+        if v1 or v2 or v3 or v4 or v5: has_cs = True
+        cs_inputs[label] = (v1, v2, v3, v4, v5)
     
     logo_file = ss.get('upl_logo', None)
     title = "ACUTE INTERNAL MEDICINE DISCHARGE SUMMARY"
@@ -1126,10 +1195,21 @@ def _get_patient_renal_function(ss):
         if age_match: pt_age_val = int(age_match.group(0))
     except Exception: pt_age_val = 65
 
-    scr_val_umol = 100.0
-    try:
-        scr_val_umol = float(ss.get('sel_creat_d5', 100) or ss.get('txt_scr', 100) or 100)
-    except Exception: scr_val_umol = 100.0
+    scr_val_umol = 0.0
+    for k in ['sel_creat_d1', 'sel_creat_d5', 'sel_creat_d2', 'sel_creat_d3', 'sel_creat_d4', 'txt_scr', 'txt_creat']:
+        val = ss.get(k)
+        if val is not None and str(val).strip():
+            m = re.search(r'(\d+(?:\.\d+)?)', str(val))
+            if m:
+                parsed_num = float(m.group(1))
+                if parsed_num < 25.0:
+                    scr_val_umol = round(parsed_num * 88.4, 1)
+                else:
+                    scr_val_umol = parsed_num
+                break
+
+    if scr_val_umol <= 0:
+        return 0.0, 0.0
 
     pt_wt_kg = float(ss.get('num_pt_weight_kg', 60.0))
     is_female = 'f' in str(ss.get('age_sex', '')).lower() or 'female' in str(ss.get('age_sex', '')).lower()
@@ -1654,7 +1734,7 @@ with tab2:
         ild_type = ""
         ild_detail = ""
         if p_ild:
-            ild_type = st.selectbox("ILD Subtype", ["IPF", "CTD-ILD", "NSIP", "Hypersensitivity Pneumonitis", "Sarcoidosis", "Unclassified"], key="sel_ild_type")
+            ild_type = st.selectbox("ILD Subtype", ["IPF", "NSIP", "DAD (Diffuse Alveolar Damage)", "COP", "Post-infectious ILD", "CTD-ILD", "Hypersensitivity Pneumonitis", "Sarcoidosis", "Unclassified"], key="sel_ild_type")
             ild_detail = st.text_input("HRCT / Autoimmune / Treatment Details", value="", key="txt_ild_detail")
 
         p_sepsis = st.checkbox("Sepsis / Septic Shock", key="chk_p_sepsis")
@@ -1873,7 +1953,8 @@ with tab3:
 
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
-        ed_pocus_by = st.selectbox("Performed By", ["ED Team", "Medical Team (in ED)", "Primary Care / Klinik Kesihatan", "ED & Med Team Joint", "Others"], key="sel_ed_pocus_by")
+        mult_ed_pocus_by = st.multiselect("Scan Performed By (Select all that apply)", ["Med", "ED", "Anest", "Surg", "Ortho", "O&G", "Others"], default=["ED"], key="mult_ed_pocus_by")
+        ed_pocus_by = ", ".join(mult_ed_pocus_by) if mult_ed_pocus_by else "ED"
         txt_ed_pocus_by_custom = st.text_input("Specify Performer Name/Team (Optional)", value="", key="txt_ed_pocus_by_custom")
         ed_pocus_performer = txt_ed_pocus_by_custom if txt_ed_pocus_by_custom else ed_pocus_by
         
@@ -2154,6 +2235,30 @@ with tab4:
             p_title = c_ix_lbl.strip() if c_ix_lbl.strip() else f"Other Ix #{c_i}"
             if cv1 or cv2 or cv3 or cv4 or cv5:
                 lab_inputs[p_title] = (p_title, "Custom", cv1, cv2, cv3, cv4, cv5)
+
+    st.markdown("---")
+    st.subheader("🧫 Culture & Sensitivity (C&S) Trend Table")
+    st.caption("Track serial microbiological culture & sensitivity findings across 5 date columns:")
+
+    cs_params = [
+        ("Antibiotics Given", "txt_cs_abx"),
+        ("Sputum C&S", "txt_cs_sputum"),
+        ("Blood C&S", "txt_cs_blood"),
+        ("Peri-CVL C&S", "txt_cs_pericvl"),
+        ("CVL Lumen C&S", "txt_cs_cvllumen"),
+        ("Tracheal Aspirate (TA) C&S", "txt_cs_tacs"),
+        ("BAL C&S", "txt_cs_bal"),
+        ("Urine C&S", "txt_cs_urine")
+    ]
+
+    for label, key_prefix in cs_params:
+        st.markdown(f"**{label}**")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        v1 = c1.text_input(f"{label} Col 1", value=st.session_state.get(f"{key_prefix}_d1", ""), key=f"{key_prefix}_d1", label_visibility="collapsed", placeholder=date_adm_str)
+        v2 = c2.text_input(f"{label} Col 2", value=st.session_state.get(f"{key_prefix}_d2", ""), key=f"{key_prefix}_d2", label_visibility="collapsed", placeholder=date_mid1_str)
+        v3 = c3.text_input(f"{label} Col 3", value=st.session_state.get(f"{key_prefix}_d3", ""), key=f"{key_prefix}_d3", label_visibility="collapsed", placeholder=date_mid2_str)
+        v4 = c4.text_input(f"{label} Col 4", value=st.session_state.get(f"{key_prefix}_d4", ""), key=f"{key_prefix}_d4", label_visibility="collapsed", placeholder=date_mid3_str)
+        v5 = c5.text_input(f"{label} Col 5", value=st.session_state.get(f"{key_prefix}_d5", ""), key=f"{key_prefix}_d5", label_visibility="collapsed", placeholder=date_dis_str)
 with tab5:
     calc_crcl, calc_egfr_ckdepi = _get_patient_renal_function(st.session_state)
     st.header("5. Inpatient Medications & Treatment Administered")
