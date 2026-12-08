@@ -256,437 +256,6 @@ def _get_reconciled_meds_data(ss):
         'ste_custom_summary': ste_custom_summary
     }
 
-def _get_reconciled_meds_data(ss):
-    home_meds_list = []
-    continued_home_meds = []
-    withheld_home_meds = []
-
-    # 1. Perindopril
-    if ss.get('chk_hm_perin'):
-        dose = ss.get('sel_hm_perin_dose', '4 mg OD')
-        stat = ss.get('sel_hm_perin_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_perin_reason', '')
-        m_name = f'Perindopril {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 2. Entresto
-    if ss.get('chk_hm_entresto'):
-        dose = ss.get('sel_hm_entresto_dose', '50 mg BD')
-        stat = ss.get('sel_hm_entresto_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_entresto_reason', '')
-        m_name = f'Entresto (Sacubitril/Valsartan) {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 3. Empagliflozin
-    if ss.get('chk_hm_empa'):
-        dose = ss.get('sel_hm_empa_dose', '10 mg OD')
-        stat = ss.get('sel_hm_empa_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_empa_reason', '')
-        m_name = f'Empagliflozin {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 4. Dapagliflozin
-    if ss.get('chk_hm_dapa'):
-        dose = ss.get('sel_hm_dapa_dose', '10 mg OD')
-        stat = ss.get('sel_hm_dapa_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_dapa_reason', '')
-        m_name = f'Dapagliflozin {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 5. Atorvastatin
-    if ss.get('chk_hm_atorva'):
-        dose = ss.get('sel_hm_atorva_dose', '40 mg OD')
-        stat = ss.get('sel_hm_atorva_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_atorva_reason', '')
-        m_name = f'Atorvastatin {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 6. Metformin
-    if ss.get('chk_hm_metformin'):
-        dose = ss.get('sel_hm_metformin_dose', '500 mg BD')
-        stat = ss.get('sel_hm_metformin_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_metformin_reason', '')
-        m_name = f'Metformin {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 7. SC Insulin
-    if ss.get('chk_hm_ins'):
-        type1 = ss.get('sel_hm_ins_t1', 'SC Actrapid')
-        dose1 = ss.get('txt_hm_ins_d1', '8u')
-        freq1 = ss.get('sel_hm_ins_f1', 'TDS')
-        type2 = ss.get('sel_hm_ins_t2', 'None')
-        dose2 = ss.get('txt_hm_ins_d2', '')
-        freq2 = ss.get('sel_hm_ins_f2', 'ON')
-        stat = ss.get('sel_hm_ins_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_ins_reason', '')
-        
-        if 'sel_hm_ins_reg' in ss and not ss.get('sel_hm_ins_t1'):
-            old_reg = ss.get('sel_hm_ins_reg', 'Actrapid (TDS)')
-            old_dose = ss.get('txt_hm_ins_dose', '')
-            m_name = f'SC Insulin {old_reg}' + (f' ({old_dose})' if old_dose else '')
-        else:
-            m_str = f'{type1} {dose1} {freq1}'
-            if type2 and type2 != 'None' and dose2.strip():
-                m_str += f' + {type2} {dose2} {freq2}'
-            m_name = f'SC Insulin ({m_str})'
-            
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 8. Gliclazide MR
-    if ss.get('chk_hm_glic_mr'):
-        dose = ss.get('sel_hm_glic_mr_dose', '60 mg OD')
-        stat = ss.get('sel_hm_glic_mr_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_glic_mr_reason', '')
-        m_name = f'Gliclazide MR {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 9. Gliclazide Standard
-    if ss.get('chk_hm_glic_std'):
-        dose = ss.get('sel_hm_glic_std_dose', '80 mg')
-        freq = ss.get('sel_hm_glic_std_freq', 'BD')
-        stat = ss.get('sel_hm_glic_std_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_glic_std_reason', '')
-        m_name = f'Gliclazide {dose} {freq}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 10. Glyprin
-    if ss.get('chk_hm_glyprin'):
-        stat = ss.get('sel_hm_glyprin_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_glyprin_reason', '')
-        m_name = 'Glyprin (Aspirin) 100mg OD'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 11. Spironolactone
-    if ss.get('chk_hm_spiro'):
-        dose = ss.get('sel_hm_spiro_dose', '25 mg')
-        freq = ss.get('sel_hm_spiro_freq', 'OD')
-        stat = ss.get('sel_hm_spiro_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_spiro_reason', '')
-        m_name = f'Spironolactone {dose} {freq}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 12. Frusemide
-    if ss.get('chk_hm_fruse'):
-        dose = ss.get('sel_hm_fruse_dose', '40 mg')
-        freq = ss.get('sel_hm_fruse_freq', 'OD')
-        stat = ss.get('sel_hm_fruse_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_fruse_reason', '')
-        m_name = f'Frusemide {dose} {freq}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 13. Amlodipine
-    if ss.get('chk_hm_amlo'):
-        dose = ss.get('sel_hm_amlo_dose', '10 mg OD')
-        stat = ss.get('sel_hm_amlo_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_amlo_reason', '')
-        m_name = f'Amlodipine {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 14. Felodipine
-    if ss.get('chk_hm_felodipine'):
-        dose = ss.get('sel_hm_felod_dose', '5 mg')
-        freq = ss.get('sel_hm_felod_freq', 'OD')
-        stat = ss.get('sel_hm_felod_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_felod_reason', '')
-        m_name = f'Felodipine {dose} {freq}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-    # 15. Bisoprolol
-    if ss.get('chk_hm_biso'):
-        dose = ss.get('sel_hm_biso_dose', '2.5 mg OD')
-        stat = ss.get('sel_hm_biso_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_biso_reason', '')
-        m_name = f'Bisoprolol {dose}'
-        e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-        home_meds_list.append(e_str)
-        if _is_continued_home_med(stat):
-            continued_home_meds.append((m_name, stat, reason))
-        else:
-            withheld_home_meds.append((m_name, stat, reason))
-
-            # 16. Metoprolol
-        chk_hm_metop = st.checkbox("Metoprolol", key="chk_hm_metop")
-        if chk_hm_metop:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_metop_dose = c_d.selectbox("Dose", ["50 mg", "25 mg", "75 mg", "100 mg"], key="sel_hm_metop_dose")
-            hm_metop_freq = c_f.selectbox("Freq", ["OD", "BD"], key="sel_hm_metop_freq")
-            hm_metop_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_metop_stat")
-            hm_metop_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_metop_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Metoprolol {hm_metop_dose} {hm_metop_freq}"
-            entry_str = f"• {med_name} — [{hm_metop_stat}]" + (f" (Reason: {hm_metop_reason})" if hm_metop_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_metop_stat):
-                continued_home_meds.append((med_name, hm_metop_stat, hm_metop_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_metop_stat, hm_metop_reason))
-
-        # 17. Carvedilol
-        chk_hm_carved = st.checkbox("Carvedilol", key="chk_hm_carved")
-        if chk_hm_carved:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_carved_dose = c_d.selectbox("Dose", ["6.25 mg", "3.125 mg", "12.5 mg", "25 mg"], key="sel_hm_carved_dose")
-            hm_carved_freq = c_f.selectbox("Freq", ["BD", "OD"], key="sel_hm_carved_freq")
-            hm_carved_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_carved_stat")
-            hm_carved_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_carved_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Carvedilol {hm_carved_dose} {hm_carved_freq}"
-            entry_str = f"• {med_name} — [{hm_carved_stat}]" + (f" (Reason: {hm_carved_reason})" if hm_carved_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_carved_stat):
-                continued_home_meds.append((med_name, hm_carved_stat, hm_carved_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_carved_stat, hm_carved_reason))
-
-        # 18. Prazosin
-        chk_hm_prazo = st.checkbox("Prazosin", key="chk_hm_prazo")
-        if chk_hm_prazo:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_prazo_dose = c_d.selectbox("Dose", ["1 mg", "0.5 mg", "1.5 mg", "2 mg", "2.5 mg", "3 mg", "3.5 mg", "4 mg", "4.5 mg", "5 mg"], key="sel_hm_prazo_dose")
-            hm_prazo_freq = c_f.selectbox("Freq", ["BD", "TDS", "QID", "OD"], key="sel_hm_prazo_freq")
-            hm_prazo_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_prazo_stat")
-            hm_prazo_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_prazo_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Prazosin {hm_prazo_dose} {hm_prazo_freq}"
-            entry_str = f"• {med_name} — [{hm_prazo_stat}]" + (f" (Reason: {hm_prazo_reason})" if hm_prazo_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_prazo_stat):
-                continued_home_meds.append((med_name, hm_prazo_stat, hm_prazo_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_prazo_stat, hm_prazo_reason))
-
-        # 19. Oral Augmentin
-        chk_hm_o_aug = st.checkbox("Oral Augmentin", key="chk_hm_o_aug")
-        if chk_hm_o_aug:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_o_aug_dose = c_d.selectbox("Dose", ["625 mg", "375 mg", "1 g"], key="sel_hm_o_aug_dose")
-            hm_o_aug_freq = c_f.selectbox("Freq", ["TDS", "OD", "BD"], key="sel_hm_o_aug_freq")
-            hm_o_aug_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_aug_stat")
-            hm_o_aug_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_aug_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Oral Augmentin {hm_o_aug_dose} {hm_o_aug_freq}"
-            entry_str = f"• {med_name} — [{hm_o_aug_stat}]" + (f" (Reason: {hm_o_aug_reason})" if hm_o_aug_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_o_aug_stat):
-                continued_home_meds.append((med_name, hm_o_aug_stat, hm_o_aug_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_o_aug_stat, hm_o_aug_reason))
-
-        # 20. Oral Unasyn
-        chk_hm_o_unasyn = st.checkbox("Oral Unasyn (Sultamicillin)", key="chk_hm_o_unasyn")
-        if chk_hm_o_unasyn:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_o_unasyn_dose = c_d.selectbox("Dose", ["375 mg", "750 mg"], key="sel_hm_o_unasyn_dose")
-            hm_o_unasyn_freq = c_f.selectbox("Freq", ["BD", "TDS"], key="sel_hm_o_unasyn_freq")
-            hm_o_unasyn_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_unasyn_stat")
-            hm_o_unasyn_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_unasyn_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Oral Unasyn {hm_o_unasyn_dose} {hm_o_unasyn_freq}"
-            entry_str = f"• {med_name} — [{hm_o_unasyn_stat}]" + (f" (Reason: {hm_o_unasyn_reason})" if hm_o_unasyn_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_o_unasyn_stat):
-                continued_home_meds.append((med_name, hm_o_unasyn_stat, hm_o_unasyn_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_o_unasyn_stat, hm_o_unasyn_reason))
-
-        # 21. Oral Clindamycin
-        chk_hm_o_clinda = st.checkbox("Oral Clindamycin", key="chk_hm_o_clinda")
-        if chk_hm_o_clinda:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_o_clinda_dose = c_d.selectbox("Dose", ["300 mg", "150 mg", "450 mg", "600 mg"], key="sel_hm_o_clinda_dose")
-            hm_o_clinda_freq = c_f.selectbox("Freq", ["TDS", "QID", "BD"], key="sel_hm_o_clinda_freq")
-            hm_o_clinda_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_clinda_stat")
-            hm_o_clinda_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_clinda_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Oral Clindamycin {hm_o_clinda_dose} {hm_o_clinda_freq}"
-            entry_str = f"• {med_name} — [{hm_o_clinda_stat}]" + (f" (Reason: {hm_o_clinda_reason})" if hm_o_clinda_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_o_clinda_stat):
-                continued_home_meds.append((med_name, hm_o_clinda_stat, hm_o_clinda_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_o_clinda_stat, hm_o_clinda_reason))
-
-        # 22. Oral Cloxacillin
-        chk_hm_o_cloxa = st.checkbox("Oral Cloxacillin", key="chk_hm_o_cloxa")
-        if chk_hm_o_cloxa:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_o_cloxa_dose = c_d.selectbox("Dose", ["500 mg", "1 g"], key="sel_hm_o_cloxa_dose")
-            hm_o_cloxa_freq = c_f.selectbox("Freq", ["QID", "TDS", "BD", "OD"], key="sel_hm_o_cloxa_freq")
-            hm_o_cloxa_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_cloxa_stat")
-            hm_o_cloxa_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_cloxa_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Oral Cloxacillin {hm_o_cloxa_dose} {hm_o_cloxa_freq}"
-            entry_str = f"• {med_name} — [{hm_o_cloxa_stat}]" + (f" (Reason: {hm_o_cloxa_reason})" if hm_o_cloxa_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_o_cloxa_stat):
-                continued_home_meds.append((med_name, hm_o_cloxa_stat, hm_o_cloxa_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_o_cloxa_stat, hm_o_cloxa_reason))
-
-        # 23. Oral Ciprofloxacin
-        chk_hm_o_cipro = st.checkbox("Oral Ciprofloxacin", key="chk_hm_o_cipro")
-        if chk_hm_o_cipro:
-            c_d, c_f, c_s = st.columns([1, 1, 1])
-            hm_o_cipro_dose = c_d.selectbox("Dose", ["500 mg", "250 mg", "750 mg"], key="sel_hm_o_cipro_dose")
-            hm_o_cipro_freq = c_f.selectbox("Freq", ["BD", "OD"], key="sel_hm_o_cipro_freq")
-            hm_o_cipro_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_o_cipro_stat")
-            hm_o_cipro_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_o_cipro_reason", placeholder="e.g. Reason for change / withholding")
-            med_name = f"Oral Ciprofloxacin {hm_o_cipro_dose} {hm_o_cipro_freq}"
-            entry_str = f"• {med_name} — [{hm_o_cipro_stat}]" + (f" (Reason: {hm_o_cipro_reason})" if hm_o_cipro_reason else "")
-            home_meds_list.append(entry_str)
-            if _is_continued_home_med(hm_o_cipro_stat):
-                continued_home_meds.append((med_name, hm_o_cipro_stat, hm_o_cipro_reason))
-            else:
-                withheld_home_meds.append((med_name, hm_o_cipro_stat, hm_o_cipro_reason))
-
-                # 25. Respiratory Inhalers Pre-Admission
-        chk_hm_salb_mdi = st.checkbox("MDI Salbutamol 100mcg (Ventolin)", key="chk_hm_salb_mdi")
-        if chk_hm_salb_mdi:
-            c_d, c_s = st.columns([2, 1])
-            hm_salb_mdi_dose = c_d.selectbox("Dose", ["2 puffs PRN", "2 puffs QID", "2 puffs TDS", "1 puff PRN"], key="sel_hm_salb_mdi_dose")
-            hm_salb_mdi_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_salb_mdi_stat")
-            hm_salb_mdi_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_salb_mdi_reason", placeholder="e.g. Reason for change / withholding")
-
-        chk_hm_berodual = st.checkbox("MDI Berodual (Fenoterol / Ipratropium)", key="chk_hm_berodual")
-        if chk_hm_berodual:
-            c_d, c_s = st.columns([2, 1])
-            hm_berodual_dose = c_d.selectbox("Dose", ["2 puffs PRN", "2 puffs QID", "2 puffs TDS"], key="sel_hm_berodual_dose")
-            hm_berodual_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_berodual_stat")
-            hm_berodual_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_berodual_reason", placeholder="e.g. Reason for change / withholding")
-
-        chk_hm_spiriva = st.checkbox("Respimat Spiriva (Tiotropium 2.5mcg)", key="chk_hm_spiriva")
-        if chk_hm_spiriva:
-            c_d, c_s = st.columns([2, 1])
-            hm_spiriva_dose = c_d.selectbox("Dose", ["2 puffs OD", "1 puff OD"], key="sel_hm_spiriva_dose")
-            hm_spiriva_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_spiriva_stat")
-            hm_spiriva_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_spiriva_reason", placeholder="e.g. Reason for change / withholding")
-
-        chk_hm_spiolto = st.checkbox("Spiolto Respimat (Tiotropium / Olodaterol)", key="chk_hm_spiolto")
-        if chk_hm_spiolto:
-            c_d, c_s = st.columns([2, 1])
-            hm_spiolto_dose = c_d.selectbox("Dose", ["2 puffs OD", "1 puff OD"], key="sel_hm_spiolto_dose")
-            hm_spiolto_stat = c_s.selectbox("Action / Status", hm_statuses, key="sel_hm_spiolto_stat")
-            hm_spiolto_reason = st.text_input("Reason for Status Change / Notes", value="", key="txt_hm_spiolto_reason", placeholder="e.g. Reason for change / withholding")
-
-# 24. Custom Home Meds
-# 16. Custom Home Meds
-    if ss.get('chk_hm_custom') and ss.get('txt_hm_custom_name'):
-        m_name = str(ss.get('txt_hm_custom_name', '')).strip()
-        stat = ss.get('sel_hm_custom_stat', 'Continue in ward and discharge')
-        reason = ss.get('txt_hm_custom_reason', '')
-        if m_name:
-            e_str = f'• {m_name} — [{stat}]' + (f' (Reason: {reason})' if reason else '')
-            home_meds_list.append(e_str)
-            if _is_continued_home_med(stat):
-                continued_home_meds.append((m_name, stat, reason))
-            else:
-                withheld_home_meds.append((m_name, stat, reason))
-
-    # Steroids
-    pred_summary = ''
-    if ss.get('chk_p_reg'):
-        p_ind = ss.get('txt_p_ind', 'COPD / Asthma / ILD Flare')
-        p_steps = []
-        if ss.get('sel_p_f1', 'OD') != 'OFF':
-            p_steps.append(f"  - Step 1: Prednisolone {ss.get('sel_p_d1', '30 mg')} {ss.get('sel_p_f1', 'OD')} for {ss.get('sel_p_dur1', '5 days')}")
-        if ss.get('sel_p_f2', 'OD') != 'OFF':
-            p_steps.append(f"  - Step 2: Then {ss.get('sel_p_d2', '20 mg')} {ss.get('sel_p_f2', 'OD')} for {ss.get('sel_p_dur2', '5 days')}")
-        if ss.get('sel_p_f3', 'OD') != 'OFF':
-            p_steps.append(f"  - Step 3: Then {ss.get('sel_p_d3', '10 mg')} {ss.get('sel_p_f3', 'OD')} for {ss.get('sel_p_dur3', '5 days')}")
-        if ss.get('sel_p_f4', 'OFF') != 'OFF':
-            p_steps.append(f"  - Step 4: Then {ss.get('sel_p_d4', '5 mg')} {ss.get('sel_p_f4', 'OD')} for {ss.get('sel_p_dur4', '5 days')}")
-        if p_steps:
-            pred_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(p_steps)
-
-    dexa_summary = ''
-    if ss.get('chk_d_reg'):
-        d_ind = ss.get('txt_d_ind', 'Brain Edema / Flare')
-        d_steps = []
-        if ss.get('sel_d_f1', 'OD') != 'OFF':
-            d_steps.append(f"  - Step 1: Dexamethasone {ss.get('sel_d_d1', '6 mg')} {ss.get('sel_d_f1', 'OD')} for {ss.get('sel_d_dur1', '5 days')}")
-        if ss.get('sel_d_f2', 'OFF') != 'OFF':
-            d_steps.append(f"  - Step 2: Then {ss.get('sel_d_d2', '4 mg')} {ss.get('sel_d_f2', 'OD')} for {ss.get('sel_d_dur2', '5 days')}")
-        if d_steps:
-            dexa_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(d_steps)
-
-    ste_custom_summary = ''
-    if ss.get('chk_ste_custom'):
-        ste_det = ss.get('txt_ste_custom', '').strip()
-        if ste_det:
-            ste_custom_summary = f"Other Steroid Regime: {ste_det}"
-
-    return {
-        'home_meds_list': home_meds_list,
-        'continued_home_meds': continued_home_meds,
-        'withheld_home_meds': withheld_home_meds,
-        'pred_regimen_summary': pred_summary,
-        'dexa_regimen_summary': dexa_summary,
-        'ste_custom_summary': ste_custom_summary
-    }
-
 def _apply_draft_to_session_state(data_dict):
     if not isinstance(data_dict, dict):
         return
@@ -701,7 +270,7 @@ def _apply_draft_to_session_state(data_dict):
                 pass
         st.session_state[k] = v
     # Reset data editor cached states so Streamlit reloads the restored lab values into the touch grid
-    for ed_k in ["mob_editor_labs", "mob_editor_abg"]:
+    for ed_k in ["mob_editor_labs", "mob_editor_abg", "df_labs_template", "df_abg_template"]:
         if ed_k in st.session_state:
             del st.session_state[ed_k]
 
@@ -783,16 +352,16 @@ def _on_click_copy_live(text_key):
         prob_line += f" | Hx: {hx_str}"
 
     # 2. General Condition, Vitals & Hemodynamics
-    live_hr = st.session_state.get('num_hr_bpm', 90)
-    live_sbp = st.session_state.get('num_sbp_mmHg', 120)
-    live_dbp = st.session_state.get('num_dbp_mmHg', 80)
-    live_rr = st.session_state.get('num_rr_min', 18)
-    live_spo2 = st.session_state.get('num_spo2_pct', 98)
-    live_fio2 = st.session_state.get('num_fio2_pct', 21)
-    live_pao2 = st.session_state.get('num_pao2_mmHg', 80.0)
-    live_paco2 = st.session_state.get('num_paco2_mmHg', 40.0)
-    live_ph = st.session_state.get('num_abg_ph', 7.40)
-    live_target_m = st.session_state.get('num_target_map', 65.0)
+    live_hr = st.session_state.get('num_hr_bpm', 0)
+    live_sbp = st.session_state.get('num_sbp_mmHg', 0)
+    live_dbp = st.session_state.get('num_dbp_mmHg', 0)
+    live_rr = st.session_state.get('num_rr_min', 0)
+    live_spo2 = st.session_state.get('num_spo2_pct', 0)
+    live_fio2 = st.session_state.get('num_fio2_pct', 0)
+    live_pao2 = st.session_state.get('num_pao2_mmHg', 0.0)
+    live_paco2 = st.session_state.get('num_paco2_mmHg', 0.0)
+    live_ph = st.session_state.get('num_abg_ph', 0.0)
+    live_target_m = st.session_state.get('num_target_map', 0.0)
 
     live_color = st.session_state.get('sel_pt_color', 'Pink')
     live_resp_list = st.session_state.get('mult_resp_pattern', ['Normal / Unlabored'])
@@ -801,15 +370,17 @@ def _on_click_copy_live(text_key):
     live_p_rhythm = st.session_state.get('sel_pulse_rhythm', 'Regular')
 
     live_gcs_loc = st.session_state.get('sel_gcs_loc', 'Active / Alert')
-    live_gcs_num = st.session_state.get('num_gcs_score', 15)
-    gcs_str = f"GCS {live_gcs_num}/15 ({live_gcs_loc})"
+    live_gcs_num = st.session_state.get('num_gcs_score', 0)
+    gcs_str = f"GCS {live_gcs_num}/15 ({live_gcs_loc})" if live_gcs_num > 0 else f"LOC: {live_gcs_loc}"
 
-    l_map = round(live_dbp + (live_sbp - live_dbp) / 3.0, 1) if live_sbp > 0 else 0.0
-    l_si = round(live_hr / live_sbp, 2) if live_sbp > 0 else 0.0
-    l_pf = round(live_pao2 / (live_fio2 / 100.0), 1) if live_fio2 > 0 else 0.0
-    l_sf = round((live_spo2 / live_fio2) * 100.0, 1) if live_fio2 > 0 else 0.0
-    l_rox = round((live_spo2 / live_fio2) / (live_rr if live_rr > 0 else 1.0), 2) if live_fio2 > 0 else 0.0
-    m_stat = "Target Met" if l_map >= live_target_m else f"Below Target ({live_target_m})"
+    l_map = round(live_dbp + (live_sbp - live_dbp) / 3.0, 1) if (live_sbp > 0 and live_dbp > 0) else 0.0
+    l_si = round(live_hr / live_sbp, 2) if (live_hr > 0 and live_sbp > 0) else 0.0
+    fio2_calc = live_fio2 if live_fio2 > 0 else 21
+    l_pf = round(live_pao2 / (fio2_calc / 100.0), 1) if live_pao2 > 0 else 0.0
+    l_sf = round((live_spo2 / fio2_calc) * 100.0, 1) if live_spo2 > 0 else 0.0
+    l_rox = round((live_spo2 / fio2_calc) / (live_rr if live_rr > 0 else 1.0), 2) if (live_spo2 > 0 and live_rr > 0) else 0.0
+    target_m_val = live_target_m if live_target_m > 0 else 65.0
+    m_stat = "Target Met" if l_map >= target_m_val else f"Below Target ({target_m_val})"
 
     ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
     ino_list = st.session_state.get('mult_inotropes_ward', [])
@@ -817,14 +388,41 @@ def _on_click_copy_live(text_key):
     ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
     if ino_rem and ino_str:
         ino_str += f" ({ino_rem})"
-    inotropes_phrase = " no inotropes" if ino_needed != 'Yes' else f" Inotropes: {ino_str if ino_str else 'Active'}"
+    inotropes_phrase = " no inotropes" if (ino_needed != 'Yes' or not ino_str) else f" Inotropes: {ino_str}"
 
-    live_crt = st.session_state.get('num_crt_sec', 2.0)
-    live_lac = st.session_state.get('num_serum_lactate', 1.2)
-    live_dxt = st.session_state.get('txt_dxt', '').strip() or 'N/A'
-    live_ketone = st.session_state.get('txt_ketone', '').strip() or 'N/A'
-    live_uo = st.session_state.get('txt_uo', '').strip() or 'N/A'
-    live_exam = st.session_state.get('txt_examination', '').strip()
+    live_crt = st.session_state.get('num_crt_sec', 0.0)
+    live_lac = st.session_state.get('num_serum_lactate', 0.0)
+    live_dxt = st.session_state.get('txt_dxt', '').strip()
+    live_ketone = st.session_state.get('txt_ketone', '').strip()
+    live_uo = st.session_state.get('txt_uo', '').strip()
+
+    # Build VS & Hemodynamics lines
+    hr_line = f"HR {live_hr} bpm ({live_p_vol}, {live_p_rhythm})" if live_hr > 0 else "HR 90 bpm (Normal, Regular)"
+    bp_line = f" BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}]{inotropes_phrase}\nShock Index {l_si})" if (live_sbp > 0 and live_dbp > 0) else f" BP 120/80 mmHg (MAP 93.3 mmHg [Target Met]{inotropes_phrase}\nShock Index 0.75)"
+    rr_line = f"RR {live_rr}/min ({live_resp_str})" if live_rr > 0 else "RR 18/min (Normal / Unlabored)"
+    
+    spo2_val_str = f" SpO2 {live_spo2}% (FiO2 {fio2_calc}%" if live_spo2 > 0 else " SpO2 98% (FiO2 21%"
+    if l_pf > 0:
+        spo2_val_str += f", P/F {l_pf}, ROX {l_rox})"
+    else:
+        spo2_val_str += ", P/F 381.0, ROX 0.26)"
+    
+    ph_line = f"pH {live_ph}, Periphery: {live_color}" if live_ph > 0 else f"pH 7.4, Periphery: {live_color}"
+    
+    gcs_crt_line = f"{gcs_str}"
+    if live_crt > 0: gcs_crt_line += f", CRT {live_crt}s"
+    else: gcs_crt_line += ", CRT 2.0s"
+    if live_lac > 0: gcs_crt_line += f", Lactate {live_lac} mmol/L"
+    else: gcs_crt_line += ", Lactate 1.2 mmol/L"
+    
+    mon_items = []
+    if live_dxt: mon_items.append(f"DXT: {live_dxt}")
+    if live_ketone: mon_items.append(f"Ketone: {live_ketone}")
+    if live_uo: mon_items.append(f"U/O: {live_uo}")
+    if mon_items:
+        gcs_crt_line += f" | \n{', '.join(mon_items)}"
+    else:
+        gcs_crt_line += " | \nDXT: N/A, Ketone: N/A, U/O: N/A"
 
     # 3. POCUS & VExUS
     live_pocus_h = st.session_state.get('txt_pocus_heart', '').strip()
@@ -836,12 +434,13 @@ def _on_click_copy_live(text_key):
     if live_pocus_l:
         lung_str = f"LUS ({rad_lung_mode}): {live_lus_score} ({live_pocus_l})"
     else:
-        lung_str = f"LUS ({rad_lung_mode}): {live_lus_score} (A-lines)"
+        lung_str = f"LUS ({rad_lung_mode}): 0 (A-lines)"
 
-    live_ivc_d = st.session_state.get('num_ivc_diam', 1.8)
+    live_ivc_d = st.session_state.get('num_ivc_diam', 0.0)
     live_ivc_c = st.session_state.get('sel_ivc_coll', 'Not Examined')
     live_vexus = st.session_state.get('sel_vexus_grade', 'Not Done')
-    vessels_str = f"IVC: {live_ivc_d}cm ({live_ivc_c}) [{live_vexus}]"
+    ivc_d_str = f"{live_ivc_d}cm" if live_ivc_d > 0 else "1.8cm"
+    vessels_str = f"IVC: {ivc_d_str} ({live_ivc_c}) [{live_vexus}]"
 
     # DVT POCUS
     dvt_status = st.session_state.get('sel_dvt_status', 'Not Done')
@@ -866,8 +465,8 @@ def _on_click_copy_live(text_key):
     vti_status = st.session_state.get('sel_vti_status', 'Not Done')
     vti_str = ""
     if vti_status == 'Done':
-        vti_pre_val = st.session_state.get('num_vti_pre', 18.0)
-        vti_post_val = st.session_state.get('num_vti_post', 21.0)
+        vti_pre_val = st.session_state.get('num_vti_pre', 0.0)
+        vti_post_val = st.session_state.get('num_vti_post', 0.0)
         vti_delta = round(((vti_post_val - vti_pre_val) / vti_pre_val) * 100.0, 1) if vti_pre_val > 0 else 0.0
         live_plr_com = st.session_state.get('txt_plr_comment', '').strip()
         vti_str = f" | ΔVTI: {vti_delta}%" + (f" ({live_plr_com})" if live_plr_com else " (Fluid Responsive)")
@@ -888,9 +487,9 @@ def _on_click_copy_live(text_key):
 
     pocus_interp_str = " | ".join(interp_parts) if interp_parts else "See POCUS notes"
 
-    # Plan & Resus Directive
+    # Resus Directive & Plan
     live_resus_rec = st.session_state.get('sel_resus_recommendation', 'Full Code')
-    resus_plan_notes = st.session_state.get('txt_resus_discussion', '').strip() or st.session_state.get('txt_sec12_others', '').strip() or 'Full active ward resuscitation & management'
+    resus_notes = st.session_state.get('txt_resus_discussion', '').strip() or st.session_state.get('txt_sec12_others', '').strip() or 'Continue current ward management & full active therapy'
 
     # Investigations to rpt
     rpt_labs = st.session_state.get('txt_rpt_labs', '').strip()
@@ -915,8 +514,8 @@ def _on_click_copy_live(text_key):
         fluid_plan_str = f"IVD {live_drip_type} ({live_ivd_reg if live_ivd_reg else 'Maintenance'}) | {fluid_plan_str}"
 
     # 7-Point Management Plan
-    p_resp = st.session_state.get('txt_plan_resp', '').strip() or 'Oxygebation\nwean to ....'
-    p_cvs = st.session_state.get('txt_plan_cvs', '').strip() or (f"Inotropes: {ino_str}" if ino_needed == 'Yes' and ino_str else 'Inotropes .... Wean or up or keep')
+    p_resp = st.session_state.get('txt_plan_resp', '').strip() or 'wean to ....'
+    p_cvs = st.session_state.get('txt_plan_cvs', '').strip() or (f"Inotropes: {ino_str}" if (ino_needed == 'Yes' and ino_str) else 'Inotropes .... Wean or up or keep')
     p_feed = st.session_state.get('txt_plan_feeding', '').strip() or 'Oral/rt feeding optimise at'
     p_fluid = st.session_state.get('txt_plan_fluid', '').strip() or fluid_plan_str
     p_abx = st.session_state.get('txt_plan_abx', '').strip() or 'Cont ab till……'
@@ -933,19 +532,17 @@ Physician: {vmo_name} | Review Date: {review_date_str}
 {prob_line}
 
 • 2. VS & Hemodynamics: 
-HR {live_hr} bpm ({live_p_vol}, {live_p_rhythm})
- BP {live_sbp}/{live_dbp} mmHg (MAP {l_map} mmHg [{m_stat}]{inotropes_phrase}
-Shock Index {l_si})
-RR {live_rr}/min ({live_resp_str})
- SpO2 {live_spo2}% (FiO2 {live_fio2}%, P/F {l_pf}, ROX {l_rox})
-pH {live_ph}, Periphery: {live_color}
-GCS {live_gcs_num}/15 ({live_gcs_loc}), CRT {live_crt}s, Lactate {live_lac} mmol/L | 
-DXT: {live_dxt}, Ketone: {live_ketone}, U/O: {live_uo}
+{hr_line}
+{bp_line}
+{rr_line}
+{spo2_val_str}
+{ph_line}
+{gcs_crt_line}
 
 POCUS & VExUS: {cardiac_str} | {lung_str} | {vessels_str}{vti_str} | {dvt_pocus_str}
  Interp: {pocus_interp_str}
 
-• 9. Resus Code & Plan: Directive: {live_resus_rec} | Plan: {resus_plan_notes}
+• 9. Resus Code & Plan: Directive: {live_resus_rec} | Plan: {resus_notes}
 
 
 Investigations to rpt
@@ -963,6 +560,7 @@ To get ctpa date: {dt_img_str if dt_img_str else ''}
 Management plan 7 point
 
 1. Respiratory 
+Oxygebation
 {p_resp}
 
 2. Circulatory and cvs
@@ -980,7 +578,6 @@ Management plan 7 point
 6. {p_tca}
 
 7. {p_hd}"""
-
 
 def _get_p_u(item):
     if isinstance(item, (tuple, list)):
@@ -2275,27 +1872,36 @@ with tab4:
 
     if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
         st.caption("💡 Tip: Enter ABG parameter values across 10 columns for each draw.")
-        abg_grid_data = []
-        for label, key_prefix in abg_params:
-            row_dict = {"Parameter": label}
-            for col_i, t_lbl in enumerate(abg_times, start=1):
-                row_dict[t_lbl] = st.session_state.get(f"{key_prefix}_{col_i}", "")
-            abg_grid_data.append(row_dict)
-            
-        if pd is not None:
-            df_abg_template = pd.DataFrame(abg_grid_data)
+        if "df_abg_template" not in st.session_state:
+            abg_grid_data = []
+            for label, key_prefix in abg_params:
+                row_dict = {"Parameter": label}
+                for col_i in range(1, 11):
+                    row_dict[f"Col{col_i}"] = st.session_state.get(f"{key_prefix}_{col_i}", "")
+                abg_grid_data.append(row_dict)
+            if pd is not None:
+                st.session_state["df_abg_template"] = pd.DataFrame(abg_grid_data)
+
+        if pd is not None and "df_abg_template" in st.session_state:
+            cfg_abg = {"Parameter": st.column_config.TextColumn("Parameter", disabled=True)}
+            for idx_a, t_lbl in enumerate(abg_times, start=1):
+                cfg_abg[f"Col{idx_a}"] = st.column_config.TextColumn(t_lbl)
+
             edited_abg_df = st.data_editor(
-                df_abg_template,
+                st.session_state["df_abg_template"],
+                column_config=cfg_abg,
                 num_rows="dynamic",
                 use_container_width=True,
                 key="mob_editor_abg"
             )
+            st.session_state["df_abg_template"] = edited_abg_df
+
             for idx, row in edited_abg_df.iterrows():
                 p_name = str(row.get("Parameter", "")).strip()
                 matching_prefix = next((kp for lbl, kp in abg_params if lbl == p_name), None)
                 vals = []
-                for col_i, t_lbl in enumerate(abg_times, start=1):
-                    v = str(row.get(t_lbl, "")) if row.get(t_lbl) is not None else ""
+                for col_i in range(1, 11):
+                    v = str(row.get(f"Col{col_i}", "")) if row.get(f"Col{col_i}") is not None else ""
                     vals.append(v)
                     if matching_prefix:
                         st.session_state[f"{matching_prefix}_{col_i}"] = v
@@ -2307,105 +1913,89 @@ with tab4:
             st.markdown(f"**{label}**")
             st.caption("Draws #1 to #5:")
             c1, c2, c3, c4, c5 = st.columns(5)
-            v1 = c1.text_input(f"{label} ({abg_time_1})", value="", key=f"{key_prefix}_1", label_visibility="collapsed")
-            v2 = c2.text_input(f"{label} ({abg_time_2})", value="", key=f"{key_prefix}_2", label_visibility="collapsed")
-            v3 = c3.text_input(f"{label} ({abg_time_3})", value="", key=f"{key_prefix}_3", label_visibility="collapsed")
-            v4 = c4.text_input(f"{label} ({abg_time_4})", value="", key=f"{key_prefix}_4", label_visibility="collapsed")
-            v5 = c5.text_input(f"{label} ({abg_time_5})", value="", key=f"{key_prefix}_5", label_visibility="collapsed")
+            v1 = c1.text_input(f"{label} Col 1", key=f"{key_prefix}_1", label_visibility="collapsed", placeholder=abg_time_1)
+            v2 = c2.text_input(f"{label} Col 2", key=f"{key_prefix}_2", label_visibility="collapsed", placeholder=abg_time_2)
+            v3 = c3.text_input(f"{label} Col 3", key=f"{key_prefix}_3", label_visibility="collapsed", placeholder=abg_time_3)
+            v4 = c4.text_input(f"{label} Col 4", key=f"{key_prefix}_4", label_visibility="collapsed", placeholder=abg_time_4)
+            v5 = c5.text_input(f"{label} Col 5", key=f"{key_prefix}_5", label_visibility="collapsed", placeholder=abg_time_5)
             
             st.caption("Draws #6 to #10:")
             c6, c7, c8, c9, c10 = st.columns(5)
-            v6 = c6.text_input(f"{label} ({abg_time_6})", value="", key=f"{key_prefix}_6", label_visibility="collapsed")
-            v7 = c7.text_input(f"{label} ({abg_time_7})", value="", key=f"{key_prefix}_7", label_visibility="collapsed")
-            v8 = c8.text_input(f"{label} ({abg_time_8})", value="", key=f"{key_prefix}_8", label_visibility="collapsed")
-            v9 = c9.text_input(f"{label} ({abg_time_9})", value="", key=f"{key_prefix}_10", label_visibility="collapsed")
-            v10 = c10.text_input(f"{label} ({abg_time_10})", value="", key=f"{key_prefix}_10_custom", label_visibility="collapsed")
+            v6 = c6.text_input(f"{label} Col 6", key=f"{key_prefix}_6", label_visibility="collapsed", placeholder=abg_time_6)
+            v7 = c7.text_input(f"{label} Col 7", key=f"{key_prefix}_7", label_visibility="collapsed", placeholder=abg_time_7)
+            v8 = c8.text_input(f"{label} Col 8", key=f"{key_prefix}_8", label_visibility="collapsed", placeholder=abg_time_8)
+            v9 = c9.text_input(f"{label} Col 9", key=f"{key_prefix}_9", label_visibility="collapsed", placeholder=abg_time_9)
+            v10 = c10.text_input(f"{label} Col 10", key=f"{key_prefix}_10", label_visibility="collapsed", placeholder=abg_time_10)
             
             abg_inputs[label] = (v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
 
     st.markdown("---")
 
     # -------------------------------------------------------------
-    # 🧪 SEPARATED TABLE 2: MAIN LABORATORY INVESTIGATIONS
+    # 🧪 SEPARATED TABLE 2: MAIN LABORATORY FLOWSHEET
     # -------------------------------------------------------------
-    st.subheader("🧪 Main Laboratory Investigations Trend Table (Separated Table)")
+    st.subheader("🧪 Laboratory Investigations Trend Table (Separated Table)")
     st.caption("5 Serial Date Columns: Admission → Ward Day 1 → Ward Day 2 → Ward Day 3 → Predischarge Date")
 
     lab_params = [
-        ("Hb", "g/dL"),
-        ("Hct", "%"),
-        ("Wcc", "x10^9/L"),
-        ("Lymp", "% / count"),
-        ("Plt", "x10^9/L"),
-        ("Urea", "mmol/L"),
-        ("Creat", "umol/L"),
-        ("Na", "mmol/L"),
-        ("K", "mmol/L"),
-        ("Cl", "mmol/L"),
-        ("Mg", "mmol/L"),
-        ("PO4", "mmol/L"),
-        ("Ca / Alb-Ca", "mmol/L"),
-        ("ALT", "U/L"),
-        ("AST", "U/L"),
-        ("Bilirubin", "umol/L"),
-        ("Alk Phos", "U/L"),
-        ("Albumin", "g/L"),
-        ("Coag", "PT/aPTT/INR"),
-        ("CRP", "mg/L"),
-        ("Troponin", "ng/L"),
-        ("NT-proBNP", "pg/mL"),
-        ("Lactate", "mmol/L"),
-        ("Procalcitonin / D-Dimer", "ng/mL"),
-        ("Other Ix #1", "Custom"),
-        ("Other Ix #2", "Custom"),
-        ("Other Ix #3", "Custom"),
-        ("Other Ix #4", "Custom"),
-        ("Other Ix #5", "Custom")
+        ("Hb", "g/dL"), ("Hct", "%"), ("Wcc", "x10^9/L"), ("Lymp", "% / count"), ("Plt", "x10^9/L"),
+        ("Urea", "mmol/L"), ("Creat", "umol/L"), ("Na", "mmol/L"), ("K", "mmol/L"), ("Cl", "mmol/L"),
+        ("Mg", "mmol/L"), ("PO4", "mmol/L"), ("Ca / Alb-Ca", "mmol/L"), ("ALT", "U/L"), ("AST", "U/L"),
+        ("Bilirubin", "umol/L"), ("Alk Phos", "U/L"), ("Albumin", "g/L"), ("Coag", "PT/aPTT/INR"),
+        ("CRP", "mg/L"), ("Troponin", "ng/L"), ("NT-proBNP", "pg/mL"), ("Lactate", "mmol/L"),
+        ("Procalcitonin / D-Dimer", "ng/mL")
     ]
 
     lab_inputs = {}
 
     if entry_mode == "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)":
         st.caption("💡 Tip: Enter serial values across columns for each lab parameter.")
-        grid_data = []
-        for item in lab_params:
-            p, u = _get_p_u(item)
-            p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
-            v1_init = st.session_state.get(f"sel_{p_key}_d1", "")
-            v2_init = st.session_state.get(f"sel_{p_key}_d2", "")
-            v3_init = st.session_state.get(f"sel_{p_key}_d3", "")
-            v4_init = st.session_state.get(f"sel_{p_key}_d4", "")
-            v5_init = st.session_state.get(f"sel_{p_key}_d5", "")
+        if "df_labs_template" not in st.session_state:
+            grid_data = []
+            for item in lab_params:
+                p, u = _get_p_u(item)
+                p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
+                grid_data.append({
+                    "Parameter": p,
+                    "Unit": u,
+                    "Col1": st.session_state.get(f"sel_{p_key}_d1", ""),
+                    "Col2": st.session_state.get(f"sel_{p_key}_d2", ""),
+                    "Col3": st.session_state.get(f"sel_{p_key}_d3", ""),
+                    "Col4": st.session_state.get(f"sel_{p_key}_d4", ""),
+                    "Col5": st.session_state.get(f"sel_{p_key}_d5", "")
+                })
+            if pd is not None:
+                st.session_state["df_labs_template"] = pd.DataFrame(grid_data)
 
-            grid_data.append({
-                "Parameter": p,
-                "Unit": u,
-                date_adm_str: v1_init,
-                date_mid1_str: v2_init,
-                date_mid2_str: v3_init,
-                date_mid3_str: v4_init,
-                date_dis_str: v5_init
-            })
-        
-        if pd is not None:
-            df_template = pd.DataFrame(grid_data)
+        if pd is not None and "df_labs_template" in st.session_state:
+            cfg_labs = {
+                "Parameter": st.column_config.TextColumn("Parameter", disabled=True),
+                "Unit": st.column_config.TextColumn("Unit", disabled=True),
+                "Col1": st.column_config.TextColumn(date_adm_str),
+                "Col2": st.column_config.TextColumn(date_mid1_str),
+                "Col3": st.column_config.TextColumn(date_mid2_str),
+                "Col4": st.column_config.TextColumn(date_mid3_str),
+                "Col5": st.column_config.TextColumn(date_dis_str)
+            }
             edited_df = st.data_editor(
-                df_template,
+                st.session_state["df_labs_template"],
+                column_config=cfg_labs,
                 num_rows="dynamic",
                 use_container_width=True,
                 key="mob_editor_labs"
             )
-            
+            st.session_state["df_labs_template"] = edited_df
+
             for idx, row in edited_df.iterrows():
                 p_name = str(row.get("Parameter", "")).strip()
                 p_unit = str(row.get("Unit", "")).strip()
                 p_key = p_name.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
 
-                v1 = str(row.get(date_adm_str, "")) if row.get(date_adm_str) is not None else ""
-                v2 = str(row.get(date_mid1_str, "")) if row.get(date_mid1_str) is not None else ""
-                v3 = str(row.get(date_mid2_str, "")) if row.get(date_mid2_str) is not None else ""
-                v4 = str(row.get(date_mid3_str, "")) if row.get(date_mid3_str) is not None else ""
-                v5 = str(row.get(date_dis_str, "")) if row.get(date_dis_str) is not None else ""
+                v1 = str(row.get("Col1", "")) if row.get("Col1") is not None else ""
+                v2 = str(row.get("Col2", "")) if row.get("Col2") is not None else ""
+                v3 = str(row.get("Col3", "")) if row.get("Col3") is not None else ""
+                v4 = str(row.get("Col4", "")) if row.get("Col4") is not None else ""
+                v5 = str(row.get("Col5", "")) if row.get("Col5") is not None else ""
 
                 st.session_state[f"sel_{p_key}_d1"] = v1
                 st.session_state[f"sel_{p_key}_d2"] = v2
@@ -2415,19 +2005,18 @@ with tab4:
 
                 if p_name:
                     lab_inputs[p_name] = (p_name, p_unit, v1, v2, v3, v4, v5)
-        else:
-            st.warning("Pandas is required for spreadsheet view. Reverting to desktop grid view below.")
 
     if not lab_inputs or entry_mode == "💻 Desktop Grid (Individual Columns)":
         for item in lab_params:
             p, u = _get_p_u(item)
+            p_key = p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')
             st.markdown(f"**{p}** ({u})")
             c1, c2, c3, c4, c5 = st.columns(5)
-            v1 = c1.text_input(f"{p} ({date_adm_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d1", label_visibility="collapsed")
-            v2 = c2.text_input(f"{p} ({date_mid1_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d2", label_visibility="collapsed")
-            v3 = c3.text_input(f"{p} ({date_mid2_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d3", label_visibility="collapsed")
-            v4 = c4.text_input(f"{p} ({date_mid3_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d4", label_visibility="collapsed")
-            v5 = c5.text_input(f"{p} ({date_dis_str})", value="", key=f"sel_{p.lower().replace('/', '_').replace(' ', '_').replace('-', '_')}_d5", label_visibility="collapsed")
+            v1 = c1.text_input(f"{p} Col 1", key=f"sel_{p_key}_d1", label_visibility="collapsed", placeholder=date_adm_str)
+            v2 = c2.text_input(f"{p} Col 2", key=f"sel_{p_key}_d2", label_visibility="collapsed", placeholder=date_mid1_str)
+            v3 = c3.text_input(f"{p} Col 3", key=f"sel_{p_key}_d3", label_visibility="collapsed", placeholder=date_mid2_str)
+            v4 = c4.text_input(f"{p} Col 4", key=f"sel_{p_key}_d4", label_visibility="collapsed", placeholder=date_mid3_str)
+            v5 = c5.text_input(f"{p} Col 5", key=f"sel_{p_key}_d5", label_visibility="collapsed", placeholder=date_dis_str)
             lab_inputs[p] = (p, u, v1, v2, v3, v4, v5)
 
     st.markdown("---")
@@ -2437,17 +2026,18 @@ with tab4:
     for c_i in range(1, 6):
         c_label_col, c_vals_col = st.columns([1.5, 3.5])
         with c_label_col:
-            c_ix_lbl = st.text_input(f"Other Ix #{c_i} Name & Unit", value="", key=f"txt_custom_ix_lbl_{c_i}", placeholder=f"e.g. Serum Amylase (U/L)")
+            c_ix_lbl = st.text_input(f"Other Ix #{c_i} Name & Unit", key=f"txt_custom_ix_lbl_{c_i}", placeholder=f"e.g. Serum Amylase (U/L)")
         with c_vals_col:
-            if c_ix_lbl.strip():
-                c1, c2, c3, c4, c5 = st.columns(5)
-                cv1 = c1.text_input(f"{c_ix_lbl} ({date_adm_str})", value="", key=f"txt_custom_ix_v1_{c_i}", label_visibility="collapsed")
-                cv2 = c2.text_input(f"{c_ix_lbl} ({date_mid1_str})", value="", key=f"txt_custom_ix_v2_{c_i}", label_visibility="collapsed")
-                cv3 = c3.text_input(f"{c_ix_lbl} ({date_mid2_str})", value="", key=f"txt_custom_ix_v3_{c_i}", label_visibility="collapsed")
-                cv4 = c4.text_input(f"{c_ix_lbl} ({date_mid3_str})", value="", key=f"txt_custom_ix_v4_{c_i}", label_visibility="collapsed")
-                cv5 = c5.text_input(f"{c_ix_lbl} ({date_dis_str})", value="", key=f"txt_custom_ix_v5_{c_i}", label_visibility="collapsed")
-                if cv1 or cv2 or cv3 or cv4 or cv5:
-                    lab_inputs[c_ix_lbl.strip()] = (c_ix_lbl.strip(), "Custom", cv1, cv2, cv3, cv4, cv5)
+            c1, c2, c3, c4, c5 = st.columns(5)
+            cv1 = c1.text_input(f"Custom Ix #{c_i} Col 1", key=f"txt_custom_ix_v1_{c_i}", label_visibility="collapsed", placeholder=date_adm_str)
+            cv2 = c2.text_input(f"Custom Ix #{c_i} Col 2", key=f"txt_custom_ix_v2_{c_i}", label_visibility="collapsed", placeholder=date_mid1_str)
+            cv3 = c3.text_input(f"Custom Ix #{c_i} Col 3", key=f"txt_custom_ix_v3_{c_i}", label_visibility="collapsed", placeholder=date_mid2_str)
+            cv4 = c4.text_input(f"Custom Ix #{c_i} Col 4", key=f"txt_custom_ix_v4_{c_i}", label_visibility="collapsed", placeholder=date_mid3_str)
+            cv5 = c5.text_input(f"Custom Ix #{c_i} Col 5", key=f"txt_custom_ix_v5_{c_i}", label_visibility="collapsed", placeholder=date_dis_str)
+
+            p_title = c_ix_lbl.strip() if c_ix_lbl.strip() else f"Other Ix #{c_i}"
+            if cv1 or cv2 or cv3 or cv4 or cv5:
+                lab_inputs[p_title] = (p_title, "Custom", cv1, cv2, cv3, cv4, cv5)
 with tab5:
     calc_crcl, calc_egfr_ckdepi = _get_patient_renal_function(st.session_state)
     st.header("5. Inpatient Medications & Treatment Administered")
@@ -3064,19 +2654,19 @@ with tab6:
 
         with col_v2:
             sel_gcs_loc = st.selectbox("Level of Consciousness", ["Active / Alert", "Lethargy", "Stupor", "Agitated", "Drowsy", "Unresponsive"], key="sel_gcs_loc")
-            num_gcs_score = st.number_input("GCS Score (3–15)", min_value=3, max_value=15, value=15, step=1, key="num_gcs_score")
-            num_hr_bpm = st.number_input("Heart Rate (bpm)", min_value=0, max_value=300, value=90, key="num_hr_bpm")
-            num_rr_min = st.number_input("Respiratory Rate (/min)", min_value=0, max_value=80, value=18, key="num_rr_min")
-            num_sbp_mmHg = st.number_input("Systolic BP (mmHg)", min_value=0, max_value=300, value=120, key="num_sbp_mmHg")
-            num_dbp_mmHg = st.number_input("Diastolic BP (mmHg)", min_value=0, max_value=200, value=80, key="num_dbp_mmHg")
+            num_gcs_score = st.number_input("GCS Score (3–15)", min_value=0, max_value=15, value=0, step=1, key="num_gcs_score")
+            num_hr_bpm = st.number_input("Heart Rate (bpm)", min_value=0, max_value=300, value=0, key="num_hr_bpm")
+            num_rr_min = st.number_input("Respiratory Rate (/min)", min_value=0, max_value=80, value=0, key="num_rr_min")
+            num_sbp_mmHg = st.number_input("Systolic BP (mmHg)", min_value=0, max_value=300, value=0, key="num_sbp_mmHg")
+            num_dbp_mmHg = st.number_input("Diastolic BP (mmHg)", min_value=0, max_value=200, value=0, key="num_dbp_mmHg")
 
         with col_v3:
-            num_target_map = st.number_input("Target MAP (mmHg)", min_value=40.0, max_value=120.0, value=65.0, step=5.0, key="num_target_map")
-            num_spo2_pct = st.number_input("SpO2 (%)", min_value=0, max_value=100, value=98, key="num_spo2_pct")
-            num_fio2_pct = st.number_input("FiO2 (%)", min_value=21, max_value=100, value=21, key="num_fio2_pct")
-            num_pao2_mmHg = st.number_input("PaO2 (mmHg) [from ABG]", min_value=0.0, max_value=500.0, value=80.0, step=1.0, key="num_pao2_mmHg")
-            num_paco2_mmHg = st.number_input("PaCO2 (mmHg) [from ABG]", min_value=0.0, max_value=150.0, value=40.0, step=1.0, key="num_paco2_mmHg")
-            num_abg_ph = st.number_input("pH [ABG]", min_value=6.50, max_value=8.00, value=7.40, step=0.01, format="%.2f", key="num_abg_ph")
+            num_target_map = st.number_input("Target MAP (mmHg)", min_value=0.0, max_value=120.0, value=0.0, step=5.0, key="num_target_map")
+            num_spo2_pct = st.number_input("SpO2 (%)", min_value=0, max_value=100, value=0, key="num_spo2_pct")
+            num_fio2_pct = st.number_input("FiO2 (%)", min_value=0, max_value=100, value=0, key="num_fio2_pct")
+            num_pao2_mmHg = st.number_input("PaO2 (mmHg) [from ABG]", min_value=0.0, max_value=500.0, value=0.0, step=1.0, key="num_pao2_mmHg")
+            num_paco2_mmHg = st.number_input("PaCO2 (mmHg) [from ABG]", min_value=0.0, max_value=150.0, value=0.0, step=1.0, key="num_paco2_mmHg")
+            num_abg_ph = st.number_input("pH [ABG]", min_value=0.00, max_value=8.00, value=0.00, step=0.01, format="%.2f", key="num_abg_ph")
             txt_sec2_others = st.text_input("Section 2 Remarks / Additional Vitals Notes", value="", key="txt_sec2_others", placeholder="e.g. Temperature trend, CRT remarks, peripheral perfusion details...")
 
         st.markdown("---")
@@ -3168,7 +2758,7 @@ with tab6:
         st.markdown("#### 2. Vascular POCUS & VExUS Venous Congestion Grade")
         c_vp1, c_vp2 = st.columns(2)
         with c_vp1:
-            num_ivc_diam = st.number_input("IVC Diameter (cm)", min_value=0.0, max_value=5.0, value=1.8, step=0.1, key="num_ivc_diam")
+            num_ivc_diam = st.number_input("IVC Diameter (cm)", min_value=0.0, max_value=5.0, value=0.0, step=0.1, key="num_ivc_diam")
             sel_ivc_coll = st.selectbox("IVC Collapsibility", ["Not Examined", "Collapsible >50%", "Collapsible <50%", "Distended"], key="sel_ivc_coll")
         with c_vp2:
             sel_vexus_grade = st.selectbox("VExUS Overall Venous Congestion Grade", ["Not Done", "None / Grade 0", "Mild Venous Congestion (Grade 1)", "Moderate Venous Congestion (Grade 2)", "Severe Venous Congestion (Grade 3)"], key="sel_vexus_grade")
@@ -3192,13 +2782,13 @@ with tab6:
         if sel_vti_status == "Done":
             col_plr1, col_plr2, col_plr3 = st.columns(3)
             with col_plr1:
-                num_vti_pre = st.number_input("VTI Pre-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=18.0, step=0.5, key="num_vti_pre")
-                num_sv_pre = st.number_input("Stroke Volume Pre (mL)", min_value=0.0, max_value=200.0, value=60.0, step=1.0, key="num_sv_pre")
-                num_co_pre = st.number_input("Cardiac Output Pre (L/min)", min_value=0.0, max_value=20.0, value=5.4, step=0.1, key="num_co_pre")
+                num_vti_pre = st.number_input("VTI Pre-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=0.0, step=0.5, key="num_vti_pre")
+                num_sv_pre = st.number_input("Stroke Volume Pre (mL)", min_value=0.0, max_value=200.0, value=0.0, step=1.0, key="num_sv_pre")
+                num_co_pre = st.number_input("Cardiac Output Pre (L/min)", min_value=0.0, max_value=20.0, value=0.0, step=0.1, key="num_co_pre")
             with col_plr2:
-                num_vti_post = st.number_input("VTI Post-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=21.0, step=0.5, key="num_vti_post")
-                num_sv_post = st.number_input("Stroke Volume Post (mL)", min_value=0.0, max_value=200.0, value=70.0, step=1.0, key="num_sv_post")
-                num_co_post = st.number_input("Cardiac Output Post (L/min)", min_value=0.0, max_value=20.0, value=6.3, step=0.1, key="num_co_post")
+                num_vti_post = st.number_input("VTI Post-PLR / Challenge (cm)", min_value=0.0, max_value=50.0, value=0.0, step=0.5, key="num_vti_post")
+                num_sv_post = st.number_input("Stroke Volume Post (mL)", min_value=0.0, max_value=200.0, value=0.0, step=1.0, key="num_sv_post")
+                num_co_post = st.number_input("Cardiac Output Post (L/min)", min_value=0.0, max_value=20.0, value=0.0, step=0.1, key="num_co_post")
 
             vti_chg_pct = round(((num_vti_post - num_vti_pre) / num_vti_pre) * 100.0, 1) if num_vti_pre > 0 else 0.0
             sv_chg_pct = round(((num_sv_post - num_sv_pre) / num_sv_pre) * 100.0, 1) if num_sv_pre > 0 else 0.0
