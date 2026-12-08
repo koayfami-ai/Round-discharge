@@ -1113,22 +1113,74 @@ def _get_patient_renal_function(ss):
 
 def _get_active_problem_list_summary(ss):
     probs = []
+    # Primary Diagnoses
     if ss.get('chk_p_ccf'): probs.append("Decompensated Heart Failure")
     if ss.get('chk_p_apo'): probs.append("Acute Pulmonary Edema")
     if ss.get('chk_p_copd'): probs.append("Acute Exacerbation of COPD")
-    if ss.get('chk_p_ba'): probs.append("Acute Severe Asthma")
-    if ss.get('chk_p_cap'): probs.append("Community Acquired Pneumonia")
-    if ss.get('chk_p_hap'): probs.append("Hospital Acquired Pneumonia")
-    if ss.get('chk_p_sepsis'): probs.append("Sepsis / Septic Shock")
-    if ss.get('chk_p_aki'): probs.append("Acute Kidney Injury (AKI)")
-    if ss.get('chk_p_ckd'): probs.append("Acute-on-Chronic Kidney Disease")
-    if ss.get('chk_p_acs'): probs.append("Acute Coronary Syndrome (ACS)")
-    if ss.get('chk_p_stroke'): probs.append("Acute Ischemic / Hemorrhagic Stroke")
-    if ss.get('chk_p_dka'): probs.append("Diabetic Ketoacidosis (DKA)")
-    if ss.get('chk_p_hhs'): probs.append("Hyperosmolar Hyperglycemic State (HHS)")
+    if ss.get('chk_p_bronch'):
+        b_type = ss.get('sel_bronch_type', '')
+        b_det = ss.get('txt_bronch_detail', '').strip()
+        probs.append(f"Bronchiectasis ({b_type})" if b_type else ("Bronchiectasis" + (f" - {b_det}" if b_det else "")))
+    if ss.get('chk_p_ild'):
+        i_type = ss.get('sel_ild_type', '')
+        probs.append(f"Interstitial Lung Disease ({i_type})" if i_type else "Interstitial Lung Disease (ILD)")
+    if ss.get('chk_p_sepsis'):
+        src = ss.get('txt_sepsis_source', '').strip()
+        probs.append(f"Sepsis / Septic Shock (Source: {src})" if src else "Sepsis / Septic Shock")
+    if ss.get('chk_p_poisoning'):
+        det = ss.get('txt_poisoning_detail', '').strip()
+        probs.append(f"Poisoning / Overdose ({det})" if det else "Poisoning / Overdose")
+    if ss.get('chk_p_pneu'):
+        p_type = ss.get('sel_pneu_type', '')
+        probs.append(f"Pneumonia ({p_type})" if p_type else "Pneumonia")
+    if ss.get('chk_p_snake'): probs.append("Snake Bite / Envenomation")
+    if ss.get('chk_p_acs'):
+        a_type = ss.get('sel_acs_type', '')
+        probs.append(f"Acute Coronary Syndrome ({a_type})" if a_type else "Acute Coronary Syndrome (ACS)")
+    if ss.get('chk_p_pe'): probs.append("Pulmonary Embolism (PE)")
+    if ss.get('chk_p_stroke_pri'):
+        s_type = ss.get('sel_stroke_type_pri', '')
+        probs.append(f"Acute Stroke ({s_type})" if s_type else "Acute Stroke")
+    if ss.get('chk_p_withdrawal'): probs.append("Substance / Alcohol Withdrawal")
+    if ss.get('chk_p_seizure'): probs.append("Seizures / Status Epilepticus")
+    
+    other_pri = ss.get('txt_other_primary', '').strip()
+    if other_pri: probs.append(other_pri)
 
-    custom_p = ss.get('txt_custom_primary_problems', '').strip()
-    if custom_p: probs.append(f"Other: {custom_p}")
+    # Secondary Problems
+    if ss.get('chk_s_aki'):
+        cause = ss.get('txt_aki_cause', '').strip()
+        probs.append(f"Acute Kidney Injury ({cause})" if cause else "Acute Kidney Injury (AKI)")
+    if ss.get('chk_s_ards'):
+        sev = ss.get('sel_ards_sev', '')
+        probs.append(f"ARDS ({sev})" if sev else "Acute Respiratory Distress Syndrome (ARDS)")
+    if ss.get('chk_s_rv_dys'): probs.append("Right Ventricular Dysfunction")
+    if ss.get('chk_s_arrhythmia'):
+        arr = ss.get('txt_arrhythmia_detail', '').strip()
+        probs.append(f"Arrhythmia ({arr})" if arr else "Cardiac Arrhythmia")
+    if ss.get('chk_s_stroke'): probs.append("Secondary Stroke")
+    if ss.get('chk_s_pe_sec'): probs.append("Pulmonary Embolism")
+
+    other_sec = ss.get('txt_other_secondary', '').strip()
+    if other_sec: probs.append(other_sec)
+
+    # Comorbidities
+    if ss.get('chk_c_hf'):
+        stg = ss.get('sel_hf_stage', '')
+        sub = ss.get('sel_hf_subtype', '')
+        probs.append(f"Heart Failure ({stg}{f', {sub}' if sub else ''})")
+    if ss.get('chk_c_ckd_early'):
+        ckd_stg = ss.get('sel_ckd_stage_early', '')
+        probs.append(f"CKD ({ckd_stg})" if ckd_stg else "Chronic Kidney Disease")
+    if ss.get('chk_c_esrf'):
+        esrf_cat = ss.get('sel_esrf_cat', '')
+        probs.append(f"ESRF / Stage 5 ({esrf_cat})" if esrf_cat else "ESRF")
+    if ss.get('chk_c_cad'): probs.append("Coronary Artery Disease (CAD)")
+    if ss.get('chk_c_dm'): probs.append("Diabetes Mellitus (DM)")
+    if ss.get('chk_c_htn'): probs.append("Hypertension (HTN)")
+
+    other_cm = ss.get('txt_other_comorb', '').strip()
+    if other_cm: probs.append(other_cm)
 
     return ", ".join(probs) if probs else "Nil active acute problems selected"
 
@@ -1816,7 +1868,7 @@ with tab4:
 
     entry_mode = st.radio(
         "Select Layout for Your Device:",
-        ["📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)", "💻 Desktop Grid (Individual Columns)"],
+        ["💻 Desktop Grid (Individual Columns)", "📱 Mobile Touch Grid (Scrollable Spreadsheet - Best for Phones)"],
         horizontal=True,
         key="lab_entry_mode"
     )
@@ -2495,7 +2547,7 @@ with tab5:
 
             chk_comb_neb = st.checkbox("Neb Combivent (Ipraprom)", key="chk_in_comb_neb")
             if chk_comb_neb:
-                comb_freq = st.selectbox("Combivent Freq", ["QID", "TDS", "BD", "STAT"], key="sel_in_comb_f")
+                comb_freq = st.selectbox("Combivent Freq", ["QID", "4 hrly", "TDS", "BD", "STAT"], key="sel_in_comb_f")
                 inmed_list.append(f"• Neb Combivent {comb_freq}")
 
             chk_gtn_neb = st.checkbox("Neb GTN 5mg PRN", key="chk_in_gtn_neb")
@@ -2504,7 +2556,7 @@ with tab5:
 
             chk_pulm = st.checkbox("Neb Pulmicort (Budesonide)", key="chk_in_pulm")
             if chk_pulm:
-                pulm_dose = st.selectbox("Pulmicort Dose", ["0.5mg BD", "0.5mg OD", "1mg BD"], key="sel_in_pulm_d")
+                pulm_dose = st.selectbox("Pulmicort Dose", ["0.5mg BD", "0.5mg OD", "1mg BD", "2mg BD", "3mg BD"], key="sel_in_pulm_d")
                 inmed_list.append(f"• Neb Pulmicort {pulm_dose}")
 
             chk_acyclo = st.checkbox("IV Acyclovir", key="chk_in_acyclo")
@@ -2667,6 +2719,8 @@ with tab6:
             num_pao2_mmHg = st.number_input("PaO2 (mmHg) [from ABG]", min_value=0.0, max_value=500.0, value=0.0, step=1.0, key="num_pao2_mmHg")
             num_paco2_mmHg = st.number_input("PaCO2 (mmHg) [from ABG]", min_value=0.0, max_value=150.0, value=0.0, step=1.0, key="num_paco2_mmHg")
             num_abg_ph = st.number_input("pH [ABG]", min_value=0.00, max_value=8.00, value=0.00, step=0.01, format="%.2f", key="num_abg_ph")
+            num_crt_sec = st.number_input("Capillary Refill Time - CRT (sec)", min_value=0.0, max_value=10.0, value=0.0, step=0.5, key="num_crt_sec")
+            num_serum_lactate = st.number_input("Serum Lactate (mmol/L)", min_value=0.0, max_value=30.0, value=0.0, step=0.1, key="num_serum_lactate")
             txt_sec2_others = st.text_input("Section 2 Remarks / Additional Vitals Notes", value="", key="txt_sec2_others", placeholder="e.g. Temperature trend, CRT remarks, peripheral perfusion details...")
 
         st.markdown("---")
