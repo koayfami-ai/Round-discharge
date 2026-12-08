@@ -1181,26 +1181,16 @@ def _get_export_context(ss):
     active_abg_indices = [idx for idx in range(10) if any(abg_inputs[lbl][idx] for lbl in abg_inputs)]
     if not active_abg_indices: active_abg_indices = [0, 1, 2, 3, 4]
 
-    cs_params = [
-        ("Antibiotics Given", "txt_cs_abx"),
-        ("Sputum C&S", "txt_cs_sputum"),
-        ("Blood C&S", "txt_cs_blood"),
-        ("Peri-CVL C&S", "txt_cs_pericvl"),
-        ("CVL Lumen C&S", "txt_cs_cvllumen"),
-        ("Tracheal Aspirate (TA) C&S", "txt_cs_tacs"),
-        ("BAL C&S", "txt_cs_bal"),
-        ("Urine C&S", "txt_cs_urine")
-    ]
-    cs_inputs = {}
+    cs_table_entries = []
     has_cs = False
-    for label, key_prefix in cs_params:
-        v1 = str(ss.get(f"{key_prefix}_d1", "") or "")
-        v2 = str(ss.get(f"{key_prefix}_d2", "") or "")
-        v3 = str(ss.get(f"{key_prefix}_d3", "") or "")
-        v4 = str(ss.get(f"{key_prefix}_d4", "") or "")
-        v5 = str(ss.get(f"{key_prefix}_d5", "") or "")
-        if v1 or v2 or v3 or v4 or v5: has_cs = True
-        cs_inputs[label] = (v1, v2, v3, v4, v5)
+    for i in range(1, 11):
+        spec = str(ss.get(f"txt_cs_spec_{i}", "") or "").strip()
+        dt = str(ss.get(f"txt_cs_date_{i}", "") or "").strip()
+        org = str(ss.get(f"txt_cs_org_{i}", "") or "").strip()
+        abx = str(ss.get(f"txt_cs_abx_{i}", "") or "").strip()
+        if dt or org or abx:
+            has_cs = True
+            cs_table_entries.append((spec or f"Specimen #{i}", dt, org, abx))
     
     logo_file = ss.get('upl_logo', None)
     title = "ACUTE INTERNAL MEDICINE DISCHARGE SUMMARY"
@@ -2260,28 +2250,31 @@ with tab4:
                 lab_inputs[p_title] = (p_title, "Custom", cv1, cv2, cv3, cv4, cv5)
 
     st.markdown("---")
-    st.subheader("🧫 Culture & Sensitivity (C&S) Trend Table")
-    st.caption("Track serial microbiological culture & sensitivity findings across 5 date columns:")
+    st.subheader("🧫 Culture & Sensitivity (C&S) & Antibiotics Trend Table")
+    st.caption("Record microbiological culture & sensitivity findings row by row across collection dates:")
 
-    cs_params = [
-        ("Antibiotics Given", "txt_cs_abx"),
-        ("Sputum C&S", "txt_cs_sputum"),
-        ("Blood C&S", "txt_cs_blood"),
-        ("Peri-CVL C&S", "txt_cs_pericvl"),
-        ("CVL Lumen C&S", "txt_cs_cvllumen"),
-        ("Tracheal Aspirate (TA) C&S", "txt_cs_tacs"),
-        ("BAL C&S", "txt_cs_bal"),
-        ("Urine C&S", "txt_cs_urine")
+    default_specs = [
+        "Blood C&S #1", "Blood C&S #2", "Sputum C&S", "Tracheal Aspirate (TA) C&S",
+        "BAL C&S", "Urine C&S", "Peri-CVL C&S", "CVL Lumen C&S", "Wound Swab C&S", "Other C&S"
     ]
 
-    for label, key_prefix in cs_params:
-        st.markdown(f"**{label}**")
-        c1, c2, c3, c4, c5 = st.columns(5)
-        v1 = c1.text_input(f"{label} Col 1", value=st.session_state.get(f"{key_prefix}_d1", ""), key=f"{key_prefix}_d1", label_visibility="collapsed", placeholder=date_adm_str)
-        v2 = c2.text_input(f"{label} Col 2", value=st.session_state.get(f"{key_prefix}_d2", ""), key=f"{key_prefix}_d2", label_visibility="collapsed", placeholder=date_mid1_str)
-        v3 = c3.text_input(f"{label} Col 3", value=st.session_state.get(f"{key_prefix}_d3", ""), key=f"{key_prefix}_d3", label_visibility="collapsed", placeholder=date_mid2_str)
-        v4 = c4.text_input(f"{label} Col 4", value=st.session_state.get(f"{key_prefix}_d4", ""), key=f"{key_prefix}_d4", label_visibility="collapsed", placeholder=date_mid3_str)
-        v5 = c5.text_input(f"{label} Col 5", value=st.session_state.get(f"{key_prefix}_d5", ""), key=f"{key_prefix}_d5", label_visibility="collapsed", placeholder=date_dis_str)
+    cs_table_entries = []
+    st.markdown("**Specimen / Test | Collection Date | Organism / Finding | Antibiotics Given / Sensitivity**")
+
+    for i in range(1, 11):
+        def_spec = default_specs[i-1] if i <= len(default_specs) else f"Specimen #{i}"
+        c_s1, c_s2, c_s3, c_s4 = st.columns([1.5, 1.0, 2.0, 2.0])
+        with c_s1:
+            spec_val = st.text_input(f"Specimen #{i}", value=st.session_state.get(f"txt_cs_spec_{i}", def_spec), key=f"txt_cs_spec_{i}", label_visibility="collapsed")
+        with c_s2:
+            date_val = st.text_input(f"Date #{i}", value=st.session_state.get(f"txt_cs_date_{i}", ""), key=f"txt_cs_date_{i}", label_visibility="collapsed", placeholder="e.g. 05/12")
+        with c_s3:
+            org_val = st.text_input(f"Organism #{i}", value=st.session_state.get(f"txt_cs_org_{i}", ""), key=f"txt_cs_org_{i}", label_visibility="collapsed", placeholder="e.g. Staph aureus / NG")
+        with c_s4:
+            abx_val = st.text_input(f"Antibiotic #{i}", value=st.session_state.get(f"txt_cs_abx_{i}", ""), key=f"txt_cs_abx_{i}", label_visibility="collapsed", placeholder="e.g. Cloxacillin / Sensitive")
+
+        if date_val.strip() or org_val.strip() or abx_val.strip():
+            cs_table_entries.append((spec_val.strip() or f"Specimen #{i}", date_val.strip(), org_val.strip(), abx_val.strip()))
 with tab5:
     calc_crcl, calc_egfr_ckdepi = _get_patient_renal_function(st.session_state)
     st.header("5. Inpatient Medications & Treatment Administered")
@@ -3174,7 +3167,7 @@ with tab6:
         with c_nw1:
             num_pt_height_cm = st.number_input("Patient Height (cm)", min_value=100.0, max_value=250.0, value=float(st.session_state.get("num_pt_height_cm", 165.0)), step=0.5, key="num_pt_height_cm")
         with c_nw2:
-            num_pt_weight_kg = st.number_input("Patient Actual Weight (kg)", min_value=10.0, max_value=250.0, value=float(st.session_state.get("num_pt_weight_kg", 60.0)), step=0.5, key="num_pt_weight_kg")
+            num_pt_weight_kg = st.number_input("Patient Actual Weight (kg)", min_value=10.0, max_value=250.0, value=float(st.session_state.get("num_pt_weight_kg", 60.0)), step=0.5, key="num_pt_actual_wt_diet")
         with c_nw3:
             is_female = 'f' in str(st.session_state.get('age_sex', '')).lower() or 'female' in str(st.session_state.get('age_sex', '')).lower()
             calc_ibw = round(45.5 + 0.91 * (num_pt_height_cm - 152.4), 1) if is_female else round(50.0 + 0.91 * (num_pt_height_cm - 152.4), 1)
@@ -4131,14 +4124,22 @@ with tab8:
     )
 
     # Section 4
-    if active_labs:
+    if active_labs or (has_cs and cs_table_entries):
         summary_text += "[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]\n"
-        summary_text += f"{'Parameter':<25}" + "".join([f"{h:<14}" for h in headers[1:]]) + "\n"
-        summary_text += "-" * 95 + "\n"
-        for p_n, p_u, v1, v2, v3, v4, v5 in active_labs:
-            lbl = f"{p_n} ({p_u})" if p_u else p_n
-            summary_text += f"{lbl:<25}{v1:<14}{v2:<14}{v3:<14}{v4:<14}{v5:<14}\n"
-        summary_text += "\n"
+        if active_labs:
+            summary_text += f"{'Parameter':<25}" + "".join([f"{h:<14}" for h in headers[1:]]) + "\n"
+            summary_text += "-" * 95 + "\n"
+            for p_n, p_u, v1, v2, v3, v4, v5 in active_labs:
+                lbl = f"{p_n} ({p_u})" if p_u else p_n
+                summary_text += f"{lbl:<25}{v1:<14}{v2:<14}{v3:<14}{v4:<14}{v5:<14}\n"
+            summary_text += "\n"
+        if has_cs and cs_table_entries:
+            summary_text += "Microbiological Culture & Sensitivity (C&S) & Antibiotic Trends:\n"
+            summary_text += f"{'Specimen / Test':<22} | {'Date':<8} | {'Organism / Result':<25} | {'Antibiotics / Sensitivity':<25}\n"
+            summary_text += "-"*85 + "\n"
+            for spec, dt, org, abx in cs_table_entries:
+                summary_text += f"{spec:<22} | {dt:<8} | {org:<25} | {abx:<25}\n"
+            summary_text += "\n"
     else:
         summary_text += "[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]\n• NIL / Not Applicable (No laboratory trend data recorded)\n\n"
 
@@ -4479,6 +4480,24 @@ with tab8:
             t_labs.rows[r_idx].cells[4].text = v4
             t_labs.rows[r_idx].cells[5].text = v5
 
+        if has_cs and cs_table_entries:
+            doc.add_paragraph()
+            p_cs_hdr = doc.add_paragraph()
+            p_cs_hdr.add_run("Microbiological Culture & Sensitivity (C&S) & Antibiotic Trends:").bold = True
+            
+            t_cs = doc.add_table(rows=len(cs_table_entries)+1, cols=4)
+            t_cs.style = 'Table Grid'
+            cs_headers = ["Specimen / Test", "Date", "Organism / Result", "Antibiotics Given / Sensitivity"]
+            for idx, h in enumerate(cs_headers):
+                t_cs.rows[0].cells[idx].text = h
+                t_cs.rows[0].cells[idx].paragraphs[0].runs[0].bold = True
+            
+            for r_idx, (spec, dt, org, abx) in enumerate(cs_table_entries, start=1):
+                t_cs.rows[r_idx].cells[0].text = spec
+                t_cs.rows[r_idx].cells[1].text = dt
+                t_cs.rows[r_idx].cells[2].text = org
+                t_cs.rows[r_idx].cells[3].text = abx
+
         # Section 5: Meds
         add_sec_heading("[ 5. MANAGEMENT PLAN, REPEAT IX & DISCHARGE REGIMEN ]")
         p_meds = doc.add_paragraph()
@@ -4780,6 +4799,35 @@ with tab8:
         ]))
         story.append(t_labs)
         story.append(Spacer(1, 4))
+
+        if has_cs and cs_table_entries:
+            story.append(Paragraph("<b>Microbiological Culture & Sensitivity (C&S) & Antibiotics Trends:</b>", body_style))
+            cs_pdf_data = [[
+                Paragraph("<b>Specimen / Test</b>", table_hdr),
+                Paragraph("<b>Date</b>", table_hdr),
+                Paragraph("<b>Organism / Result</b>", table_hdr),
+                Paragraph("<b>Antibiotics Given / Sensitivity</b>", table_hdr)
+            ]]
+            for spec, dt, org, abx in cs_table_entries:
+                cs_pdf_data.append([
+                    Paragraph(f"<b>{spec}</b>", table_text),
+                    Paragraph(dt, table_text),
+                    Paragraph(org, table_text),
+                    Paragraph(abx, table_text)
+                ])
+            t_cs_pdf = Table(cs_pdf_data, colWidths=[120, 50, 170, 170])
+            t_cs_pdf.setStyle(TableStyle([
+                ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#1B365D')),
+                ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+                ('INNERGRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E5E5E5')),
+                ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                ('TOPPADDING', (0,0), (-1,-1), 3),
+                ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+                ('LEFTPADDING', (0,0), (-1,-1), 4),
+                ('RIGHTPADDING', (0,0), (-1,-1), 4),
+            ]))
+            story.append(t_cs_pdf)
+            story.append(Spacer(1, 4))
 
         # Section 5
         story.append(Paragraph("[ 5. MANAGEMENT PLAN, REPEAT IX & DISCHARGE REGIMEN ]", h_style))
