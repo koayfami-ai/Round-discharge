@@ -4394,10 +4394,11 @@ with tab8:
         f"Interventions & Acute Care:\n"
         f"• O2 Support: {int_o2 if int_o2 else 'NIL / Room Air'} {f'({int_o2_remarks})' if int_o2_remarks else ''} | "
         f"Fluid Given: {int_fluid if int_fluid else 'NIL'} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | "
-        f"Inotropes: {ino_acute_str}\n"
-        f"• Ward Progress: Highest O2: {max_o2_modality if max_o2_modality else 'Room Air'} (FiO2: {max_fio2 if max_fio2 else '21'}%, Duration: {o2_duration if o2_duration else 'N/A'}). "
-        f"Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No'} ({o2_conc_duration if o2_conc_duration else 'N/A'}). "
-        f"Inotropes: {ino_ward_str}.\n\n"
+        f"Inotropes: {ino_acute_str}\n\n"
+        f"Ward Clinical Progress:\n"
+        f"• Highest Oxygen Modality: {max_o2_modality if max_o2_modality else 'Room Air'} (FiO2: {max_fio2 if max_fio2 else '21'}, Duration: {o2_duration if o2_duration else ''})\n"
+        f"• Oxygen Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No'} ({o2_conc_duration if o2_conc_duration else ''})\n"
+        f"• Ward Inotropes: {ino_ward_str if ino_ward_str else 'Nil in ward'}\n\n"
 
         f"Current Ward Status & Clinical Findings:\n"
         f"• Admitted to Ward: {ss.get('txt_history', '').strip() or 'NIL recorded'}\n"
@@ -4459,21 +4460,6 @@ with tab8:
     summary_text += "[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]\n"
     summary_text += f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n"
     summary_text += f"• Inpatient / Active Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n"
-
-    # Planned Repeat Investigations & Imaging
-    summary_text += "Planned Repeat Investigations & Imaging:\n"
-    summary_text += f"• Repeat Labs Planned: {rpt_labs if rpt_labs else 'NIL'}" + (f" (Target Date: {dt_labs_str})\n" if dt_labs_str else "\n")
-    summary_text += f"• Repeat Imaging Planned: {rpt_img if rpt_img else 'NIL'}" + (f" (Target Date: {dt_img_str})\n\n" if dt_img_str else "\n")
-
-    # Structured 7-Point Management Plan
-    summary_text += "Structured 7-Point Management Plan:\n"
-    summary_text += f"1. Respiratory (Oxygenation & Weaning): {p_resp if p_resp else 'NIL'}\n"
-    summary_text += f"2. Circulatory & CVS (Inotropes & MAP): {p_cvs if p_cvs else 'NIL'}\n"
-    summary_text += f"3. Feeding & Nutrition: {p_feed if p_feed else 'NIL'}\n"
-    summary_text += f"4. Fluid Strategy & Active Meds: {p_fluid if p_fluid else 'NIL'}" + (f" | Active Meds: {inmed_summary}" if inmed_summary else "") + "\n"
-    summary_text += f"5. Antibiotic Duration & Plan: {p_abx if p_abx else 'NIL'}\n"
-    summary_text += f"6. Discharge / TCA Plan: {p_tca if p_tca else 'NIL'}\n"
-    summary_text += f"7. Acute Dialysis / RRT Plan: {p_hd if p_hd else 'NIL'}\n\n"
 
     summary_text += "Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
     if continued_home_meds:
@@ -4693,9 +4679,9 @@ with tab8:
         p_prog.add_run(f"• Initial POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
 
         p_prog.add_run("Ward Clinical Progress:\n").bold = True
-        p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n")
-        p_prog.add_run(f"• Oxygen Concentrator Needed: {o2_conc_dis} ({o2_conc_duration})\n")
-        p_prog.add_run(f"• Ward Inotropes: {inotropes_str}\n\n")
+        p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality if max_o2_modality else 'Room Air'} (FiO2: {max_fio2 if max_fio2 else '21'}, Duration: {o2_duration if o2_duration else ''})\n")
+        p_prog.add_run(f"• Oxygen Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No'} ({o2_conc_duration if o2_conc_duration else ''})\n")
+        p_prog.add_run(f"• Ward Inotropes: {inotropes_str if inotropes_str else 'Nil in ward'}\n\n")
         if dp_lines:
             p_prog.add_run("Daily Ward Round Progression & Management Plan:\n").bold = True
             for dpline in dp_lines:
@@ -4806,23 +4792,10 @@ with tab8:
                 t_cs.rows[r_idx].cells[3].text = abx
 
         # Section 5: Meds
-        add_sec_heading("[ 5. MANAGEMENT PLAN, REPEAT IX & DISCHARGE REGIMEN ]")
+        add_sec_heading("[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]")
         p_meds = doc.add_paragraph()
         p_meds.add_run(f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n")
         p_meds.add_run(f"• Inpatient / Active Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n")
-
-        p_meds.add_run("Planned Repeat Investigations & Imaging:\n").bold = True
-        p_meds.add_run(f"• Repeat Labs Planned: {rpt_labs if rpt_labs else 'NIL'}" + (f" (Target Date: {dt_labs_str})\n" if dt_labs_str else "\n"))
-        p_meds.add_run(f"• Repeat Imaging Planned: {rpt_img if rpt_img else 'NIL'}" + (f" (Target Date: {dt_img_str})\n\n" if dt_img_str else "\n"))
-
-        p_meds.add_run("Structured 7-Point Management Plan:\n").bold = True
-        p_meds.add_run(f"1. Respiratory (Oxygenation & Weaning): {p_resp if p_resp else 'NIL'}\n")
-        p_meds.add_run(f"2. Circulatory & CVS (Inotropes & MAP): {p_cvs if p_cvs else 'NIL'}\n")
-        p_meds.add_run(f"3. Feeding & Nutrition: {p_feed if p_feed else 'NIL'}\n")
-        p_meds.add_run(f"4. Fluid Strategy & Active Meds: {p_fluid if p_fluid else 'NIL'}" + (f" | Active Meds: {inmed_summary}" if inmed_summary else "") + "\n")
-        p_meds.add_run(f"5. Antibiotic Duration & Plan: {p_abx if p_abx else 'NIL'}\n")
-        p_meds.add_run(f"6. Discharge / TCA Plan: {p_tca if p_tca else 'NIL'}\n")
-        p_meds.add_run(f"7. Acute Dialysis / RRT Plan: {p_hd if p_hd else 'NIL'}\n\n")
 
         p_meds.add_run("Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n").bold = True
 
@@ -5146,22 +5119,9 @@ with tab8:
             story.append(Spacer(1, 4))
 
         # Section 5
-        story.append(Paragraph("[ 5. MANAGEMENT PLAN, REPEAT IX & DISCHARGE REGIMEN ]", h_style))
+        story.append(Paragraph("[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]", h_style))
         m_pdf_text = f"• <b>Standard Care & Diet:</b> {standing_orders_summary if standing_orders_summary else 'NIL'}<br/>"
         m_pdf_text += f"• <b>Inpatient / Active Meds:</b> {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}<br/><br/>"
-
-        m_pdf_text += "<b>Planned Repeat Investigations & Imaging:</b><br/>"
-        m_pdf_text += f"• <b>Repeat Labs Planned:</b> {rpt_labs if rpt_labs else 'NIL'}" + (f" (Target Date: {dt_labs_str})<br/>" if dt_labs_str else "<br/>")
-        m_pdf_text += f"• <b>Repeat Imaging Planned:</b> {rpt_img if rpt_img else 'NIL'}" + (f" (Target Date: {dt_img_str})<br/><br/>" if dt_img_str else "<br/>")
-
-        m_pdf_text += "<b>Structured 7-Point Management Plan:</b><br/>"
-        m_pdf_text += f"1. <b>Respiratory (Oxygenation & Weaning):</b> {p_resp if p_resp else 'NIL'}<br/>"
-        m_pdf_text += f"2. <b>Circulatory & CVS (Inotropes & MAP):</b> {p_cvs if p_cvs else 'NIL'}<br/>"
-        m_pdf_text += f"3. <b>Feeding & Nutrition:</b> {p_feed if p_feed else 'NIL'}<br/>"
-        m_pdf_text += f"4. <b>Fluid Strategy & Active Meds:</b> {p_fluid if p_fluid else 'NIL'}" + (f" | Active Meds: {inmed_summary}" if inmed_summary else "") + "<br/>"
-        m_pdf_text += f"5. <b>Antibiotic Duration & Plan:</b> {p_abx if p_abx else 'NIL'}<br/>"
-        m_pdf_text += f"6. <b>Discharge / TCA Plan:</b> {p_tca if p_tca else 'NIL'}<br/>"
-        m_pdf_text += f"7. <b>Acute Dialysis / RRT Plan:</b> {p_hd if p_hd else 'NIL'}<br/><br/>"
 
         m_pdf_text += "<b>Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:</b><br/>"
 
@@ -5405,9 +5365,9 @@ with tab8:
         p_prog.add_run(f"• Initial POCUS (By {ed_pocus_performer}): {ed_scan_findings if ed_scan_findings else 'N/A'}\n\n")
 
         p_prog.add_run("Ward Clinical Progress:\n").bold = True
-        p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality} (FiO2: {max_fio2}, Duration: {o2_duration})\n")
-        p_prog.add_run(f"• Oxygen Concentrator Needed: {o2_conc_dis} ({o2_conc_duration})\n")
-        p_prog.add_run(f"• Ward Inotropes: {inotropes_str}\n\n")
+        p_prog.add_run(f"• Highest Oxygen Modality: {max_o2_modality if max_o2_modality else 'Room Air'} (FiO2: {max_fio2 if max_fio2 else '21'}, Duration: {o2_duration if o2_duration else ''})\n")
+        p_prog.add_run(f"• Oxygen Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No'} ({o2_conc_duration if o2_conc_duration else ''})\n")
+        p_prog.add_run(f"• Ward Inotropes: {inotropes_str if inotropes_str else 'Nil in ward'}\n\n")
         if dp_lines:
             p_prog.add_run("Daily Ward Round Progression & Management Plan:\n").bold = True
             for dpline in dp_lines:
