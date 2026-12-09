@@ -395,24 +395,33 @@ def _on_click_copy_live(text_key):
 
     ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
     ino_list = st.session_state.get('mult_inotropes_ward', [])
-    ino_str = ", ".join([x for x in ino_list if x != 'Nil / None']) if isinstance(ino_list, list) and ino_list else ""
+    active_ino_list = [x for x in ino_list if x != 'Nil / None'] if isinstance(ino_list, list) else []
     ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
-    ino_max_dose = st.session_state.get('txt_inotropes_max_dose', '').strip() or st.session_state.get('txt_plan_ino_final_dose', '').strip() or st.session_state.get('num_inp_wt_dose', '')
-    ino_max_rate = st.session_state.get('txt_inotropes_max_rate', '').strip() or st.session_state.get('num_inp_rate_val', '')
-
-    ino_details = []
-    if ino_str: ino_details.append(ino_str)
-    if ino_max_dose and str(ino_max_dose) != '0' and str(ino_max_dose) != '0.0':
-        dose_str = str(ino_max_dose)
-        if not any(u in dose_str for u in ['mcg', 'mg', 'u']): dose_str += " mcg/kg/min"
-        ino_details.append(dose_str)
-    if ino_max_rate and str(ino_max_rate) != '0' and str(ino_max_rate) != '0.0':
-        rate_str = str(ino_max_rate)
-        if not any(u in rate_str for u in ['mL', 'ml', 'hr']): rate_str += " mL/hr"
-        ino_details.append(rate_str)
-    if ino_rem: ino_details.append(f"({ino_rem})")
-
-    ino_full_summary = " | ".join(ino_details) if ino_details else ""
+    
+    ino_item_strings = []
+    for item_name in active_ino_list:
+        k_s = item_name.lower().replace(' ', '_').replace('/', '_')
+        d_v = str(st.session_state.get(f"txt_ino_dose_{k_s}", "") or "").strip()
+        r_v = str(st.session_state.get(f"txt_ino_rate_{k_s}", "") or "").strip()
+        item_str = item_name
+        sub = []
+        if d_v:
+            if not any(u in d_v.lower() for u in ['mcg', 'mg', 'u', 'unit']): d_v += " mcg/kg/min"
+            sub.append(d_v)
+        if r_v:
+            if not any(u in r_v.lower() for u in ['ml', 'hr']): r_v += " mL/hr"
+            sub.append(r_v)
+        if sub: item_str += f" ({' | '.join(sub)})"
+        ino_item_strings.append(item_str)
+        
+    if not ino_item_strings and ino_needed == 'Yes':
+        g_dose = st.session_state.get('txt_inotropes_max_dose', '').strip()
+        g_rate = st.session_state.get('txt_inotropes_max_rate', '').strip()
+        if g_dose: ino_item_strings.append(g_dose if any(u in g_dose.lower() for u in ['mcg','mg','u']) else f"{g_dose} mcg/kg/min")
+        if g_rate: ino_item_strings.append(g_rate if any(u in g_rate.lower() for u in ['ml','hr']) else f"{g_rate} mL/hr")
+        
+    ino_full_summary = " | ".join(ino_item_strings) if ino_item_strings else ""
+    if ino_rem and ino_full_summary: ino_full_summary += f" [{ino_rem}]"
     inotropes_phrase = " no inotropes" if (ino_needed != 'Yes' or not ino_full_summary) else f" Inotropes: {ino_full_summary}"
 
     live_crt = st.session_state.get('num_crt_sec', 0.0)
@@ -3136,11 +3145,22 @@ with tab6:
         if sel_inotropes_needed == "Yes":
             mult_inotropes_ward = st.multiselect("Highest Inotropes / Vasopressors Required in Ward", ["Nil / None", "IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine", "IV Milrinone", "IV Isoprenaline"], key="mult_inotropes_ward")
 
-            c_ino_d1, c_ino_d2 = st.columns(2)
-            with c_ino_d1:
-                txt_inotropes_max_dose = st.text_input("Highest Inotrope Dosage (mcg/kg/min)", value="", key="txt_inotropes_max_dose", placeholder="e.g. 0.2 mcg/kg/min")
-            with c_ino_d2:
-                txt_inotropes_max_rate = st.text_input("Highest Infusion Pump Rate (mL/hr)", value="", key="txt_inotropes_max_rate", placeholder="e.g. 8 mL/hr")
+            active_ino_selected = [x for x in mult_inotropes_ward if x != "Nil / None"]
+            if active_ino_selected:
+                st.markdown("**Configure Individual Inotrope Dosage & Infusion Pump Rate (One by One):**")
+                for idx_ino, ino_item in enumerate(active_ino_selected, start=1):
+                    k_slug = ino_item.lower().replace(' ', '_').replace('/', '_')
+                    c_ino_d1, c_ino_d2 = st.columns(2)
+                    with c_ino_d1:
+                        st.text_input(f"{idx_ino}. {ino_item} Dosage", value=st.session_state.get(f"txt_ino_dose_{k_slug}", ""), key=f"txt_ino_dose_{k_slug}", placeholder="e.g. 0.2 mcg/kg/min or 0.03 u/min")
+                    with c_ino_d2:
+                        st.text_input(f"{idx_ino}. {ino_item} Infusion Pump Rate", value=st.session_state.get(f"txt_ino_rate_{k_slug}", ""), key=f"txt_ino_rate_{k_slug}", placeholder="e.g. 8.0 mL/hr")
+            else:
+                c_ino_d1, c_ino_d2 = st.columns(2)
+                with c_ino_d1:
+                    st.text_input("Highest Inotrope Dosage (mcg/kg/min)", value="", key="txt_inotropes_max_dose", placeholder="e.g. 0.2 mcg/kg/min")
+                with c_ino_d2:
+                    st.text_input("Highest Infusion Pump Rate (mL/hr)", value="", key="txt_inotropes_max_rate", placeholder="e.g. 8 mL/hr")
 
             col_ino1, col_ino2 = st.columns(2)
             with col_ino1:
@@ -3238,9 +3258,23 @@ with tab6:
             st.markdown("### 📋 Live Active Inotropes & Vasopressors Summary")
             st.caption("⚡ All vasopressors selected above are automatically compiled into your live active medication list:")
             ino_act_list = st.session_state.get("mult_inotropes_ward", [])
+            active_ino_items = [x for x in ino_act_list if x != "Nil / None"]
             ino_rem_text = st.session_state.get("txt_inotropes_remarks", "").strip()
-            if ino_act_list:
-                st.success(f"**Active Inotropes / Vasopressors:** {', '.join(ino_act_list)}" + (f" ({ino_rem_text})" if ino_rem_text else ""))
+            if active_ino_items:
+                summary_parts = []
+                for item_name in active_ino_items:
+                    k_s = item_name.lower().replace(' ', '_').replace('/', '_')
+                    d_v = str(st.session_state.get(f"txt_ino_dose_{k_s}", "") or "").strip()
+                    r_v = str(st.session_state.get(f"txt_ino_rate_{k_s}", "") or "").strip()
+                    item_str = item_name
+                    sub = []
+                    if d_v: sub.append(d_v)
+                    if r_v: sub.append(r_v)
+                    if sub: item_str += f" ({', '.join(sub)})"
+                    summary_parts.append(item_str)
+                full_callout_str = " | ".join(summary_parts)
+                if ino_rem_text: full_callout_str += f" [{ino_rem_text}]"
+                st.success(f"**Active Inotropes & Vasopressors (Dose & Rate):** {full_callout_str}")
             else:
                 st.info("No active inotropes currently selected.")
 
