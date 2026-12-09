@@ -607,8 +607,8 @@ def _on_click_copy_live(text_key):
     if not plan_cvs:
         if ino_summary_parts:
             plan_cvs = f"Action: {plan_ino_action} | Inotropes: " + " | ".join(ino_summary_parts)
-        elif ino_needed == 'Yes' and ino_str:
-            plan_cvs = f"Action: {plan_ino_action} | Inotropes: {ino_str}"
+        elif ino_needed == 'Yes' and ino_full_summary:
+            plan_cvs = f"Action: {plan_ino_action} | Inotropes: {ino_full_summary}"
         else:
             plan_cvs = f"Action: {plan_ino_action} | Inotropes: Off / Wean / Keep" 
     plan_arrhythmia = st.session_state.get('txt_plan_arrhythmia', '').strip()
