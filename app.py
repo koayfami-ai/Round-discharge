@@ -1,6 +1,18 @@
 import re
 import zlib
 import streamlit as st
+
+def _w_kw(stretch=True):
+    """Returns container width / stretch kwargs compatible with Streamlit 1.40+ and older versions."""
+    import inspect
+    try:
+        sig = inspect.signature(st.button)
+        if 'width' in sig.parameters:
+            return {'width': 'stretch' if stretch else 'content'}
+    except Exception:
+        pass
+    return {'use_container_width': stretch}
+
 import io
 import json
 import hashlib
@@ -728,6 +740,27 @@ def _get_p_u(item):
 
 
 def _get_export_context(ss):
+    # TCA / Follow-up variables (Calculated early for format templates)
+    tca_kk_dt = ss.get('dt_tca_kk')
+    tca_kk_txt = ss.get('txt_tca_kk', '').strip()
+    tca_kk_str = tca_kk_dt.strftime('%d/%m/%Y') if tca_kk_dt else (tca_kk_txt if tca_kk_txt else 'Nil / Not Set')
+    
+    tca_subspec_dt = ss.get('dt_tca_subspec')
+    tca_subspec_str = tca_subspec_dt.strftime('%d/%m/%Y') if tca_subspec_dt else 'Nil / Not Set'
+    tca_subspec_name = ss.get('txt_tca_subspec_name', '').strip()
+
+    tca_img_dt = ss.get('dt_tca_imaging')
+    tca_img_str = tca_img_dt.strftime('%d/%m/%Y') if tca_img_dt else 'Nil / Not Set'
+    tca_img_type = ss.get('txt_tca_imaging_type', '').strip()
+
+    tca_intervention_dt = ss.get('dt_tca_intervention')
+    tca_intervention_str = tca_intervention_dt.strftime('%d/%m/%Y') if tca_intervention_dt else 'Nil / Not Set'
+    tca_intervention_type = ss.get('txt_tca_intervention_type', '').strip()
+
+    tca_special_ix_dt = ss.get('dt_tca_special_ix')
+    tca_special_ix_str = tca_special_ix_dt.strftime('%d/%m/%Y') if tca_special_ix_dt else 'Nil / Not Set'
+    tca_special_ix_type = ss.get('txt_tca_special_ix_type', '').strip()
+
     # Demographics & Metadata
     patient_name = ss.get('patient_name', '')
     rn_mrn = ss.get('rn_mrn', '')
@@ -1663,14 +1696,14 @@ with st.sidebar:
         )
         st.session_state["timeout_mins"] = timeout_options[sel_timeout_str]
         
-        if st.button("🔒 Lock Portal / Log Out", use_container_width=True):
+        if st.button("🔒 Lock Portal / Log Out", **_w_kw(True)):
             st.session_state["authenticated"] = False
             st.rerun()
             
         st.markdown("---")
         with st.expander("🔑 Change Ward Passcode"):
             new_pass = st.text_input("New Passcode", type="password", key="txt_new_pass_val")
-            if st.button("Update Passcode", use_container_width=True):
+            if st.button("Update Passcode", **_w_kw(True)):
                 if new_pass.strip():
                     st.session_state["ward_passcode"] = new_pass.strip()
                     st.success("Passcode updated successfully!")
@@ -1694,7 +1727,7 @@ if not st.session_state.get("authenticated", False):
     with col_l2:
         st.write("")
         st.write("")
-        if st.button("🔓 Unlock Portal", use_container_width=True):
+        if st.button("🔓 Unlock Portal", **_w_kw(True)):
             if input_pass == st.session_state.get("ward_passcode", "AIM2026"):
                 st.session_state["authenticated"] = True
                 st.session_state["timed_out"] = False
@@ -1739,7 +1772,7 @@ with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expan
                 data=std_draft_bytes,
                 file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}_Standard.json",
                 mime="application/json",
-                use_container_width=True
+                **_w_kw(True)
             )
             st.caption("📱 **Mobile/Tablet Tip**: On phones/iPads, **Press & Hold (Long Press)** the button and select **'Download Linked File'** so the browser downloads it in background without navigating away from the app.")
 
@@ -1749,7 +1782,7 @@ with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expan
             st.caption("Upload a standard  draft file to restore your patient form.")
             std_uploaded_file = st.file_uploader("Select standard .json draft file", type=["json"], key="upl_std_draft_file")
             if std_uploaded_file is not None:
-                if st.button("📂 Apply Standard Draft to Form", use_container_width=True):
+                if st.button("📂 Apply Standard Draft to Form", **_w_kw(True)):
                     try:
                         std_uploaded_file.seek(0)
                         raw_payload = json.load(std_uploaded_file)
@@ -1785,7 +1818,7 @@ with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expan
                 data=enc_json_bytes,
                 file_name=f"AIM_Draft_{rn_val if rn_val else 'Patient'}_Encrypted.json",
                 mime="application/json",
-                use_container_width=True
+                **_w_kw(True)
             )
             st.caption("📱 **Mobile/Tablet Tip**: On phones/iPads, **Press & Hold (Long Press)** the button and select **'Download Linked File'** so the browser downloads it in background without navigating away from the app.")
 
@@ -1801,7 +1834,7 @@ with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expan
                     if isinstance(raw_payload, dict) and raw_payload.get("encrypted"):
                         st.info("🔒 **This draft is password-protected.** Enter the password used when saving.")
                         load_draft_pass = st.text_input("Enter Draft Decryption Password", type=pwd_field_type, key="txt_enc_load_passcode")
-                        if st.button("🔓 Decrypt & Apply Encrypted Draft", use_container_width=True):
+                        if st.button("🔓 Decrypt & Apply Encrypted Draft", **_w_kw(True)):
                             if not load_draft_pass.strip():
                                 st.warning("⚠️ Please enter your decryption password.")
                             else:
@@ -1813,7 +1846,7 @@ with st.expander("💾 Save / Load Session Draft (Backup & Restore Work)", expan
                                 except Exception as e:
                                     st.error("❌ Decryption failed: Password mismatch or file corrupted. Try enabling '👁️ Show Passwords' above to check for typos or capitalization.")
                     else:
-                        if st.button("📂 Apply Unencrypted Draft to Form", use_container_width=True):
+                        if st.button("📂 Apply Unencrypted Draft to Form", **_w_kw(True)):
                             _apply_draft_to_session_state(raw_payload)
                             st.success("✅ Draft loaded successfully! Form updated.")
                             st.rerun()
@@ -1826,7 +1859,7 @@ with col_title:
     st.caption("Customized for AIM patients & Rapid Review Clinic | Fast, Structured & HIPAA/PDPA Offline Ready")
 with col_reset:
     st.write("")
-    st.button("🧹 Clear All / Reset Form", on_click=_reset_all_session_state, use_container_width=True)
+    st.button("🧹 Clear All / Reset Form", on_click=_reset_all_session_state, **_w_kw(True))
 
 # Tabs for input
 tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
@@ -2231,7 +2264,7 @@ with tab4:
                 df_abg_init,
                 column_config=cfg_abg,
                 num_rows="fixed",
-                use_container_width=True,
+                **_w_kw(True),
                 key=f"mob_editor_abg_{st.session_state.get('draft_restore_version', 0)}"
             )
 
@@ -2332,7 +2365,7 @@ with tab4:
                 df_labs_init,
                 column_config=cfg_labs,
                 num_rows="fixed",
-                use_container_width=True,
+                **_w_kw(True),
                 key=f"mob_editor_labs_{st.session_state.get('draft_restore_version', 0)}"
             )
 
@@ -3812,7 +3845,7 @@ with tab6:
                     key=f"btn_copy_live_{prefix_key}",
                     on_click=_on_click_copy_live,
                     args=(text_key,),
-                    use_container_width=True
+                    **_w_kw(True)
                 )
 
             with col_b2:
@@ -3821,7 +3854,7 @@ with tab6:
                     key=f"btn_tpl_{prefix_key}",
                     on_click=_on_click_blank_template,
                     args=(text_key,),
-                    use_container_width=True
+                    **_w_kw(True)
                 )
 
             with col_b3:
@@ -3834,7 +3867,7 @@ with tab6:
                     file_name=f"AIM_Ward_Note_{safe_label}_{patient_rn_val}.txt",
                     mime="text/plain",
                     key=f"btn_dl_{prefix_key}",
-                    use_container_width=True
+                    **_w_kw(True)
                 )
 
             txt_val = st.text_area(
@@ -3881,7 +3914,7 @@ with tab6:
             file_name=f"AIM_All_Ward_Round_Notes_{st.session_state.get('rn_mrn', 'Patient')}.txt",
             mime="text/plain",
             key="btn_dl_all_combined_notes",
-            use_container_width=True
+            **_w_kw(True)
         )
 
         st.markdown("---")
@@ -3893,7 +3926,7 @@ with tab6:
 
         col_add_fu, _ = st.columns([1, 1])
         with col_add_fu:
-            if st.button("➕ Add Another Progress Review Note", key="btn_add_fu_review", use_container_width=True):
+            if st.button("➕ Add Another Progress Review Note", key="btn_add_fu_review", **_w_kw(True)):
                 st.session_state["followup_review_count"] = fu_count + 1
                 st.rerun()
 
@@ -4827,24 +4860,7 @@ with tab8:
     else:
         summary_text += "• NIL / None\n"
 
-    tca_kk_dt = ss.get('dt_tca_kk')
-    tca_kk_str = tca_kk_dt.strftime('%d/%m/%Y') if tca_kk_dt else 'Nil / Not Set'
-    
-    tca_subspec_dt = ss.get('dt_tca_subspec')
-    tca_subspec_str = tca_subspec_dt.strftime('%d/%m/%Y') if tca_subspec_dt else 'Nil / Not Set'
-    tca_subspec_name = ss.get('txt_tca_subspec_name', '').strip()
-
-    tca_img_dt = ss.get('dt_tca_imaging')
-    tca_img_str = tca_img_dt.strftime('%d/%m/%Y') if tca_img_dt else 'Nil / Not Set'
-    tca_img_type = ss.get('txt_tca_imaging_type', '').strip()
-
-    tca_intervention_dt = ss.get('dt_tca_intervention')
-    tca_intervention_str = tca_intervention_dt.strftime('%d/%m/%Y') if tca_intervention_dt else 'Nil / Not Set'
-    tca_intervention_type = ss.get('txt_tca_intervention_type', '').strip()
-
-    tca_special_ix_dt = ss.get('dt_tca_special_ix')
-    tca_special_ix_str = tca_special_ix_dt.strftime('%d/%m/%Y') if tca_special_ix_dt else 'Nil / Not Set'
-    tca_special_ix_type = ss.get('txt_tca_special_ix_type', '').strip()
+# TCA block moved to top of _get_export_context
 
     summary_text += (
         "\n[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
@@ -5519,7 +5535,7 @@ with tab8:
             data=doc_bytes,
             file_name=f"AIM_Discharge_{rn_mrn if rn_mrn else 'Draft'}.docx",
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            use_container_width=True
+            **_w_kw(True)
         )
         st.caption("📱 **Mobile Tip**: **Press & Hold (Long Press)** and choose **'Download Linked File'** to keep the app screen open.")
 
@@ -5530,7 +5546,7 @@ with tab8:
                 data=pdf_bytes,
                 file_name=f"AIM_Discharge_{rn_mrn if rn_mrn else 'Draft'}.pdf",
                 mime="application/pdf",
-                use_container_width=True
+                **_w_kw(True)
             )
         else:
             st.info("💡 **PDF Export Note**: Word (.docx) export is ready! To enable PDF downloads, add `reportlab` to your `requirements.txt` file in GitHub.")
@@ -6134,7 +6150,7 @@ with tab8:
             data=ref_docx_bytes,
             file_name=f"Referral_Letter_{rn_mrn if rn_mrn else 'Draft'}.docx",
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            use_container_width=True
+            **_w_kw(True)
         )
         st.caption("📱 **Mobile Tip**: **Press & Hold (Long Press)** and choose **'Download Linked File'** to keep the app screen open.")
 
@@ -6145,7 +6161,7 @@ with tab8:
                 data=ref_pdf_bytes,
                 file_name=f"Referral_Letter_{rn_mrn if rn_mrn else 'Draft'}.pdf",
                 mime="application/pdf",
-                use_container_width=True
+                **_w_kw(True)
             )
         else:
             st.info("💡 **PDF Export Note**: Word (.docx) export is ready! To enable PDF downloads, add `reportlab` to your `requirements.txt` file in GitHub.")
