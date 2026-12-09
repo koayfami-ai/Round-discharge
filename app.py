@@ -223,14 +223,13 @@ def _get_reconciled_meds_data(ss):
     if ss.get('chk_p_reg'):
         p_ind = ss.get('txt_p_ind', '')
         p_steps = []
-        if ss.get('sel_p_f1', 'OD') != 'OFF':
-            p_steps.append(f"  - Step 1: Prednisolone {ss.get('sel_p_d1', '30 mg')} {ss.get('sel_p_f1', 'OD')} for {ss.get('sel_p_dur1', '5 days')}")
-        if ss.get('sel_p_f2', 'OD') != 'OFF':
-            p_steps.append(f"  - Step 2: Then {ss.get('sel_p_d2', '20 mg')} {ss.get('sel_p_f2', 'OD')} for {ss.get('sel_p_dur2', '5 days')}")
-        if ss.get('sel_p_f3', 'OD') != 'OFF':
-            p_steps.append(f"  - Step 3: Then {ss.get('sel_p_d3', '10 mg')} {ss.get('sel_p_f3', 'OD')} for {ss.get('sel_p_dur3', '5 days')}")
-        if ss.get('sel_p_f4', 'OFF') != 'OFF':
-            p_steps.append(f"  - Step 4: Then {ss.get('sel_p_d4', '5 mg')} {ss.get('sel_p_f4', 'OD')} for {ss.get('sel_p_dur4', '5 days')}")
+        for i_p in range(1, 7):
+            f_val = ss.get(f'sel_p_f{i_p}', 'OFF' if i_p > 3 else 'OD')
+            if f_val and f_val != 'OFF':
+                d_val = ss.get(f'sel_p_d{i_p}', '30 mg' if i_p==1 else ('20 mg' if i_p==2 else '10 mg'))
+                dur_val = ss.get(f'sel_p_dur{i_p}', '5 days')
+                prefix = f"Step {i_p}: " if i_p == 1 else f"Step {i_p}: Then "
+                p_steps.append(f"  - {prefix}Prednisolone {d_val} {f_val} for {dur_val}")
         if p_steps:
             hdr = f"Oral Prednisolone Regimen (Indication: {p_ind}):" if p_ind else "Oral Prednisolone Regimen:"
             pred_summary = hdr + "\n" + "\n".join(p_steps)
@@ -239,10 +238,13 @@ def _get_reconciled_meds_data(ss):
     if ss.get('chk_d_reg'):
         d_ind = ss.get('txt_d_ind', '')
         d_steps = []
-        if ss.get('sel_d_f1', 'OD') != 'OFF':
-            d_steps.append(f"  - Step 1: Dexamethasone {ss.get('sel_d_d1', '6 mg')} {ss.get('sel_d_f1', 'OD')} for {ss.get('sel_d_dur1', '5 days')}")
-        if ss.get('sel_d_f2', 'OFF') != 'OFF':
-            d_steps.append(f"  - Step 2: Then {ss.get('sel_d_d2', '4 mg')} {ss.get('sel_d_f2', 'OFF')} for {ss.get('sel_d_dur2', '5 days')}")
+        for i_d in range(1, 5):
+            f_val = ss.get(f'sel_d_f{i_d}', 'OFF' if i_d > 2 else 'OD')
+            if f_val and f_val != 'OFF':
+                d_val = ss.get(f'sel_d_d{i_d}', '6 mg' if i_d==1 else '4 mg')
+                dur_val = ss.get(f'sel_d_dur{i_d}', '5 days')
+                prefix = f"Step {i_d}: " if i_d == 1 else f"Step {i_d}: Then "
+                d_steps.append(f"  - {prefix}Dexamethasone {d_val} {f_val} for {dur_val}")
         if d_steps:
             hdr = f"Oral Dexamethasone Regimen (Indication: {d_ind}):" if d_ind else "Oral Dexamethasone Regimen:"
             dexa_summary = hdr + "\n" + "\n".join(d_steps)
@@ -3448,21 +3450,41 @@ with tab6:
             st.markdown("#### A. Acute Management Plan")
             st.caption("1) Respiratory & Oxygenation:")
             chk_prop_up = st.checkbox("Prop up patient (45 degrees)", value=True, key="chk_prop_up")
-            chk_chest_physio = st.checkbox("Chest physiotherapy & suctioning", value=True, key="chk_chest_physio")
             txt_plan_resp_oxy = st.text_input("Escalate / De-escalate Oxygen Notes", value="", key="txt_plan_resp_oxy", placeholder="e.g. Keep SpO2 94-98% over weekend, wean HFNC to NC 3L/min")
-            sel_resp_support_plan = st.selectbox("Special Respiratory Support Referral / Orders", ["None", "Refer for HFNC / NIV", "Intubate", "Highest HFM / HFNC / NIV", "Keep oxygen over weekend"], key="sel_resp_support_plan")
+            sel_resp_support_plan = st.selectbox("Special Respiratory Support Referral / Orders", ["None", "Refer for HFNC / NIV", "Intubate", "Highest HFM / HFNC / NIV", "Keep current oxygen"], key="sel_resp_support_plan")
+            if sel_resp_support_plan == "Keep current oxygen":
+                txt_keep_oxy_spec = st.text_input("Specify Keep Oxygen Modality / Target", value="", key="txt_keep_oxy_spec", placeholder="e.g. Keep NC 3L/min to maintain SpO2 > 95%")
             
+            st.markdown("**Inpatient Nebulisation Therapy Orders (Check to Configure):**")
             c_neb1, c_neb2 = st.columns(2)
             with c_neb1:
-                sel_plan_comb_neb = st.selectbox("Neb Combivent Plan", ["None", "Continue", "Up", "Reduce", "Off"], index=0, key="sel_plan_comb_neb")
-                sel_plan_comb_freq = st.selectbox("Combivent Freq", ["4 hrly", "QID", "TDS", "BD", "STAT"], key="sel_plan_comb_freq")
-                sel_plan_salb_neb = st.selectbox("Neb Salbutamol Plan", ["None", "Continue", "Up", "Reduce", "Off"], index=0, key="sel_plan_salb_neb")
-                sel_plan_pulm_neb = st.selectbox("Neb Pulmicort Plan", ["None", "Continue", "Up", "Reduce", "Off"], index=0, key="sel_plan_pulm_neb")
-                sel_plan_pulm_dose = st.selectbox("Pulmicort Dose", ["0.5mg BD", "1mg BD", "2mg BD", "3mg BD"], key="sel_plan_pulm_dose")
+                chk_plan_comb_neb = st.checkbox("Neb Combivent", key="chk_plan_comb_neb")
+                if chk_plan_comb_neb:
+                    sel_plan_comb_neb = st.selectbox("Combivent Action", ["Continue", "Increase", "Reduce", "Off"], index=0, key="sel_plan_comb_neb")
+                    sel_plan_comb_freq = st.selectbox("Combivent Freq", ["4 hrly", "QID", "TDS", "BD", "STAT"], key="sel_plan_comb_freq")
+
+                chk_plan_salb_neb = st.checkbox("Neb Salbutamol", key="chk_plan_salb_neb")
+                if chk_plan_salb_neb:
+                    sel_plan_salb_neb = st.selectbox("Salbutamol Action", ["Continue", "Increase", "Reduce", "Off"], index=0, key="sel_plan_salb_neb")
+                    sel_plan_salb_freq = st.selectbox("Salbutamol Freq", ["QID", "4 hrly", "2 hrly", "STAT"], key="sel_plan_salb_freq")
+
+                chk_plan_pulm_neb = st.checkbox("Neb Pulmicort", key="chk_plan_pulm_neb")
+                if chk_plan_pulm_neb:
+                    sel_plan_pulm_neb = st.selectbox("Pulmicort Action", ["Continue", "Increase", "Reduce", "Off"], index=0, key="sel_plan_pulm_neb")
+                    sel_plan_pulm_dose = st.selectbox("Pulmicort Dose", ["0.5mg BD", "1mg BD", "2mg BD", "3mg BD"], key="sel_plan_pulm_dose")
+
             with c_neb2:
-                sel_plan_gtn_neb = st.selectbox("Neb GTN Plan", ["None", "Continue", "Off"], index=0, key="sel_plan_gtn_neb")
-                sel_plan_adren_neb = st.selectbox("Neb Adrenaline Plan", ["None", "Continue", "Off"], index=0, key="sel_plan_adren_neb")
-                sel_plan_saline_neb = st.selectbox("Neb Hypertonic Saline Plan", ["None", "Continue", "Off"], index=0, key="sel_plan_saline_neb")
+                chk_plan_gtn_neb = st.checkbox("Neb GTN", key="chk_plan_gtn_neb")
+                if chk_plan_gtn_neb:
+                    sel_plan_gtn_neb = st.selectbox("GTN Action", ["Continue 5mg PRN", "Off"], index=0, key="sel_plan_gtn_neb")
+
+                chk_plan_adren_neb = st.checkbox("Neb Adrenaline", key="chk_plan_adren_neb")
+                if chk_plan_adren_neb:
+                    sel_plan_adren_neb = st.selectbox("Adrenaline Action", ["Continue", "Off"], index=0, key="sel_plan_adren_neb")
+
+                chk_plan_saline_neb = st.checkbox("Neb Hypertonic Saline", key="chk_plan_saline_neb")
+                if chk_plan_saline_neb:
+                    sel_plan_saline_neb = st.selectbox("Hypertonic Saline Action", ["Continue 3%", "Off"], index=0, key="sel_plan_saline_neb")
 
             st.caption("2) Circulatory & CVS (Inotropes & MAP):")
             sel_plan_ino_action = st.selectbox("Inotropic Support Action", ["Keep Same", "Up", "Reduce", "Off"], key="sel_plan_ino_action")
@@ -3961,37 +3983,44 @@ with tab7:
     pred_regimen_summary = ""
     if chk_p_reg:
         p_ind = st.text_input("Indication", value="", key="txt_p_ind")
-        st.markdown("**Configure Step-by-Step Tapering Steps:**")
-        
-        c_s1, c_s2, c_s3 = st.columns(3)
-        with c_s1:
-            p_d1 = st.selectbox("Step 1 Dose", ["30 mg", "40 mg", "50 mg", "60 mg", "20 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d1")
-            p_f1 = st.selectbox("Step 1 Freq", ["OD", "BD", "OFF"], key="sel_p_f1")
-            p_dur1 = st.selectbox("Step 1 Duration", ["5 days", "3 days", "7 days", "10 days", "14 days"], key="sel_p_dur1")
-            if p_f1 != "OFF":
-                pred_steps_list.append(f"  - Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
+        st.markdown("**Configure Step-by-Step Tapering Steps (Select Dose: 5 mg to 80 mg | Freq: OD, BD, OFF):**")
+        pred_doses = ["5 mg", "10 mg", "15 mg", "20 mg", "25 mg", "30 mg", "35 mg", "40 mg", "45 mg", "50 mg", "60 mg", "70 mg", "80 mg"]
+        pred_freqs = ["OD", "BD", "OFF"]
+        pred_durs = ["3 days", "5 days", "7 days", "10 days", "14 days", "21 days", "1 month"]
 
-        with c_s2:
-            p_d2 = st.selectbox("Step 2 Dose", ["20 mg", "30 mg", "15 mg", "10 mg", "5 mg"], key="sel_p_d2")
-            p_f2 = st.selectbox("Step 2 Freq", ["OD", "BD", "OFF"], key="sel_p_f2")
-            p_dur2 = st.selectbox("Step 2 Duration", ["5 days", "3 days", "7 days", "10 days"], key="sel_p_dur2")
-            if p_f2 != "OFF":
-                pred_steps_list.append(f"  - Step 2: Then {p_d2} {p_f2} for {p_dur2}")
+        col_p1, col_p2, col_p3 = st.columns(3)
+        with col_p1:
+            p_d1 = st.selectbox("Step 1 Dose", pred_doses, index=5, key="sel_p_d1")
+            p_f1 = st.selectbox("Step 1 Freq", pred_freqs, index=0, key="sel_p_f1")
+            p_dur1 = st.selectbox("Step 1 Duration", pred_durs, index=1, key="sel_p_dur1")
+            if p_f1 != "OFF": pred_steps_list.append(f"  - Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
+        with col_p2:
+            p_d2 = st.selectbox("Step 2 Dose", pred_doses, index=3, key="sel_p_d2")
+            p_f2 = st.selectbox("Step 2 Freq", pred_freqs, index=0, key="sel_p_f2")
+            p_dur2 = st.selectbox("Step 2 Duration", pred_durs, index=1, key="sel_p_dur2")
+            if p_f2 != "OFF": pred_steps_list.append(f"  - Step 2: Then {p_d2} {p_f2} for {p_dur2}")
+        with col_p3:
+            p_d3 = st.selectbox("Step 3 Dose", pred_doses, index=1, key="sel_p_d3")
+            p_f3 = st.selectbox("Step 3 Freq", pred_freqs, index=0, key="sel_p_f3")
+            p_dur3 = st.selectbox("Step 3 Duration", pred_durs, index=1, key="sel_p_dur3")
+            if p_f3 != "OFF": pred_steps_list.append(f"  - Step 3: Then {p_d3} {p_f3} for {p_dur3}")
 
-        with c_s3:
-            p_d3 = st.selectbox("Step 3 Dose", ["10 mg", "15 mg", "5 mg"], key="sel_p_d3")
-            p_f3 = st.selectbox("Step 3 Freq", ["OD", "BD", "OFF"], key="sel_p_f3")
-            p_dur3 = st.selectbox("Step 3 Duration", ["5 days", "3 days", "7 days"], key="sel_p_dur3")
-            if p_f3 != "OFF":
-                pred_steps_list.append(f"  - Step 3: Then {p_d3} {p_f3} for {p_dur3}")
-
-        c_s4, c_s5 = st.columns(2)
-        with c_s4:
-            p_d4 = st.selectbox("Step 4 Dose", ["5 mg", "10 mg"], key="sel_p_d4")
-            p_f4 = st.selectbox("Step 4 Freq", ["OFF", "OD"], key="sel_p_f4")
-            p_dur4 = st.selectbox("Step 4 Duration", ["5 days", "3 days", "Then OFF"], key="sel_p_dur4")
-            if p_f4 != "OFF":
-                pred_steps_list.append(f"  - Step 4: Then {p_d4} {p_f4} for {p_dur4}")
+        col_p4, col_p5, col_p6 = st.columns(3)
+        with col_p4:
+            p_d4 = st.selectbox("Step 4 Dose", pred_doses, index=0, key="sel_p_d4")
+            p_f4 = st.selectbox("Step 4 Freq", pred_freqs, index=2, key="sel_p_f4")
+            p_dur4 = st.selectbox("Step 4 Duration", pred_durs, index=1, key="sel_p_dur4")
+            if p_f4 != "OFF": pred_steps_list.append(f"  - Step 4: Then {p_d4} {p_f4} for {p_dur4}")
+        with col_p5:
+            p_d5 = st.selectbox("Step 5 Dose", pred_doses, index=0, key="sel_p_d5")
+            p_f5 = st.selectbox("Step 5 Freq", pred_freqs, index=2, key="sel_p_f5")
+            p_dur5 = st.selectbox("Step 5 Duration", pred_durs, index=1, key="sel_p_dur5")
+            if p_f5 != "OFF": pred_steps_list.append(f"  - Step 5: Then {p_d5} {p_f5} for {p_dur5}")
+        with col_p6:
+            p_d6 = st.selectbox("Step 6 Dose", pred_doses, index=0, key="sel_p_d6")
+            p_f6 = st.selectbox("Step 6 Freq", pred_freqs, index=2, key="sel_p_f6")
+            p_dur6 = st.selectbox("Step 6 Duration", pred_durs, index=1, key="sel_p_dur6")
+            if p_f6 != "OFF": pred_steps_list.append(f"  - Step 6: Then {p_d6} {p_f6} for {p_dur6}")
 
         pred_regimen_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(pred_steps_list)
         st.text_area("Oral Prednisolone Regimen Summary Box", value=pred_regimen_summary, height=130)
@@ -4002,22 +4031,32 @@ with tab7:
     dexa_regimen_summary = ""
     if chk_d_reg:
         d_ind = st.text_input("Indication (Dexa)", value="", key="txt_d_ind")
-        st.markdown("**Configure Step-by-Step Steps:**")
-        
-        cd_1, cd_2 = st.columns(2)
-        with cd_1:
-            d_d1 = st.selectbox("Step 1 Dose (Dexa)", ["6 mg", "8 mg", "4 mg", "2 mg"], key="sel_d_d1")
-            d_f1 = st.selectbox("Step 1 Freq (Dexa)", ["OD", "BD", "OFF"], key="sel_d_f1")
-            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", ["5 days", "3 days", "7 days", "10 days"], key="sel_d_dur1")
-            if d_f1 != "OFF":
-                dexa_steps_list.append(f"  - Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
+        st.markdown("**Configure Step-by-Step Steps (Select Dose: 2 mg to 10 mg | Freq: OD, BD, OFF):**")
+        dexa_doses = ["2 mg", "4 mg", "6 mg", "8 mg", "10 mg"]
+        dexa_freqs = ["OD", "BD", "OFF"]
+        dexa_durs = ["3 days", "5 days", "7 days", "10 days", "14 days"]
 
-        with cd_2:
-            d_d2 = st.selectbox("Step 2 Dose (Dexa)", ["4 mg", "2 mg", "1 mg"], key="sel_d_d2")
-            d_f2 = st.selectbox("Step 2 Freq (Dexa)", ["OD", "OFF"], key="sel_d_f2")
-            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", ["5 days", "3 days", "Then OFF"], key="sel_d_dur2")
-            if d_f2 != "OFF":
-                dexa_steps_list.append(f"  - Step 2: Then {d_d2} {d_f2} for {d_dur2}")
+        col_d1, col_d2, col_d3, col_d4 = st.columns(4)
+        with col_d1:
+            d_d1 = st.selectbox("Step 1 Dose (Dexa)", dexa_doses, index=2, key="sel_d_d1")
+            d_f1 = st.selectbox("Step 1 Freq (Dexa)", dexa_freqs, index=0, key="sel_d_f1")
+            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur1")
+            if d_f1 != "OFF": dexa_steps_list.append(f"  - Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
+        with col_d2:
+            d_d2 = st.selectbox("Step 2 Dose (Dexa)", dexa_doses, index=1, key="sel_d_d2")
+            d_f2 = st.selectbox("Step 2 Freq (Dexa)", dexa_freqs, index=2, key="sel_d_f2")
+            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur2")
+            if d_f2 != "OFF": dexa_steps_list.append(f"  - Step 2: Then {d_d2} {d_f2} for {d_dur2}")
+        with col_d3:
+            d_d3 = st.selectbox("Step 3 Dose (Dexa)", dexa_doses, index=0, key="sel_d_d3")
+            d_f3 = st.selectbox("Step 3 Freq (Dexa)", dexa_freqs, index=2, key="sel_d_f3")
+            d_dur3 = st.selectbox("Step 3 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur3")
+            if d_f3 != "OFF": dexa_steps_list.append(f"  - Step 3: Then {d_d3} {d_f3} for {d_dur3}")
+        with col_d4:
+            d_d4 = st.selectbox("Step 4 Dose (Dexa)", dexa_doses, index=0, key="sel_d_d4")
+            d_f4 = st.selectbox("Step 4 Freq (Dexa)", dexa_freqs, index=2, key="sel_d_f4")
+            d_dur4 = st.selectbox("Step 4 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur4")
+            if d_f4 != "OFF": dexa_steps_list.append(f"  - Step 4: Then {d_d4} {d_f4} for {d_dur4}")
 
         dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
         st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
@@ -4116,13 +4155,27 @@ with tab7:
 with tab8:
     globals().update(_get_export_context(st.session_state))
     st.header("6. Final Review & Export Options")
+
+    st.markdown("### 📄 Select Export Document / Summary Format")
+    sel_summary_format = st.selectbox(
+        "Select Export Format matching your required clinical documentation:",
+        [
+            "1. AIM Discharge Summary for EHR Hospital",
+            "2. First Ward Review Note (Admission Round)",
+            "3. Follow-Up / Predischarge Ward Review Note",
+            "4. Clinical Consultation / Referral Letter"
+        ],
+        key="sel_summary_format"
+    )
+    st.caption("⚡ The generated preview, copyable plain text, Word (.docx), and PDF (.pdf) exports below will automatically format according to your selected document style!")
+
     st.subheader("AIM Rapid Review Clinic & Follow-Up Plan")
     aim_clinic_plan = st.text_area("AIM Clinic Appointment & Issues to Review/Plan", value="", key="txt_aim_clinic_plan", placeholder="e.g. Review symptoms, fluid balance, repeat renal profile & electrolytes in 2 weeks")
     
     st.markdown("#### 📅 Follow-Up (FUP) & TCA Appointment Dates")
     c_tca1, c_tca2 = st.columns(2)
     with c_tca1:
-        dt_tca_kk = st.date_input("Klinik Kesihatan (KK) TCA Date", value=None, format="DD/MM/YYYY", key="dt_tca_kk")
+        txt_tca_kk = st.text_input("Klinik Kesihatan (KK) TCA / Follow-Up Details", value="", key="txt_tca_kk", placeholder="e.g. TCA KK in 3/12, FBC & RP review in 2 weeks")
         
         txt_tca_subspec_name = st.text_input("Subspecialty Clinic Name/Type (e.g. Cardio / Nephro / Resp)", value="", key="txt_tca_subspec_name", placeholder="e.g. Cardiology / Echo Clinic")
         dt_tca_subspec = st.date_input("Subspecialty Clinic TCA Date", value=None, format="DD/MM/YYYY", key="dt_tca_subspec")
@@ -4206,24 +4259,90 @@ with tab8:
     if dialysis_needed == 'Yes':
         dial_str += f" (Mode: {dialysis_mode if dialysis_mode else 'N/A'}, Accum UF: {uf_vol_val} mL, Recovery: {renal_recovery if renal_recovery else 'N/A'})"
 
-    summary_text = (
-        "================================================================================\n"
-        " ACUTE INTERNAL MEDICINE — WARD FIRST REVIEW / DISCHARGE SUMMARY\n"
-        "================================================================================\n\n"
+    sel_summary_format = st.session_state.get("sel_summary_format", "1. AIM Discharge Summary for EHR Hospital")
 
-        "[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]\n"
-        f"Patient Name: {patient_name or 'NIL'}    RN/MRN: {rn_mrn or 'NIL'}\n"
-        f"IC/Passport: {ic_passport or 'NIL'}    Age/Sex: {age_sex or 'NIL'}\n"
-        f"Admission Date: {adm_date or 'NIL'}    Discharge Date: {dis_date or 'NIL'}\n"
-        f"Referral Source: {referral_place or 'NIL'} {f'({referral_other})' if referral_other else ''}\n"
-        f"Ward/Bed: {ward_bed or 'NIL'}    Attending Team: {attending_dr or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''}\n"
-        f"Subspecialty Team: {subspec_team or 'NIL'}\n"
-        f"Contact No: {contact_num or 'NIL'}    Caretaker: {caretaker or 'NIL'}\n"
-        f"Address: {address or 'NIL'}\n\n"
-
-        "[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]\n"
-        "Primary / Acute Discharge Diagnoses:\n"
-    )
+    if "2. First Ward Review" in sel_summary_format:
+        summary_text = (
+            "================================================================================\n"
+            f" WARD FIRST REVIEW [{str_first if str_first else 'ADMISSION DAY'}]\n"
+            "================================================================================\n\n"
+            f"Patient Name: {patient_name or 'NIL'} | RN/MRN: {rn_mrn or 'NIL'} | Ward/Bed: {ward_bed or 'NIL'}\n"
+            f"Attending MO: {mo_name1 or 'NIL'} | Specialist In-Charge: {vmo_name or 'Dr Carmen Koay Gaik Bee'}\n"
+            "--------------------------------------------------------------------------------\n\n"
+            "• 1. Problem List & History:\n"
+            f"{_get_active_problem_list_summary(st.session_state) or 'Nil active acute problems selected'} | Hx: {ss.get('txt_history', '').strip() or 'NIL'}\n\n"
+            "• 2. VS & Hemodynamics:\n"
+            f"HR {ss.get('num_hr_bpm', 0)} bpm ({ss.get('sel_pulse_vol', 'Normal')}, {ss.get('sel_pulse_rhythm', 'Regular')})\n"
+            f"BP {ss.get('num_sbp_mmHg', 0)}/{ss.get('num_dbp_mmHg', 0)} mmHg (MAP {calc_map} mmHg, Shock Index {calc_shock_index})\n"
+            f"RR {ss.get('num_rr_min', 0)}/min ({', '.join(ss.get('mult_resp_pattern', ['Normal'])) if isinstance(ss.get('mult_resp_pattern'), list) else 'Normal'})\n"
+            f"SpO2 {ss.get('num_spo2_pct', 0)}% (FiO2 {ss.get('num_fio2_pct', 21)}%, P/F {calc_pf_ratio}, ROX {calc_rox_index})\n"
+            f"pH {ss.get('num_abg_ph', 7.40)}, Periphery: {ss.get('sel_pt_color', 'Pink')}\n"
+            f"GCS {ss.get('num_gcs_score', 15)}/15 ({ss.get('sel_gcs_loc', 'Active / Alert')}), CRT {ss.get('num_crt_sec', 0.0)}s, Lactate {ss.get('num_serum_lactate', 0.0)} mmol/L | DXT: {ss.get('txt_dxt', '') or 'NIL'}, Ketone: {ss.get('txt_ketone', '') or 'NIL'}, U/O: {ss.get('txt_uo', '') or 'NIL'}\n\n"
+            f"• 3. Admission POCUS & Diagnostics:\n"
+            f"Cardiac: {ss.get('txt_pocus_heart', '') or 'EF normal'} | Lung: LUS {ss.get('num_lus_score', 0)} ({ss.get('txt_pocus_lung', '') or 'A-lines'}) | Vessels: IVC {ss.get('num_ivc_diam', 1.8)}cm ({ss.get('sel_ivc_coll', 'Collapsible >50%')})\n"
+            f"Interpretation: {ss.get('txt_interp_fluid_hemo_status', '') or 'Euvolemic'} | Master Impression: {ss.get('txt_overall_interpretation', '') or 'NIL'}\n\n"
+            f"• 4. Resuscitation Directive & Ceiling of Care:\n"
+            f"Directive: {resus_code_selected or 'Full Code'} | Notes: {resus_notes or 'Full active ward management'}\n\n"
+            f"• 5. Planned Repeat Investigations & Imaging:\n"
+            f"Selected Labs: {ss.get('txt_plan_ix_special', '') or 'Routine Labs'} | Imaging: {ss.get('txt_plan_img_remarks', '') or 'Routine CXR'}\n\n"
+            "• 6. Ward Round Management Plan:\n"
+            f"A. Acute Plan: Respiratory: {p_resp or 'Prop up patient'} | Circulatory: {p_cvs or 'Inotropes off'} | Fluid: {p_fluid or 'Aim neutral'} | ABX: {p_abx or 'Cont ABX'}\n"
+            f"B. Long Term / Discharge Plan: Target Discharge Date: {plan_dis_date if plan_dis_date else 'KIV stability'} | Follow-Up: {plan_dis_fup}\n\n"
+        )
+    elif "4. Clinical Consultation" in sel_summary_format:
+        summary_text = (
+            "================================================================================\n"
+            " CLINICAL CONSULTATION / REFERRAL LETTER\n"
+            "================================================================================\n\n"
+            f"Target Facility / Clinic: {ss.get('txt_ref_facility', '') or 'Specialist Clinic'}\n"
+            f"Receiving Specialist / Dept: {ss.get('txt_ref_dept', '') or 'Attending Specialist'}\n"
+            f"Urgency Level: {ss.get('sel_ref_urgency', 'Routine')} | Date of Referral: {dis_date or 'N/A'}\n\n"
+            f"Primary Reason for Referral & Clinical Question:\n"
+            f"{ss.get('txt_ref_reason', '').strip() or 'Clinical consultation and management recommendation'}\n\n"
+            "--------------------------------------------------------------------------------\n"
+            "[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]\n"
+            f"Patient Name: {patient_name or 'NIL'}    RN/MRN: {rn_mrn or 'NIL'}\n"
+            f"IC/Passport: {ic_passport or 'NIL'}    Age/Sex: {age_sex or 'NIL'}\n"
+            f"Admission Date: {adm_date or 'NIL'}    Discharge Date: {dis_date or 'NIL'}\n"
+            f"Referral Source: {referral_place or 'NIL'} {f'({referral_other})' if referral_other else ''}\n"
+            f"Ward/Bed: {ward_bed or 'NIL'}    Attending Team: {attending_dr or 'NIL'}\n"
+            f"Subspecialty Team: {subspec_team or 'NIL'}\n"
+            f"Contact No: {contact_num or 'NIL'}    Caretaker: {caretaker or 'NIL'}\n"
+            f"Address: {address or 'NIL'}\n\n"
+            "[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]\n"
+            "Primary / Acute Discharge Diagnoses:\n"
+        )
+    elif "3. Follow-Up" in sel_summary_format:
+        summary_text = (
+            "================================================================================\n"
+            " ACUTE INTERNAL MEDICINE — PREDISCHARGE & FOLLOW-UP WARD REVIEW NOTE\n"
+            "================================================================================\n\n"
+            "[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]\n"
+            f"Patient Name: {patient_name or 'NIL'}    RN/MRN: {rn_mrn or 'NIL'}\n"
+            f"IC/Passport: {ic_passport or 'NIL'}    Age/Sex: {age_sex or 'NIL'}\n"
+            f"Admission Date: {adm_date or 'NIL'}    Discharge Date: {dis_date or 'NIL'}\n"
+            f"Referral Source: {referral_place or 'NIL'} {f'({referral_other})' if referral_other else ''}\n"
+            f"Ward/Bed: {ward_bed or 'NIL'}    Attending Team: {attending_dr or 'NIL'}\n\n"
+            "[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]\n"
+            "Primary / Acute Discharge Diagnoses:\n"
+        )
+    else:
+        summary_text = (
+            "================================================================================\n"
+            " ACUTE INTERNAL MEDICINE — EHR HOSPITAL DISCHARGE SUMMARY\n"
+            "================================================================================\n\n"
+            "[ 1. PATIENT DEMOGRAPHICS & WARD METADATA ]\n"
+            f"Patient Name: {patient_name or 'NIL'}    RN/MRN: {rn_mrn or 'NIL'}\n"
+            f"IC/Passport: {ic_passport or 'NIL'}    Age/Sex: {age_sex or 'NIL'}\n"
+            f"Admission Date: {adm_date or 'NIL'}    Discharge Date: {dis_date or 'NIL'}\n"
+            f"Referral Source: {referral_place or 'NIL'} {f'({referral_other})' if referral_other else ''}\n"
+            f"Ward/Bed: {ward_bed or 'NIL'}    Attending Team: {attending_dr or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''}\n"
+            f"Subspecialty Team: {subspec_team or 'NIL'}\n"
+            f"Contact No: {contact_num or 'NIL'}    Caretaker: {caretaker or 'NIL'}\n"
+            f"Address: {address or 'NIL'}\n\n"
+            "[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]\n"
+            "Primary / Acute Discharge Diagnoses:\n"
+        )
 
     has_primary = False
     if p_ccf: summary_text += "• Decompensated Heart Failure\n"; has_primary = True
@@ -4474,7 +4593,16 @@ with tab8:
         section.right_margin = Inches(0.8)
 
         p_title = doc.add_paragraph()
-        run_t = p_title.add_run("ACUTE INTERNAL MEDICINE — RAPID REVIEW CLINIC DISCHARGE SUMMARY")
+        fmt_sel = st.session_state.get("sel_summary_format", "1. AIM Discharge Summary")
+        if "2. First Ward" in fmt_sel:
+            t_str = "ACUTE INTERNAL MEDICINE — FIRST WARD REVIEW NOTE"
+        elif "3. Follow-Up" in fmt_sel:
+            t_str = "ACUTE INTERNAL MEDICINE — PREDISCHARGE & FOLLOW-UP WARD REVIEW NOTE"
+        elif "4. Clinical Consultation" in fmt_sel:
+            t_str = "CLINICAL CONSULTATION / REFERRAL LETTER"
+        else:
+            t_str = "ACUTE INTERNAL MEDICINE — EHR HOSPITAL DISCHARGE SUMMARY"
+        run_t = p_title.add_run(t_str)
         run_t.bold = True
         run_t.font.size = Pt(14)
         run_t.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
@@ -4799,7 +4927,16 @@ with tab8:
         )
 
         story = []
-        story.append(Paragraph("ACUTE INTERNAL MEDICINE — RAPID REVIEW CLINIC DISCHARGE SUMMARY", title_style))
+        fmt_sel = st.session_state.get("sel_summary_format", "1. AIM Discharge Summary")
+        if "2. First Ward" in fmt_sel:
+            t_str = "ACUTE INTERNAL MEDICINE — FIRST WARD REVIEW NOTE"
+        elif "3. Follow-Up" in fmt_sel:
+            t_str = "ACUTE INTERNAL MEDICINE — PREDISCHARGE & FOLLOW-UP WARD REVIEW NOTE"
+        elif "4. Clinical Consultation" in fmt_sel:
+            t_str = "CLINICAL CONSULTATION / REFERRAL LETTER"
+        else:
+            t_str = "ACUTE INTERNAL MEDICINE — EHR HOSPITAL DISCHARGE SUMMARY"
+        story.append(Paragraph(t_str, title_style))
         story.append(Spacer(1, 4))
 
         # Section 1
