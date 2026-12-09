@@ -395,15 +395,21 @@ def _on_click_copy_live(text_key):
 
     ino_needed = st.session_state.get('sel_inotropes_needed', 'No')
     ino_list = st.session_state.get('mult_inotropes_ward', [])
-    ino_str = ", ".join(ino_list) if isinstance(ino_list, list) and ino_list else ""
+    ino_str = ", ".join([x for x in ino_list if x != 'Nil / None']) if isinstance(ino_list, list) and ino_list else ""
     ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
-    calc_ino_dose = st.session_state.get('num_inp_wt_dose', None)
-    calc_ino_rate = st.session_state.get('num_inp_rate_val', None)
+    ino_max_dose = st.session_state.get('txt_inotropes_max_dose', '').strip() or st.session_state.get('txt_plan_ino_final_dose', '').strip() or st.session_state.get('num_inp_wt_dose', '')
+    ino_max_rate = st.session_state.get('txt_inotropes_max_rate', '').strip() or st.session_state.get('num_inp_rate_val', '')
 
     ino_details = []
     if ino_str: ino_details.append(ino_str)
-    if calc_ino_dose is not None and calc_ino_dose > 0: ino_details.append(f"{calc_ino_dose} mcg/kg/min")
-    if calc_ino_rate is not None and calc_ino_rate > 0: ino_details.append(f"{calc_ino_rate} mL/hr")
+    if ino_max_dose and str(ino_max_dose) != '0' and str(ino_max_dose) != '0.0':
+        dose_str = str(ino_max_dose)
+        if not any(u in dose_str for u in ['mcg', 'mg', 'u']): dose_str += " mcg/kg/min"
+        ino_details.append(dose_str)
+    if ino_max_rate and str(ino_max_rate) != '0' and str(ino_max_rate) != '0.0':
+        rate_str = str(ino_max_rate)
+        if not any(u in rate_str for u in ['mL', 'ml', 'hr']): rate_str += " mL/hr"
+        ino_details.append(rate_str)
     if ino_rem: ino_details.append(f"({ino_rem})")
 
     ino_full_summary = " | ".join(ino_details) if ino_details else ""
@@ -1974,6 +1980,22 @@ with tab3:
         int_inotropes = st.text_input("Inotropes / Vasopressors", value="", key="txt_int_inotropes")
         int_inotropes_acute_remarks = st.text_input("Inotropes / Vasopressors Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
 
+    st.markdown("---")
+    st.markdown("#### 🫁 Highest Oxygen Therapy During Admission")
+    col_ho1, col_ho2 = st.columns(2)
+    with col_ho1:
+        sel_max_o2 = st.selectbox(
+            "Highest Oxygen Modality",
+            ["Room Air", "Nasal Cannula (NC)", "Venturi Mask", "High Flow Mask (HFM)", "High Flow Nasal Cannula (HFNC)", "Non-Invasive Ventilation (NIV / BiPAP / CPAP)", "Mechanical Ventilation (EETT / Intubated)"],
+            key="sel_max_o2"
+        )
+        txt_max_fio2 = st.text_input("Highest FiO2 / Flow Rate", value="", key="txt_max_fio2", placeholder="e.g. 60%, 40L/min, 15L/min, 21%")
+        txt_o2_duration = st.text_input("Duration at Highest Oxygenation", value="", key="txt_o2_duration", placeholder="e.g. 2 days, 24 hours")
+
+    with col_ho2:
+        sel_o2_conc = st.selectbox("Oxygen Concentrator / Domiciliary O2 Needed on Discharge?", ["No", "Yes"], key="sel_o2_conc")
+        txt_o2_conc_dur = st.text_input("Concentrator Flow & Duration Details", value="", key="txt_o2_conc_dur", placeholder="e.g. NC 2L/min overnight, 2L/min PRN")
+
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
         mult_ed_pocus_by = st.multiselect("Scan Performed By (Select all that apply)", ["Med", "ED", "Anest", "Surg", "Ortho", "O&G", "Others"], default=["ED"], key="mult_ed_pocus_by")
@@ -3112,7 +3134,13 @@ with tab6:
         st.subheader("🚑 Section 8: Inotropic / Vasopressor Support & Interactive Calculator")
         sel_inotropes_needed = st.selectbox("Inotropes / Vasopressors Required in Ward?", ["No", "Yes"], key="sel_inotropes_needed")
         if sel_inotropes_needed == "Yes":
-            mult_inotropes_ward = st.multiselect("Inotropes / Vasopressors Required in Ward", ["Nil / None", "IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine", "IV Milrinone", "IV Isoprenaline"], key="mult_inotropes_ward")
+            mult_inotropes_ward = st.multiselect("Highest Inotropes / Vasopressors Required in Ward", ["Nil / None", "IV Noradrenaline", "IV Dobutamine", "IV Vasopressin", "IV Adrenaline", "IV Dopamine", "IV Milrinone", "IV Isoprenaline"], key="mult_inotropes_ward")
+
+            c_ino_d1, c_ino_d2 = st.columns(2)
+            with c_ino_d1:
+                txt_inotropes_max_dose = st.text_input("Highest Inotrope Dosage (mcg/kg/min)", value="", key="txt_inotropes_max_dose", placeholder="e.g. 0.2 mcg/kg/min")
+            with c_ino_d2:
+                txt_inotropes_max_rate = st.text_input("Highest Infusion Pump Rate (mL/hr)", value="", key="txt_inotropes_max_rate", placeholder="e.g. 8 mL/hr")
 
             col_ino1, col_ino2 = st.columns(2)
             with col_ino1:
@@ -4201,9 +4229,24 @@ with tab8:
     ]
 
     # Inotropes string helper
-    inotropes_str = ", ".join(inotropes_ward) if inotropes_ward else "Nil in ward"
-    if inotropes_remarks:
-        inotropes_str += f" ({inotropes_remarks})"
+    ino_max_dose = ss.get('txt_inotropes_max_dose', '').strip() or ss.get('txt_plan_ino_final_dose', '').strip() or ss.get('num_inp_wt_dose', '')
+    ino_max_rate = ss.get('txt_inotropes_max_rate', '').strip() or ss.get('num_inp_rate_val', '')
+    ino_items = []
+    if isinstance(inotropes_ward, list):
+        active_inos = [x for x in inotropes_ward if x and x != 'Nil / None']
+        if active_inos: ino_items.append(", ".join(active_inos))
+    elif inotropes_ward and str(inotropes_ward) != 'Nil / None':
+        ino_items.append(str(inotropes_ward))
+    if ino_max_dose and str(ino_max_dose) != '0' and str(ino_max_dose) != '0.0':
+        dose_str = str(ino_max_dose)
+        if not any(u in dose_str for u in ['mcg', 'mg', 'u']): dose_str += " mcg/kg/min"
+        ino_items.append(dose_str)
+    if ino_max_rate and str(ino_max_rate) != '0' and str(ino_max_rate) != '0.0':
+        rate_str = str(ino_max_rate)
+        if not any(u in rate_str for u in ['mL', 'ml', 'hr']): rate_str += " mL/hr"
+        ino_items.append(rate_str)
+    if inotropes_remarks: ino_items.append(f"({inotropes_remarks})")
+    inotropes_str = " | ".join(ino_items) if ino_items else "Nil in ward"
 
     # Format Standard Ward Care Summary
     so_summary_items = []
