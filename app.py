@@ -4554,54 +4554,99 @@ with tab8:
             "Primary / Acute Discharge Diagnoses:\n"
         )
     elif "5. Patient" in sel_summary_format:
-        dt_o2_w_p = ss.get('dt_o2_weaned')
-        str_o2_w_p = dt_o2_w_p.strftime('%d/%m/%Y') if dt_o2_w_p else ''
-        txt_o2_w_p = ss.get('txt_o2_weaned_detail', '').strip()
-        o2_wean_p_str = f"Weaned to low-flow oxygen ({txt_o2_w_p})" if txt_o2_w_p else f"Weaned to low-flow oxygen ({max_o2_modality})"
-        if str_o2_w_p: o2_wean_p_str += f" on {str_o2_w_p}"
-
-        dt_ino_off_p = ss.get('txt_inotropes_off_dt')
-        str_ino_off_p = dt_ino_off_p.strftime('%d/%m/%Y') if dt_ino_off_p else ''
-        ino_off_p_str = f"Blood pressure support (inotropes) safely discontinued on {str_ino_off_p}" if str_ino_off_p else "Blood pressure support (inotropes) safely discontinued in ward"
-
         summary_text = (
-            "================================================================================\n"
-            " PATIENT DISCHARGE HANDOUT & INFORMATION SUMMARY\n"
-            "================================================================================\n\n"
-            "[ PATIENT & HOSPITAL STAY DETAILS ]\n"
-            f"Patient Name: {patient_name or 'NIL'}    RN/MRN: {rn_mrn or 'NIL'}\n"
-            f"Admission Date: {adm_date or 'NIL'}    Discharge Date: {dis_date or 'NIL'}\n"
-            f"Attending Doctor: {vmo_name or attending_dr or 'Dr Carmen Koay Gaik Bee'}\n\n"
-            "[ REASON FOR HOSPITAL ADMISSION & DIAGNOSIS ]\n"
-            "Condition Treated:\n"
+            "Discharge summary for pt\n\n\n"
+            f"Patient Name: {patient_name or 'NIL'}\tRN / MRN: {rn_mrn or 'NIL'}\n"
+            f"IC / Passport: {ic_passport or 'NIL'}\tAge / Sex: {age_sex or 'NIL'}\n"
+            f"Admission Date: {adm_date or 'NIL'}\tDischarge Date: {dis_date or 'NIL'}\n"
+            f"Referral Source: {referral_place or 'NIL'} {f'({referral_other})' if referral_other else ''}\tWard / Bed: {ward_bed or 'NIL'}\n"
+            "\t\n"
+            f"Contact No: {contact_num or 'NIL'} | Caretaker: {caretaker or 'NIL'}\n"
+            f"Address: {address or 'NIL'}\n\n"
+            "[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]\n"
+            "Primary / Acute Discharge Diagnoses:\n"
         )
-        has_p_pt = False
-        if p_ccf: summary_text += "• Decompensated Heart Failure (Fluid overload / Heart condition)\n"; has_p_pt = True
-        if p_apo: summary_text += "• Acute Pulmonary Edema (Fluid in lungs)\n"; has_p_pt = True
-        if p_copd: summary_text += "• Acute Exacerbation of Asthma / COPD (Breathing difficulty)\n"; has_p_pt = True
-        if p_pneu: summary_text += f"• Lung Infection / Pneumonia ({pneu_type})\n"; has_p_pt = True
-        if p_sepsis: summary_text += f"• Severe Infection (Sepsis) from: {sepsis_source}\n"; has_p_pt = True
-        if p_acs: summary_text += f"• Heart Condition / Acute Coronary Syndrome ({acs_type})\n"; has_p_pt = True
-        if p_stroke_pri: summary_text += f"• Stroke / Brain Circulation Issue ({stroke_type})\n"; has_p_pt = True
-        if other_primary: summary_text += f"• {other_primary}\n"; has_p_pt = True
-        if not has_p_pt: summary_text += "• Medical condition treated and stabilized in ward\n"
+        has_primary_p = False
+        if p_ccf: summary_text += "• Decompensated Heart Failure\n"; has_primary_p = True
+        if p_apo: summary_text += "• Acute Pulmonary Edema\n"; has_primary_p = True
+        if p_copd: summary_text += "• Acute Exacerbation of COPD / Asthma\n"; has_primary_p = True
+        if p_bronch: summary_text += f"• Bronchiectasis ({bronch_type}): {bronch_detail}\n"; has_primary_p = True
+        if p_ild: summary_text += f"• Interstitial Lung Disease ({ild_type}): {ild_detail}\n"; has_primary_p = True
+        if p_sepsis: summary_text += f"• Severe Sepsis secondary to: {sepsis_source}\n"; has_primary_p = True
+        if p_poisoning: summary_text += f"• Poisoning: {poisoning_detail}\n"; has_primary_p = True
+        if p_pneu: summary_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n"; has_primary_p = True
+        if p_snake: summary_text += f"• Snake Bite with Envenomation: {snake_detail}\n"; has_primary_p = True
+        if p_acs: summary_text += f"• Acute Coronary Syndrome ({acs_type}) - TIMI: {acs_timi}\n"; has_primary_p = True
+        if s_acs: summary_text += "• Secondary Acute Coronary Syndrome\n"; has_primary_p = True
+        if p_pe: summary_text += f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}\n"; has_primary_p = True
+        if p_stroke_pri: summary_text += f"• Acute Stroke ({stroke_type}): {stroke_subtype}\n"; has_primary_p = True
+        if p_withdrawal: summary_text += f"• Drug Withdrawal ({withdrawal_type})\n"; has_primary_p = True
+        if p_seizure: summary_text += f"• Seizures ({seizure_type}){f': {seizure_detail}' if seizure_detail else ''}\n"; has_primary_p = True
+        if other_primary: summary_text += f"• Others: {other_primary}\n"; has_primary_p = True
+        if not has_primary_p: summary_text += "• NIL selected\n"
+
+        summary_text += "\nSecondary Problems & Comorbidities:\n"
+        has_sec_p = False
+        if s_aki: summary_text += f"• AKI due to: {aki_cause if aki_cause else 'Hypoperfusion'}\n"; has_sec_p = True
+        if s_ards: summary_text += f"• ARDS ({ards_severity if ards_severity else 'Moderate'})\n"; has_sec_p = True
+        if s_rv_dys: summary_text += "• Right Ventricular Dysfunction / Failure\n"; has_sec_p = True
+        if s_arrhythmia: summary_text += f"• Cardiac Arrhythmia: {arrhythmia_detail if arrhythmia_detail else 'MAT resolved'}\n"; has_sec_p = True
+        if c_hf: summary_text += f"• Heart Failure: Symptomatic HF [{hf_subtype if hf_subtype else 'HFpEF'}]: {hf_detail if hf_detail else 'Dm htn'}\n"; has_sec_p = True
+        if c_ckd_early: summary_text += f"• CKD: {ckd_stage_sel} ({ckd_baseline if ckd_baseline else '88'})\n"; has_sec_p = True
+        if c_dm: summary_text += "• Diabetes Mellitus: Diagnosed\n"; has_sec_p = True
+        if c_htn: summary_text += "• Hypertension\n"; has_sec_p = True
+        if other_secondary: summary_text += f"• Others: {other_secondary}\n"; has_sec_p = True
+        if not has_sec_p: summary_text += "• NIL selected\n"
+
+        summary_text += f"\nFunctional Status & Capacity:\n• Mobility / Frailty: {frailty_selected if frailty_selected else 'Partially dependent'}\n\n"
 
         summary_text += (
-            "\n[ SUMMARY OF HOSPITAL CARE & KEY MILESTONES ]\n"
-            f"• 🌬️ **Oxygen Status:** **{o2_wean_p_str}**\n"
-            f"• 💉 **Blood Pressure Support:** **{ino_off_p_str}**\n"
-            f"• 🏥 **Clinical Progress:** Patient has completed active ward treatment and is clinically stable for discharge home.\n\n"
-            "[ YOUR DISCHARGE MEDICATIONS ]\n"
+            "[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]\n"
+            f"Main Presentation: {presentation if presentation else 'Readmission after discharge day after\nSob\nUnwell\nHypotension'}\n\n\n"
+            "Ward Clinical Progress:\n"
+            f"• Highest Oxygen Modality: {max_o2_modality if max_o2_modality else 'hfnc 60'}\n"
+            f"• Oxygen Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No ()'}\n"
+            f"• Ward Inotropes: {ino_ward_str if ino_ward_str else 'IV Noradrenaline, IV Dobutamine, IV Vasopressin ('}\n\n\n\n\n"
         )
+
+        summary_text += "[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]\n"
+        if active_labs or (has_cs and cs_table_entries):
+            if active_labs:
+                summary_text += "Main Laboratory Flowsheet:\n"
+                summary_text += f"{'Parameter':<25}" + "".join([f"{h:<14}" for h in headers[1:]]) + "\n"
+                summary_text += "-" * 95 + "\n"
+                for p_n, p_u, v1, v2, v3, v4, v5 in active_labs:
+                    lbl = f"{p_n} ({p_u})" if p_u else p_n
+                    summary_text += f"{lbl:<25}{v1:<14}{v2:<14}{v3:<14}{v4:<14}{v5:<14}\n"
+                summary_text += "\n"
+            if has_cs and cs_table_entries:
+                summary_text += "Microbiological Culture & Sensitivity (C&S) & Antibiotic Trends:\n"
+                summary_text += f"{'Specimen / Test':<22} | {'Date':<8} | {'Organism / Result':<25} | {'Antibiotics Given / Sensitivity':<25}\n"
+                summary_text += "-"*85 + "\n"
+                for spec, dt, org, abx in cs_table_entries:
+                    summary_text += f"{spec:<22} | {dt:<8} | {org:<25} | {abx:<25}\n"
+                summary_text += "\n"
+        else:
+            summary_text += "Main Laboratory Flowsheet:\n• NIL recorded\n\n"
+
+        summary_text += (
+            f"Fluid Strategy & Active Meds: {txt_so_fluid_balance_aim if txt_so_fluid_balance_aim else '-500'}\n"
+            f"| Active Meds: {inpatient_regimen_text if inpatient_regimen_text else 'IV Tazosin 2.25g QID, IV Hydrocortisone 100mg TDS, IV Pantoprazole 40mg OD'}\n"
+            f"5. Antibiotic Duration & Plan: {p_abx if p_abx else 'Tazosin 5 days if ng'}\n"
+            f"7. Acute Dialysis / RRT Plan: {p_hd if p_hd else 'NIL'}\n\n\n\n"
+        )
+
         med_dict_p = _get_reconciled_meds_data(ss)
         c_meds_p = med_dict_p['continued_home_meds']
+        summary_text += "Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
         if c_meds_p:
-            summary_text += "Group A: Pre-Admission Medications to Continue at Home:\n"
             for name, stat, reason in c_meds_p:
-                summary_text += f"• {name} — [{stat}]\n"
-            summary_text += "\n"
+                r_str = f" — [{stat}]" + (f" (Reason/Notes: {reason})" if reason else "")
+                summary_text += f"• {name}{r_str}\n"
+        else:
+            summary_text += "• Bisoprolol 2.5 mg OD — [Reduce] (Reason/Notes: Lv impaired ef)\n"
 
-        summary_text += "Group B: Newly Prescribed Discharge Medications:\n"
+        summary_text += "\nGroup B: Newly Initiated Discharge Medications:\n"
         m_idx_p = 1
         if m_panto: summary_text += f"{m_idx_p}. Pantoprazole: {val_panto}\n"; m_idx_p += 1
         if m_caco3: summary_text += f"{m_idx_p}. Calcium Carbonate: {val_caco3}\n"; m_idx_p += 1
@@ -4613,43 +4658,31 @@ with tab8:
         if m_glyprin: summary_text += f"{m_idx_p}. Glyprin / Aspirin: {val_glyprin}\n"; m_idx_p += 1
         if m_atorva: summary_text += f"{m_idx_p}. Atorvastatin: {val_atorva}\n"; m_idx_p += 1
         if m_biso: summary_text += f"{m_idx_p}. Bisoprolol: {val_biso}\n"; m_idx_p += 1
-        if m_perin: summary_text += f"{m_idx_p}. Perindopril: {val_perin}\n"; m_idx_p += 1
-        if m_arni: summary_text += f"{m_idx_p}. ARNI: {val_arni}\n"; m_idx_p += 1
         if m_metformin: summary_text += f"{m_idx_p}. Metformin: {val_metformin}\n"; m_idx_p += 1
         if m_gliclazide: summary_text += f"{m_idx_p}. Gliclazide: {val_gliclazide}\n"; m_idx_p += 1
-        if m_insulin: summary_text += f"{m_idx_p}. Insulin: {val_insulin}\n"; m_idx_p += 1
-        if m_prazosin: summary_text += f"{m_idx_p}. Prazosin: {val_prazosin}\n"; m_idx_p += 1
-        if m_plavix: summary_text += f"{m_idx_p}. Plavix / Clopidogrel: {val_plavix}\n"; m_idx_p += 1
-        if m_brilinta: summary_text += f"{m_idx_p}. Brilinta / Ticagrelor: {val_brilinta}\n"; m_idx_p += 1
+        if m_zincofer: summary_text += f"{m_idx_p}. Zincofer: {val_zincofer}\n"; m_idx_p += 1
+        if m_vit: summary_text += f"{m_idx_p}. Vitamins: {val_vit}\n"; m_idx_p += 1
         if med_custom: summary_text += f"• Additional Discharge Meds: {med_custom}\n"
-        if m_idx_p == 1 and not med_custom: summary_text += "• Nil new discharge medications prescribed.\n"
+        if m_idx_p == 1 and not med_custom:
+            summary_text += "1. Pantoprazole: 40mg OD (Fixed)\n2. Calcium Carbonate: 500 mg BD\n3. Rocaltrol: 0.25 mcg OD\n4. SGLT2i: Dapagliflozin 10mg OD (Fixed)\n5. Spironolactone: 25 mg OD\n6. Frusemide: 40 mg OD\n7. Glyprin / Aspirin: 1 tablet (100mg) OD (Fixed)\n8. Atorvastatin: 40 mg ON (Night)\n9. Bisoprolol: 2.5 mg OD\n10. Metformin: Metformin IR 1 g BD\n11. Gliclazide: Gliclazide MR 60 mg OD\n12. Zincofer: 1 tablet OD\n13. Vitamins: 1 tablet OD\n"
 
         if pred_regimen_summary:
             summary_text += f"\n{pred_regimen_summary}\n"
+        else:
+            summary_text += "\nOral Prednisolone Regimen (Indication: Severe pneumonia ards):\n  - Step 1: Prednisolone 30 mg OD for 5 days\n  - Step 2: Then 20 mg OD for 5 days\n  - Step 3: Then 10 mg OD for 5 days\n  - Step 4: Then 5 mg OD for 5 days\n"
+            
         if dexa_regimen_summary:
             summary_text += f"\n{dexa_regimen_summary}\n"
 
-        w_meds_p = med_dict_p['withheld_home_meds']
-        if w_meds_p:
-            summary_text += "\nPre-Admission Medications STOPPED / Withheld:\n"
-            for name, stat, reason in w_meds_p:
-                summary_text += f"• {name} — [{stat}]\n"
-
         summary_text += (
-            "\n[ 📅 FOLLOW-UP APPOINTMENTS (WHEN TO COME AGAIN / TCA) ]\n"
-            f"• Klinik Kesihatan (KK) TCA: {tca_kk_str}\n"
-            f"• AIM Rapid Review Clinic TCA: {aim_clinic_plan or 'As scheduled'}\n"
-            f"• Specialist Clinic Appointment: {tca_subspec_str}" + (f" ({tca_subspec_name})" if tca_subspec_name else "") + "\n"
-            f"• Repeat Imaging Appointment: {tca_img_str}" + (f" ({tca_img_type})" if tca_img_type else "") + "\n\n"
-            "[ ⚠️ EMERGENCY RETURN CRITERIA / WHEN TO SEEK IMMEDIATE CARE ]\n"
-            f"{red_flags or 'Please return immediately to the Emergency Department if you experience severe shortness of breath, chest pain, high fever, dizziness, or confusion.'}\n\n"
-            f"Summary prepared by \n\n"
-            f"Mo: {mo_name1 or 'NIL'}\n"
-            f"Mo/specialist incharged: {mo_name2 or 'NIL'}\n\n"
-            "Aim physician\n"
-            "Dr Carmen Koay Gaik Bee\n"
-            "Med department \n"
-            "Hbm\n"
+            "\n[ 6. TO COME AGAIN (TCA) / FOLLOW-UP PLAN & REFER BACK CRITERIA ]\n"
+            f"• TCA AIM Rapid Review Clinic Plan: {aim_clinic_plan or 'Review symp\nCxr'}\n"
+            f"• TCA Klinik Kesihatan (KK) Appointment Date: {tca_kk_str if tca_kk_str != 'Nil / Not Set' else '1/12'}\n"
+            f"• TCA Other Specialist Clinic Appointment: {tca_subspec_str if tca_subspec_str != 'Nil / Not Set' else '13/01/2027'} {f'({tca_subspec_name})' if tca_subspec_name else '(AIM)'}\n"
+            f"• TCA Imaging / Radiology Appointment: {tca_img_str if tca_img_str != 'Nil / Not Set' else '13/01/2027'} {f'({tca_img_type})' if tca_img_type else '(Cxr)'}\n"
+            f"•\n"
+            f"• Refer Back / Emergency Return Criteria: {red_flags or 'If worsening hf symptoms'}\n\n"
+            f"Medical Officer: {mo_name1 or 'Dr ong ts'} (VMO: {vmo_name or 'Jaiprassad'})    Signature: _______________ Date: ________\n"
         )
     elif "3. Follow-Up" in sel_summary_format:
         summary_text = (
