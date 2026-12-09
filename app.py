@@ -544,28 +544,50 @@ def _on_click_copy_live(text_key):
     # Ward Round Management Plan Structure
     # Acute Management Plan
     plan_resp = st.session_state.get('txt_plan_resp', '').strip() or 'Prop up patient, Chest physiotherapy'
+    plan_ino_action = st.session_state.get('sel_plan_ino_action', 'Keep Same')
     plan_ino_type = st.session_state.get('txt_plan_ino_type', '').strip()
-    plan_ino_dose = st.session_state.get('txt_plan_ino_dose', '').strip()
+    plan_ino_init_dose = st.session_state.get('txt_plan_ino_init_dose', '').strip()
+    plan_ino_pre_vitals = st.session_state.get('txt_plan_ino_pre_vitals', '').strip()
+    plan_ino_final_dose = st.session_state.get('txt_plan_ino_final_dose', '').strip()
+    plan_ino_post_vitals = st.session_state.get('txt_plan_ino_post_vitals', '').strip()
     plan_ino_notes = st.session_state.get('txt_plan_ino_notes', '').strip()
     
     ino_summary_parts = []
     if plan_ino_type: ino_summary_parts.append(f"Type: {plan_ino_type}")
-    if plan_ino_dose: ino_summary_parts.append(f"Dose after adjust: {plan_ino_dose}")
-    if plan_ino_notes: ino_summary_parts.append(f"{plan_ino_notes}")
+    if plan_ino_init_dose: ino_summary_parts.append(f"Initial Dose: {plan_ino_init_dose}")
+    if plan_ino_pre_vitals: ino_summary_parts.append(f"Pre-adj Vitals: {plan_ino_pre_vitals}")
+    if plan_ino_final_dose: ino_summary_parts.append(f"Final Dose after adjust: {plan_ino_final_dose}")
+    if plan_ino_post_vitals: ino_summary_parts.append(f"Post-adj Vitals: {plan_ino_post_vitals}")
+    if plan_ino_notes: ino_summary_parts.append(f"Plan: {plan_ino_notes}")
     
     plan_cvs = st.session_state.get('txt_plan_cvs', '').strip()
     if not plan_cvs:
         if ino_summary_parts:
-            plan_cvs = "Inotropes: " + " | ".join(ino_summary_parts)
+            plan_cvs = f"Action: {plan_ino_action} | Inotropes: " + " | ".join(ino_summary_parts)
         elif ino_needed == 'Yes' and ino_str:
-            plan_cvs = f"Inotropes: {ino_str}"
+            plan_cvs = f"Action: {plan_ino_action} | Inotropes: {ino_str}"
         else:
-            plan_cvs = 'Inotropes: Off / Wean / Keep' 
+            plan_cvs = f"Action: {plan_ino_action} | Inotropes: Off / Wean / Keep" 
     plan_arrhythmia = st.session_state.get('txt_plan_arrhythmia', '').strip()
     plan_fluid = st.session_state.get('txt_plan_fluid', '').strip() or fluid_plan_str
     plan_dm = st.session_state.get('txt_plan_dm', '').strip()
     plan_family = st.session_state.get('txt_plan_family', '').strip()
-    plan_abx = st.session_state.get('txt_plan_abx', '').strip() or 'Cont ABX per duration'
+    sel_abx_dur = st.session_state.get('sel_abx_dur', 'Till review')
+    txt_abx_type = st.session_state.get('txt_abx_type', '').strip()
+    txt_abx_indication = st.session_state.get('txt_abx_indication', '').strip()
+    txt_abx_escalation_order = st.session_state.get('txt_abx_escalation_order', '').strip()
+
+    plan_abx = st.session_state.get('txt_plan_abx', '').strip()
+    if not plan_abx:
+        abx_parts = []
+        if txt_abx_type: abx_parts.append(f"Type: {txt_abx_type}")
+        if txt_abx_indication: abx_parts.append(f"Indication: {txt_abx_indication}")
+        if sel_abx_dur: abx_parts.append(f"Duration: {sel_abx_dur}")
+        if txt_abx_escalation_order: abx_parts.append(f"Escalation Order: {txt_abx_escalation_order}")
+        if abx_parts:
+            plan_abx = " | ".join(abx_parts)
+        else:
+            plan_abx = 'Cont ABX per duration'
     plan_meds = st.session_state.get('txt_plan_meds', '').strip()
     plan_update = st.session_state.get('txt_plan_update', '').strip()
     plan_passover = st.session_state.get('txt_plan_passover', '').strip()
@@ -575,7 +597,12 @@ def _on_click_copy_live(text_key):
 
     # Discharge Plan
     plan_dis_date = st.session_state.get('txt_plan_dis_date', '').strip()
-    plan_dis_fup = st.session_state.get('txt_plan_dis_fup', '').strip() or 'AIM Rapid Review Clinic follow-up in 2 weeks'
+    mult_fup_plan = st.session_state.get('mult_fup_plan', [])
+    fup_str = ", ".join(mult_fup_plan) if isinstance(mult_fup_plan, list) and mult_fup_plan else "AIM Rapid Review Clinic follow-up in 2 weeks"
+    txt_tertiary_clinic = st.session_state.get('txt_plan_tertiary_clinic', '').strip()
+    if "Refer Tertiary Specialist Clinic" in fup_str and txt_tertiary_clinic:
+        fup_str = fup_str.replace("Refer Tertiary Specialist Clinic", f"Refer Tertiary Specialist Clinic ({txt_tertiary_clinic})")
+    plan_dis_fup = st.session_state.get('txt_plan_dis_fup', '').strip() or fup_str
 
     plan_acute_block = f"""A. Acute Management Plan
 1) Respiratory & Oxygenation: {plan_resp}
@@ -2978,10 +3005,6 @@ with tab6:
         pA_O2 = (num_fio2_pct / 100.0) * (760.0 - 47.0) - (num_paco2_mmHg / 0.8)
         calc_aa_gradient = round(pA_O2 - num_pao2_mmHg, 1)
 
-        # Dynamic Patient CrCl & Weight
-        num_pt_weight_kg = st.number_input("Patient Body Weight (kg) for CrCl & Nutritional Calculations", min_value=10.0, max_value=250.0, value=float(st.session_state.get("num_pt_weight_kg", 60.0)), step=0.5, key="num_pt_weight_kg")
-        calc_crcl, calc_egfr_ckdepi = _get_patient_renal_function(st.session_state)
-
         c_m1, c_m2, c_m3 = st.columns(3)
         with c_m1:
             st.metric("Calculated MAP", f"{calc_map} mmHg", delta="Target Met" if (calc_map >= num_target_map and num_target_map > 0) else ("Below Target" if num_target_map > 0 else "Normal"))
@@ -2991,10 +3014,7 @@ with tab6:
             st.metric("ROX Index (SpO2/FiO2/RR)", f"{calc_rox_index}", delta="Low Risk (> 4.88)" if calc_rox_index >= 4.88 else "High HFNC Failure (< 3.85)")
         with c_m3:
             st.metric("A-a Gradient", f"{calc_aa_gradient} mmHg")
-            if calc_crcl is not None:
-                st.metric("Cockcroft CrCl", f"{calc_crcl} mL/min", delta=f"eGFR CKD-EPI: {calc_egfr_ckdepi}")
-            else:
-                st.metric("Cockcroft CrCl", "N/A (Enter Creatinine)", delta="eGFR: N/A")
+            st.caption("💡 *Patient CrCl & eGFR are calculated in the Antibiotic Renal Dosing section (Tab 5).*")
 
         st.markdown("---")
 
@@ -3260,11 +3280,21 @@ with tab6:
         c_dm1, c_dm2 = st.columns(2)
         with c_dm1:
             txt_so_dxt_target = st.text_input("Target DXT Range (mmol/L)", value="4.0 - 10.0 mmol/L", key="txt_so_dxt_target")
-            sel_inpatient_glycemic_regime = st.selectbox("Inpatient Glycemic Regime", ["Diet Control", "Basal-Bolus Insulin", "Sliding Scale Insulin", "VRII Infusion", "Pre-mixed Mixtard BD", "OHA Only"], key="sel_inpatient_glycemic_regime")
+            sel_dxt_freq = st.selectbox("DXT Monitoring Frequency", ["OFF", "QID", "TDS", "BD", "OD", "4 hrly", "2 hrly", "1 hrly", "hrly"], key="sel_dxt_freq")
+            sel_inpatient_glycemic_regime = st.selectbox("Inpatient Glycemic Regime", ["OHA Only", "Basal Regime", "Basal Plus", "VRII Infusion", "Pre-mixed Mixtard BD", "Sliding Scale Insulin"], key="sel_inpatient_glycemic_regime")
+            
+            if sel_inpatient_glycemic_regime in ["Basal Regime", "Basal Plus"]:
+                c_bg1, c_bg2 = st.columns(2)
+                with c_bg1:
+                    sel_basal_type = st.selectbox("Basal Insulin Agent", ["Basal-Plus", "SC Insulatard", "Glargine (Lantus / Toujeo)", "Degludec (Tresiba)"], key="sel_basal_type")
+                with c_bg2:
+                    sel_basal_freq = st.selectbox("Basal Frequency", ["ON", "BD", "OD", "TDS"], key="sel_basal_freq")
+
+            sel_type2_act = st.selectbox("Prandial / Short-Acting Insulin (Type 2 / SC Actrapid)", ["None / Off", "Type 2", "SC Actrapid PRN", "SC Actrapid TDS", "SC Novorapid TDS"], key="sel_type2_act")
             sel_discharge_glycemic_plan = st.multiselect("Long Term Glycemic Plan on Discharge", ["BIDs", "OHA Only", "Mixtard Regime", "Basal-Bolus Regime", "Diet Control Only"], key="sel_discharge_glycemic_plan")
 
         with c_dm2:
-            st.markdown("**Basal Regime Top-up Short-Acting Insulin (Actrapid / Novorapid) Scale:**")
+            st.markdown("**Premeal Top-Up Scale (Short-Acting Insulin per DXT):**")
             c_s1, c_s2 = st.columns(2)
             with c_s1:
                 txt_dxt_range_1 = st.text_input("DXT Range #1", value="10.1 - 14.0", key="txt_dxt_range_1")
@@ -3277,7 +3307,14 @@ with tab6:
                 txt_ins_dose_3 = st.text_input("Actrapid Dose #3", value="8 units STAT", key="txt_ins_dose_3")
                 txt_ins_dose_4 = st.text_input("Actrapid Dose #4", value="10 units + Call Dr", key="txt_ins_dose_4")
 
-        sel_vrii_scale = st.selectbox("VRII Scale Sensitivity (If VRII used)", ["Standard Scale", "Low Sensitivity (Insulin Sensitive)", "High Sensitivity (Insulin Resistant)", "Custom Scale"], key="sel_vrii_scale")
+        if sel_inpatient_glycemic_regime == "VRII Infusion":
+            col_vr1, col_vr2 = st.columns(2)
+            with col_vr1:
+                sel_vrii_scale = st.selectbox("VRII Scale (1–8 / Custom)", ["Scale 1", "Scale 2", "Scale 3", "Scale 4", "Scale 5", "Scale 6", "Scale 7", "Scale 8", "Custom Scale"], key="sel_vrii_scale")
+                st.caption("⚡ **Fixed VRII Scale Unit**: `units/kg/hr` + Basal Insulin")
+            with col_vr2:
+                txt_vrii_custom_regime = st.text_input("Custom VRII Regime / Adjustment Details", value="", key="txt_vrii_custom_regime", placeholder="e.g. Start VRII Scale 2 at 0.05 u/kg/hr, top-up Glargine 12u ON")
+
         txt_vrii_remarks = st.text_input("VRII / Glycemic Adjustment Remarks", value="", key="txt_vrii_remarks", placeholder="e.g. Adjust VRII scale if DXT > 14 mmol/L persistently")
 
         st.markdown("---")
@@ -3430,11 +3467,17 @@ with tab6:
                 sel_plan_adren_neb = st.selectbox("Neb Adrenaline Plan", ["Off", "Continue"], key="sel_plan_adren_neb")
                 sel_plan_saline_neb = st.selectbox("Neb Hypertonic Saline Plan", ["Off", "Continue"], key="sel_plan_saline_neb")
 
-            st.caption("2) Circulatory & CVS:")
-            sel_plan_ino_action = st.selectbox("Inotropic Support Action", ["Off", "Up", "Reduce", "Keep Same"], key="sel_plan_ino_action")
-            txt_plan_ino_type = st.text_input("Inotrope Type / Final Agent", value="", key="txt_plan_ino_type", placeholder="e.g. IV Noradrenaline / Dobutamine")
-            txt_plan_ino_dose = st.text_input("Final Dose After Adjustment", value="", key="txt_plan_ino_dose", placeholder="e.g. 0.05 mcg/kg/min (4 mL/hr)")
-            txt_plan_ino_notes = st.text_input("CVS / MAP Titration Remarks", value="", key="txt_plan_ino_notes", placeholder="e.g. Wean to off if MAP > 65 mmHg")
+            st.caption("2) Circulatory & CVS (Inotropes & MAP):")
+            sel_plan_ino_action = st.selectbox("Inotropic Support Action", ["Keep Same", "Up", "Reduce", "Off"], key="sel_plan_ino_action")
+            txt_plan_ino_type = st.text_input("Inotrope Type / Agent(s)", value="", key="txt_plan_ino_type", placeholder="e.g. IV Noradrenaline / Dobutamine")
+            c_ino_init, c_ino_final = st.columns(2)
+            with c_ino_init:
+                txt_plan_ino_init_dose = st.text_input("Initial Dose & Infusion Rate", value="", key="txt_plan_ino_init_dose", placeholder="e.g. Noradrenaline 0.1 mcg/kg/min (8 mL/hr)")
+                txt_plan_ino_pre_vitals = st.text_input("Pre-Adjustment Vitals (MAP, BP, HR, CRT)", value="", key="txt_plan_ino_pre_vitals", placeholder="e.g. MAP 58, BP 88/42, HR 110, CRT 3s")
+            with c_ino_final:
+                txt_plan_ino_final_dose = st.text_input("Final Dose After Adjustment", value="", key="txt_plan_ino_final_dose", placeholder="e.g. Noradrenaline 0.05 mcg/kg/min (4 mL/hr)")
+                txt_plan_ino_post_vitals = st.text_input("Post-Adjustment Vitals (MAP, BP, HR, CRT)", value="", key="txt_plan_ino_post_vitals", placeholder="e.g. MAP 68, BP 115/72, HR 86, CRT 1.5s")
+            txt_plan_ino_notes = st.text_input("Inotropic Plan / Titration Remarks", value="", key="txt_plan_ino_notes", placeholder="e.g. Wean off if MAP > 65 mmHg persistently")
             num_plan_target_map = st.number_input("Target MAP (mmHg)", min_value=0.0, max_value=120.0, value=65.0, step=5.0, key="num_plan_target_map")
             num_plan_target_dbp = st.number_input("Target DBP (mmHg)", min_value=0.0, max_value=120.0, value=50.0, step=5.0, key="num_plan_target_dbp")
 
@@ -3456,7 +3499,7 @@ with tab6:
             txt_plan_fluid_custom = st.text_input("Fluid Management Remarks", value="", key="txt_plan_fluid_custom")
 
             st.caption("5) Glycemic Management:")
-            sel_plan_glycemic_action = st.selectbox("Glycemic / Insulin Action", ["Keep same scale / Cont same regime", "Increase insulin to ...", "Reduce insulin to ...", "Off VRII", "Increase SC insulin", "Off Insulin / Diet Only"], key="sel_plan_glycemic_action")
+            sel_plan_glycemic_action = st.selectbox("Glycemic / Insulin Action", ["Keep same scale / Cont same regime", "Increase VRII to ...", "Reduce VRII to ...", "Off VRII", "Increase SC Insulin", "Reduce SC Insulin", "Off Insulin / Diet Only"], key="sel_plan_glycemic_action")
             txt_plan_glycemic_dose = st.text_input("Glycemic / Insulin Target Dose Details", value="", key="txt_plan_glycemic_dose", placeholder="e.g. Increase Glargine to 16u ON, Actrapid 6u TDS")
             txt_plan_dm_custom = st.text_input("Glycemic Management Remarks", value="", key="txt_plan_dm_custom")
 
@@ -3487,6 +3530,7 @@ with tab6:
             chk_supp_deepbreath = st.checkbox("Deep breathing exercise", value=True, key="chk_supp_deepbreath")
             chk_supp_lphysio = st.checkbox("Limb physiotherapy", value=True, key="chk_supp_lphysio")
             chk_supp_restbed = st.checkbox("Rest in bed", value=True, key="chk_supp_restbed")
+            chk_supp_puldrain = st.checkbox("Pleural drainage / ICD monitoring", value=False, key="chk_supp_puldrain")
 
             st.caption("12) STAT Medications / Procedures:")
             txt_stat_orders = st.text_input("STAT Orders", value="", key="txt_stat_orders")
@@ -3498,6 +3542,8 @@ with tab6:
             dt_target_discharge = st.date_input("Target Discharge Date", value=None, format="DD/MM/YYYY", key="dt_target_discharge")
             txt_predis_ix = st.text_input("Pre-discharge Blood Ix / Imaging Target", value="", key="txt_predis_ix")
             mult_fup_plan = st.multiselect("Continued Follow-Up Plan", ["AIM then KIV discharge KK", "Refer BC KK", "Refer Tertiary Specialist Clinic", "MOPD follow-up"], key="mult_fup_plan")
+            if "Refer Tertiary Specialist Clinic" in mult_fup_plan:
+                txt_plan_tertiary_clinic = st.text_input("Specify Tertiary Clinic Name (e.g. Cardio / Nephro / Resp Clinic)", value="", key="txt_plan_tertiary_clinic")
             chk_prep_summary = st.checkbox("Prepare Discharge Summary", value=True, key="chk_prep_summary")
             chk_pharma_counsel = st.checkbox("Pharmacist Counselling", value=True, key="chk_pharma_counsel")
 
@@ -4014,9 +4060,9 @@ with tab8:
 
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups / Notes", value="", key="txt_other_clinic_plan", placeholder="e.g. Refer Cardiology for Echo optimization, Nephrology for AKI follow-up")
     red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="", key="txt_red_flags")
-    mo_name1 = st.text_input("Medical Officer Name (Preparing Summary)", value="", key="txt_mo1_name")
-    vmo_name = st.text_input("Visiting Medical Officer (VMO) / Attending Specialist", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
-    mo_name2 = st.text_input("Medical Officer Incharged / Specialist", value="", key="txt_mo2_name")
+    mo_name1 = st.text_input("MO (Medical Officer) In-Charge (Preparing Summary)", value="", key="txt_mo1_name")
+    vmo_name = st.text_input("Spec / Consultant In-Charge", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
+    mo_name2 = st.text_input("MO / Specialist Reviewing", value="", key="txt_mo2_name")
 
     # Row Data for Demographics Tables in DOCX
     row_data = [
