@@ -397,9 +397,17 @@ def _on_click_copy_live(text_key):
     ino_list = st.session_state.get('mult_inotropes_ward', [])
     ino_str = ", ".join(ino_list) if isinstance(ino_list, list) and ino_list else ""
     ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
-    if ino_rem and ino_str:
-        ino_str += f" ({ino_rem})"
-    inotropes_phrase = " no inotropes" if (ino_needed != 'Yes' or not ino_str) else f" Inotropes: {ino_str}"
+    calc_ino_dose = st.session_state.get('num_inp_wt_dose', None)
+    calc_ino_rate = st.session_state.get('num_inp_rate_val', None)
+
+    ino_details = []
+    if ino_str: ino_details.append(ino_str)
+    if calc_ino_dose is not None and calc_ino_dose > 0: ino_details.append(f"{calc_ino_dose} mcg/kg/min")
+    if calc_ino_rate is not None and calc_ino_rate > 0: ino_details.append(f"{calc_ino_rate} mL/hr")
+    if ino_rem: ino_details.append(f"({ino_rem})")
+
+    ino_full_summary = " | ".join(ino_details) if ino_details else ""
+    inotropes_phrase = " no inotropes" if (ino_needed != 'Yes' or not ino_full_summary) else f" Inotropes: {ino_full_summary}"
 
     live_crt = st.session_state.get('num_crt_sec', 0.0)
     live_lac = st.session_state.get('num_serum_lactate', 0.0)
@@ -3260,7 +3268,9 @@ with tab6:
         with c_dm1:
             txt_so_dxt_target = st.text_input("Target DXT Range (mmol/L)", value="4.0 - 10.0 mmol/L", key="txt_so_dxt_target")
             sel_dxt_freq = st.selectbox("DXT Monitoring Frequency", ["OFF", "QID", "TDS", "BD", "OD", "4 hrly", "2 hrly", "1 hrly", "hrly"], key="sel_dxt_freq")
-            sel_inpatient_glycemic_regime = st.selectbox("Inpatient Glycemic Regime", ["OHA Only", "Basal Regime", "Basal Plus", "VRII Infusion", "Pre-mixed Mixtard BD", "Fixed Rate Insulin Infusion"], key="sel_inpatient_glycemic_regime")
+            sel_inpatient_glycemic_regime = st.selectbox("Inpatient Glycemic Regime", ["OHA Only", "Basal Regime", "Basal Plus", "Basal-Bolus Regime", "VRII Infusion", "Fixed Rate Insulin Infusion", "Pre-mixed Mixtard BD"], key="sel_inpatient_glycemic_regime")
+            if sel_inpatient_glycemic_regime == "Fixed Rate Insulin Infusion":
+                txt_fixed_rate_dose = st.text_input("Fixed Rate Infusion Rate / Dose", value="", key="txt_fixed_rate_dose", placeholder="e.g. Actrapid 2 units/hr fixed infusion")
             
             st.markdown("**1. Basal / Intermediate Insulin Selection:**")
             c_b1, c_b2 = st.columns([1.5, 1])
@@ -3272,7 +3282,7 @@ with tab6:
             st.markdown("**2. Prandial / Short-Acting Insulin Selection:**")
             c_pr1, c_pr2 = st.columns([1.5, 1])
             with c_pr1:
-                sel_type2_act = st.selectbox("Short-Acting Agent & Timing", ["None / Off", "SC Actrapid pre-breakfast", "SC Actrapid pre-lunch", "SC Actrapid pre-dinner", "SC Novorapid pre-breakfast", "SC Novorapid pre-lunch", "SC Novorapid pre-dinner", "As per top-up chart"], key="sel_type2_act")
+                sel_type2_act = st.selectbox("Short-Acting Agent & Timing", ["None / Off", "SC Actrapid TDS", "SC Novorapid TDS", "SC Actrapid pre-breakfast", "SC Actrapid pre-lunch", "SC Actrapid pre-dinner", "SC Novorapid pre-breakfast", "SC Novorapid pre-lunch", "SC Novorapid pre-dinner", "As per top-up chart"], key="sel_type2_act")
             with c_pr2:
                 txt_prandial_dose_val = st.text_input("Prandial Dosage Details", value="", key="txt_prandial_dose_val", placeholder="e.g. 6 units")
 
@@ -3355,7 +3365,10 @@ with tab6:
         with col_pr1:
             chk_proc_pleural = st.checkbox("Pleural Tap / Intercostal Drain (ICD)", key="chk_proc_pleural")
             if chk_proc_pleural:
-                dt_pleural = st.date_input("Procedure Date", value=None, format="DD/MM/YYYY", key="dt_pleural")
+                sel_pleural_drain_type = st.selectbox("Pleural Drainage Type", ["Pigtail", "Modified pigtail (CVL)", "Chest tube (ICD)", "Diagnostic Pleural Tap Only"], key="sel_pleural_drain_type")
+                c_p_in, c_p_out = st.columns(2)
+                dt_pleural_in = c_p_in.date_input("Line In / Insertion Date", value=None, format="DD/MM/YYYY", key="dt_pleural_in")
+                dt_pleural_out = c_p_out.date_input("Line Out / Removal Date", value=None, format="DD/MM/YYYY", key="dt_pleural_out")
                 txt_pleural_remarks = st.text_input("Pleural Fluid Analysis & Drainage Remarks", value="", key="txt_pleural_remarks", placeholder="e.g. Exudative, Light's criteria met, 800 mL straw-colored fluid drained")
 
             chk_proc_pericardio = st.checkbox("Pericardlocentesis", key="chk_proc_pericardio")
@@ -3983,47 +3996,34 @@ with tab7:
     pred_regimen_summary = ""
     if chk_p_reg:
         p_ind = st.text_input("Indication", value="", key="txt_p_ind")
-        st.markdown("**Configure Step-by-Step Tapering Steps (Select Dose: 5 mg to 80 mg | Freq: OD, BD, OFF):**")
+        st.markdown("**Configure Step-by-Step Tapering Steps (Select Freq: OD, BD, OFF):**")
         pred_doses = ["5 mg", "10 mg", "15 mg", "20 mg", "25 mg", "30 mg", "35 mg", "40 mg", "45 mg", "50 mg", "60 mg", "70 mg", "80 mg"]
         pred_freqs = ["OD", "BD", "OFF"]
         pred_durs = ["3 days", "5 days", "7 days", "10 days", "14 days", "21 days", "1 month"]
 
+        def _render_p_step(step_n, default_d_idx, default_f_idx):
+            f = st.selectbox(f"Step {step_n} Freq", pred_freqs, index=default_f_idx, key=f"sel_p_f{step_n}")
+            if f != "OFF":
+                d = st.selectbox(f"Step {step_n} Dose", pred_doses, index=default_d_idx, key=f"sel_p_d{step_n}")
+                dur = st.selectbox(f"Step {step_n} Duration", pred_durs, index=1, key=f"sel_p_dur{step_n}")
+                prefix = "Step 1: " if step_n == 1 else f"Step {step_n}: Then "
+                pred_steps_list.append(f"  - {prefix}Prednisolone {d} {f} for {dur}")
+            else:
+                st.caption(f"Step {step_n}: OFF")
+
         col_p1, col_p2, col_p3 = st.columns(3)
-        with col_p1:
-            p_d1 = st.selectbox("Step 1 Dose", pred_doses, index=5, key="sel_p_d1")
-            p_f1 = st.selectbox("Step 1 Freq", pred_freqs, index=0, key="sel_p_f1")
-            p_dur1 = st.selectbox("Step 1 Duration", pred_durs, index=1, key="sel_p_dur1")
-            if p_f1 != "OFF": pred_steps_list.append(f"  - Step 1: Prednisolone {p_d1} {p_f1} for {p_dur1}")
-        with col_p2:
-            p_d2 = st.selectbox("Step 2 Dose", pred_doses, index=3, key="sel_p_d2")
-            p_f2 = st.selectbox("Step 2 Freq", pred_freqs, index=0, key="sel_p_f2")
-            p_dur2 = st.selectbox("Step 2 Duration", pred_durs, index=1, key="sel_p_dur2")
-            if p_f2 != "OFF": pred_steps_list.append(f"  - Step 2: Then {p_d2} {p_f2} for {p_dur2}")
-        with col_p3:
-            p_d3 = st.selectbox("Step 3 Dose", pred_doses, index=1, key="sel_p_d3")
-            p_f3 = st.selectbox("Step 3 Freq", pred_freqs, index=0, key="sel_p_f3")
-            p_dur3 = st.selectbox("Step 3 Duration", pred_durs, index=1, key="sel_p_dur3")
-            if p_f3 != "OFF": pred_steps_list.append(f"  - Step 3: Then {p_d3} {p_f3} for {p_dur3}")
+        with col_p1: _render_p_step(1, 5, 0)
+        with col_p2: _render_p_step(2, 3, 0)
+        with col_p3: _render_p_step(3, 1, 0)
 
         col_p4, col_p5, col_p6 = st.columns(3)
-        with col_p4:
-            p_d4 = st.selectbox("Step 4 Dose", pred_doses, index=0, key="sel_p_d4")
-            p_f4 = st.selectbox("Step 4 Freq", pred_freqs, index=2, key="sel_p_f4")
-            p_dur4 = st.selectbox("Step 4 Duration", pred_durs, index=1, key="sel_p_dur4")
-            if p_f4 != "OFF": pred_steps_list.append(f"  - Step 4: Then {p_d4} {p_f4} for {p_dur4}")
-        with col_p5:
-            p_d5 = st.selectbox("Step 5 Dose", pred_doses, index=0, key="sel_p_d5")
-            p_f5 = st.selectbox("Step 5 Freq", pred_freqs, index=2, key="sel_p_f5")
-            p_dur5 = st.selectbox("Step 5 Duration", pred_durs, index=1, key="sel_p_dur5")
-            if p_f5 != "OFF": pred_steps_list.append(f"  - Step 5: Then {p_d5} {p_f5} for {p_dur5}")
-        with col_p6:
-            p_d6 = st.selectbox("Step 6 Dose", pred_doses, index=0, key="sel_p_d6")
-            p_f6 = st.selectbox("Step 6 Freq", pred_freqs, index=2, key="sel_p_f6")
-            p_dur6 = st.selectbox("Step 6 Duration", pred_durs, index=1, key="sel_p_dur6")
-            if p_f6 != "OFF": pred_steps_list.append(f"  - Step 6: Then {p_d6} {p_f6} for {p_dur6}")
+        with col_p4: _render_p_step(4, 0, 2)
+        with col_p5: _render_p_step(5, 0, 2)
+        with col_p6: _render_p_step(6, 0, 2)
 
-        pred_regimen_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(pred_steps_list)
-        st.text_area("Oral Prednisolone Regimen Summary Box", value=pred_regimen_summary, height=130)
+        if pred_steps_list:
+            pred_regimen_summary = f"Oral Prednisolone Regimen (Indication: {p_ind}):\n" + "\n".join(pred_steps_list)
+            st.text_area("Oral Prednisolone Regimen Summary Box", value=pred_regimen_summary, height=130)
 
     # Dexamethasone
     chk_d_reg = st.checkbox("Prescribe Oral Dexamethasone Regimen", key="chk_d_reg")
@@ -4031,35 +4031,30 @@ with tab7:
     dexa_regimen_summary = ""
     if chk_d_reg:
         d_ind = st.text_input("Indication (Dexa)", value="", key="txt_d_ind")
-        st.markdown("**Configure Step-by-Step Steps (Select Dose: 2 mg to 10 mg | Freq: OD, BD, OFF):**")
+        st.markdown("**Configure Step-by-Step Steps (Select Freq: OD, BD, OFF):**")
         dexa_doses = ["2 mg", "4 mg", "6 mg", "8 mg", "10 mg"]
         dexa_freqs = ["OD", "BD", "OFF"]
         dexa_durs = ["3 days", "5 days", "7 days", "10 days", "14 days"]
 
-        col_d1, col_d2, col_d3, col_d4 = st.columns(4)
-        with col_d1:
-            d_d1 = st.selectbox("Step 1 Dose (Dexa)", dexa_doses, index=2, key="sel_d_d1")
-            d_f1 = st.selectbox("Step 1 Freq (Dexa)", dexa_freqs, index=0, key="sel_d_f1")
-            d_dur1 = st.selectbox("Step 1 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur1")
-            if d_f1 != "OFF": dexa_steps_list.append(f"  - Step 1: Dexamethasone {d_d1} {d_f1} for {d_dur1}")
-        with col_d2:
-            d_d2 = st.selectbox("Step 2 Dose (Dexa)", dexa_doses, index=1, key="sel_d_d2")
-            d_f2 = st.selectbox("Step 2 Freq (Dexa)", dexa_freqs, index=2, key="sel_d_f2")
-            d_dur2 = st.selectbox("Step 2 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur2")
-            if d_f2 != "OFF": dexa_steps_list.append(f"  - Step 2: Then {d_d2} {d_f2} for {d_dur2}")
-        with col_d3:
-            d_d3 = st.selectbox("Step 3 Dose (Dexa)", dexa_doses, index=0, key="sel_d_d3")
-            d_f3 = st.selectbox("Step 3 Freq (Dexa)", dexa_freqs, index=2, key="sel_d_f3")
-            d_dur3 = st.selectbox("Step 3 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur3")
-            if d_f3 != "OFF": dexa_steps_list.append(f"  - Step 3: Then {d_d3} {d_f3} for {d_dur3}")
-        with col_d4:
-            d_d4 = st.selectbox("Step 4 Dose (Dexa)", dexa_doses, index=0, key="sel_d_d4")
-            d_f4 = st.selectbox("Step 4 Freq (Dexa)", dexa_freqs, index=2, key="sel_d_f4")
-            d_dur4 = st.selectbox("Step 4 Duration (Dexa)", dexa_durs, index=1, key="sel_d_dur4")
-            if d_f4 != "OFF": dexa_steps_list.append(f"  - Step 4: Then {d_d4} {d_f4} for {d_dur4}")
+        def _render_d_step(step_n, default_d_idx, default_f_idx):
+            f = st.selectbox(f"Step {step_n} Freq (Dexa)", dexa_freqs, index=default_f_idx, key=f"sel_d_f{step_n}")
+            if f != "OFF":
+                d = st.selectbox(f"Step {step_n} Dose (Dexa)", dexa_doses, index=default_d_idx, key=f"sel_d_d{step_n}")
+                dur = st.selectbox(f"Step {step_n} Duration (Dexa)", dexa_durs, index=1, key=f"sel_d_dur{step_n}")
+                prefix = "Step 1: " if step_n == 1 else f"Step {step_n}: Then "
+                dexa_steps_list.append(f"  - {prefix}Dexamethasone {d} {f} for {dur}")
+            else:
+                st.caption(f"Step {step_n}: OFF")
 
-        dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
-        st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
+        cd_1, cd_2, cd_3, cd_4 = st.columns(4)
+        with cd_1: _render_d_step(1, 2, 0)
+        with cd_2: _render_d_step(2, 1, 2)
+        with cd_3: _render_d_step(3, 0, 2)
+        with cd_4: _render_d_step(4, 0, 2)
+
+        if dexa_steps_list:
+            dexa_regimen_summary = f"Oral Dexamethasone Regimen (Indication: {d_ind}):\n" + "\n".join(dexa_steps_list)
+            st.text_area("Oral Dexamethasone Regimen Summary Box", value=dexa_regimen_summary, height=110)
 
     # Other Steroid Regimen
     chk_ste_custom = st.checkbox("Prescribe Other Steroid Regimen", key="chk_ste_custom")
@@ -4192,9 +4187,9 @@ with tab8:
 
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups / Notes", value="", key="txt_other_clinic_plan", placeholder="e.g. Refer Cardiology for Echo optimization, Nephrology for AKI follow-up")
     red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="", key="txt_red_flags")
-    mo_name1 = st.text_input("MO (Medical Officer) In-Charge (Preparing Summary)", value="", key="txt_mo1_name")
-    vmo_name = st.text_input("Spec / Consultant In-Charge", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
-    mo_name2 = st.text_input("MO / Specialist Reviewing", value="", key="txt_mo2_name")
+    mo_name1 = st.text_input("Mo preparing discharge summary", value="", key="txt_mo1_name")
+    mo_name2 = st.text_input("Mo /specialist in charged:", value="", key="txt_mo2_name")
+    vmo_name = st.text_input("Aim physician / Attending Consultant", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
 
     # Row Data for Demographics Tables in DOCX
     row_data = [
@@ -4567,9 +4562,11 @@ with tab8:
         f"Medical Officer: {mo_name1 or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
     )
     # UI Section for Plain Text Box
-    st.subheader("Generated Summary Preview")
+    st.subheader("Generated Summary Preview & 1-Click Copy")
     st.session_state["txt_summary_preview"] = summary_text
-    st.text_area("Plain Text Summary (Copyable for Electronic Health Record / HIS)", value=summary_text, height=350, key="txt_summary_preview")
+    st.caption("⚡ **1-Click Copyable Box**: Use the copy button at top-right of the box below to copy summary in 1 tap:")
+    st.code(summary_text, language="text")
+    st.text_area("Plain Text Summary (Alternative Text Area)", value=summary_text, height=300, key="txt_summary_preview")
 
     # Define DOCX & PDF generators for Discharge Summary
     def generate_docx():
