@@ -3247,15 +3247,29 @@ with tab6:
             sel_dxt_freq = st.selectbox("DXT Monitoring Frequency", ["OFF", "QID", "TDS", "BD", "OD", "4 hrly", "2 hrly", "1 hrly", "hrly"], key="sel_dxt_freq")
             sel_inpatient_glycemic_regime = st.selectbox("Inpatient Glycemic Regime", ["OHA Only", "Basal Regime", "Basal Plus", "VRII Infusion", "Pre-mixed Mixtard BD", "Sliding Scale Insulin"], key="sel_inpatient_glycemic_regime")
             
-            if sel_inpatient_glycemic_regime in ["Basal Regime", "Basal Plus"]:
-                c_bg1, c_bg2 = st.columns(2)
-                with c_bg1:
-                    sel_basal_type = st.selectbox("Basal Insulin Agent", ["Basal-Plus", "SC Insulatard", "Glargine (Lantus / Toujeo)", "Degludec (Tresiba)"], key="sel_basal_type")
-                with c_bg2:
-                    sel_basal_freq = st.selectbox("Basal Frequency", ["ON", "BD", "OD", "TDS"], key="sel_basal_freq")
+            st.markdown("**1. Basal / Intermediate Insulin Selection:**")
+            c_b1, c_b2 = st.columns([1.5, 1])
+            with c_b1:
+                sel_basal_type = st.selectbox("Basal Agent & Timing", ["None / Off", "SC Insulatard BD", "SC Insulatard ON", "SC Insulatard OM", "SC Glargine OM", "SC Glargine ON", "SC Glargine BD", "SC Mixtard BD", "SC Mixtard OM/ON"], key="sel_basal_type")
+            with c_b2:
+                txt_basal_dose_val = st.text_input("Basal Dosage at Back", value="", key="txt_basal_dose_val", placeholder="e.g. 14 units")
 
-            sel_type2_act = st.selectbox("Prandial / Short-Acting Insulin (Type 2 / SC Actrapid)", ["None / Off", "Type 2", "SC Actrapid PRN", "SC Actrapid TDS", "SC Novorapid TDS"], key="sel_type2_act")
+            st.markdown("**2. Prandial / Short-Acting Insulin Selection:**")
+            c_pr1, c_pr2 = st.columns([1.5, 1])
+            with c_pr1:
+                sel_type2_act = st.selectbox("Short-Acting Agent & Timing", ["None / Off", "SC Actrapid pre-breakfast", "SC Actrapid pre-lunch", "SC Actrapid pre-dinner", "SC Novorapid pre-breakfast", "SC Novorapid pre-lunch", "SC Novorapid pre-dinner", "As per top-up chart"], key="sel_type2_act")
+            with c_pr2:
+                txt_prandial_dose_val = st.text_input("Prandial Dosage at Back", value="", key="txt_prandial_dose_val", placeholder="e.g. 6 units")
+
+            st.markdown("**3. VRII Infusion Selection:**")
+            c_vr_a, c_vr_b = st.columns([1.5, 1])
+            with c_vr_a:
+                sel_vrii_action = st.selectbox("VRII Action", ["None / Off", "Cont VRII", "Increase VRII to Scale", "Reduce VRII to Scale", "Off VRII"], key="sel_vrii_action")
+            with c_vr_b:
+                txt_vrii_scale_val = st.text_input("Scale / Dosage at Back", value="", key="txt_vrii_scale_val", placeholder="e.g. Scale 2 [0.05 u/kg/hr]")
+
             sel_discharge_glycemic_plan = st.multiselect("Long Term Glycemic Plan on Discharge", ["BIDs", "OHA Only", "Mixtard Regime", "Basal-Bolus Regime", "Diet Control Only"], key="sel_discharge_glycemic_plan")
+            txt_dis_glycemic_dose_val = st.text_input("Discharge Glycemic Dosage Details", value="", key="txt_dis_glycemic_dose_val", placeholder="e.g. Glargine 12u ON + Metformin 500mg BD")
 
         with c_dm2:
             st.markdown("**Premeal Top-Up Scale (Short-Acting Insulin per DXT):**")
@@ -3421,15 +3435,15 @@ with tab6:
             
             c_neb1, c_neb2 = st.columns(2)
             with c_neb1:
-                sel_plan_comb_neb = st.selectbox("Neb Combivent Plan", ["Off", "Continue", "Up", "Reduce"], index=1, key="sel_plan_comb_neb")
+                sel_plan_comb_neb = st.selectbox("Neb Combivent Plan", ["None", "Continue", "Up", "Reduce", "Off"], index=0, key="sel_plan_comb_neb")
                 sel_plan_comb_freq = st.selectbox("Combivent Freq", ["4 hrly", "QID", "TDS", "BD", "STAT"], key="sel_plan_comb_freq")
-                sel_plan_salb_neb = st.selectbox("Neb Salbutamol Plan", ["Off", "Continue", "Up", "Reduce"], index=1, key="sel_plan_salb_neb")
-                sel_plan_pulm_neb = st.selectbox("Neb Pulmicort Plan", ["Off", "Continue", "Up", "Reduce"], index=1, key="sel_plan_pulm_neb")
+                sel_plan_salb_neb = st.selectbox("Neb Salbutamol Plan", ["None", "Continue", "Up", "Reduce", "Off"], index=0, key="sel_plan_salb_neb")
+                sel_plan_pulm_neb = st.selectbox("Neb Pulmicort Plan", ["None", "Continue", "Up", "Reduce", "Off"], index=0, key="sel_plan_pulm_neb")
                 sel_plan_pulm_dose = st.selectbox("Pulmicort Dose", ["0.5mg BD", "1mg BD", "2mg BD", "3mg BD"], key="sel_plan_pulm_dose")
             with c_neb2:
-                sel_plan_gtn_neb = st.selectbox("Neb GTN Plan", ["Off", "Continue"], key="sel_plan_gtn_neb")
-                sel_plan_adren_neb = st.selectbox("Neb Adrenaline Plan", ["Off", "Continue"], key="sel_plan_adren_neb")
-                sel_plan_saline_neb = st.selectbox("Neb Hypertonic Saline Plan", ["Off", "Continue"], key="sel_plan_saline_neb")
+                sel_plan_gtn_neb = st.selectbox("Neb GTN Plan", ["None", "Continue", "Off"], index=0, key="sel_plan_gtn_neb")
+                sel_plan_adren_neb = st.selectbox("Neb Adrenaline Plan", ["None", "Continue", "Off"], index=0, key="sel_plan_adren_neb")
+                sel_plan_saline_neb = st.selectbox("Neb Hypertonic Saline Plan", ["None", "Continue", "Off"], index=0, key="sel_plan_saline_neb")
 
             st.caption("2) Circulatory & CVS (Inotropes & MAP):")
             sel_plan_ino_action = st.selectbox("Inotropic Support Action", ["Keep Same", "Up", "Reduce", "Off"], key="sel_plan_ino_action")
@@ -3456,9 +3470,11 @@ with tab6:
                     txt_cardioversion = st.text_input("Cardioversion / Rate Control Notes", value="", key="txt_cardioversion")
             txt_plan_arrhythmia_custom = st.text_input("Arrhythmia Custom Remarks / Notes", value="", key="txt_plan_arrhythmia_custom")
 
-            st.caption("4) Fluid Management:")
+            st.caption("4) Fluid Management Strategy:")
+            rad_fluid_goal = st.radio("Fluid Goal", ["Decongestion", "Fluid Maintenance"], horizontal=True, key="rad_fluid_goal")
+            mult_decongestion = st.multiselect("Decongestion Method", ["Slow decongest", "Fast decongest", "Decongest when perfusion better later", "Not for decongestion", "Oral Spironolactone", "Oral Frusemide", "IV Frusemide", "Acetazolamide"], key="mult_decongestion")
             txt_plan_fluid_balance = st.text_input("Aim Fluid Balance Target", value="", key="txt_plan_fluid_balance", placeholder="e.g. Aim negative balance -500 mL/24h")
-            mult_decongestion = st.multiselect("Decongestion Interventions", ["Oral Spironolactone", "Oral Frusemide", "IV Frusemide", "Acetazolamide"], key="mult_decongestion")
+            txt_plan_fluid_bolus = st.text_input("Fluid Bolus (Type & Amount)", value="", key="txt_plan_fluid_bolus", placeholder="e.g. Plasmalyte 500 mL STAT")
             txt_plan_diuretics_dose = st.text_input("Diuretics Dose & Titration Schedule", value="", key="txt_plan_diuretics_dose", placeholder="e.g. IV Frusemide 40mg BD + Oral Spironolactone 25mg OD")
             txt_plan_fluid_custom = st.text_input("Fluid Management Remarks", value="", key="txt_plan_fluid_custom")
 
