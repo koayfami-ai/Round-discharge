@@ -2656,7 +2656,7 @@ with tab5:
 
         inmed_list = []
         
-        st.markdown("#### 💉 Inpatient IV/Injectable and Inhaled Medications")
+        st.markdown("#### 💉 Inpatient IV & Injectable Medications")
         ci_1, ci_2 = st.columns(2)
         
         with ci_1:
@@ -3096,7 +3096,6 @@ with tab6:
             "Usual Patient Target": ["3.5 – 5.0 mmol/L", "0.8 – 1.0 mmol/L", "0.8 – 1.5 mmol/L", "2.15 – 2.45 mmol/L"]
         })
 
-        
         st.markdown("---")
 
         # --- Section 8: Inotropic / Vasopressor Support & Interactive Calculator ---
@@ -4123,7 +4122,7 @@ with tab8:
     st.markdown("#### 📅 Follow-Up (FUP) & TCA Appointment Dates")
     c_tca1, c_tca2 = st.columns(2)
     with c_tca1:
-        dt_tca_kk = st.text_area("Klinik Kesihatan (KK)", value="", key="dt_tca_kk")
+        dt_tca_kk = st.date_input("Klinik Kesihatan (KK) TCA Date", value=None, format="DD/MM/YYYY", key="dt_tca_kk")
         
         txt_tca_subspec_name = st.text_input("Subspecialty Clinic Name/Type (e.g. Cardio / Nephro / Resp)", value="", key="txt_tca_subspec_name", placeholder="e.g. Cardiology / Echo Clinic")
         dt_tca_subspec = st.date_input("Subspecialty Clinic TCA Date", value=None, format="DD/MM/YYYY", key="dt_tca_subspec")
@@ -4140,9 +4139,9 @@ with tab8:
 
     other_clinic_plan = st.text_area("Other Subspecialty Clinic Follow-Ups / Notes", value="", key="txt_other_clinic_plan", placeholder="e.g. Refer Cardiology for Echo optimization, Nephrology for AKI follow-up")
     red_flags = st.text_area("Refer Back / Emergency Return Criteria Provided to Patient", value="", key="txt_red_flags")
-    mo_name1 = st.text_input("Prepared by MO (Medical Officer)", value="", key="txt_mo1_name")
-    vmo_name = st.text_input("AIM Physician", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
-    mo_name2 = st.text_input("MO / Specialist Incharged", value="", key="txt_mo2_name")
+    mo_name1 = st.text_input("MO (Medical Officer) In-Charge (Preparing Summary)", value="", key="txt_mo1_name")
+    vmo_name = st.text_input("Spec / Consultant In-Charge", value=st.session_state.get('txt_vmo_name', ''), key="txt_vmo_name_tab7", placeholder="e.g. Dr Carmen Koay Gaik Bee")
+    mo_name2 = st.text_input("MO / Specialist Reviewing", value="", key="txt_mo2_name")
 
     # Row Data for Demographics Tables in DOCX
     row_data = [
