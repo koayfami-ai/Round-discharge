@@ -397,31 +397,47 @@ def _on_click_copy_live(text_key):
     ino_list = st.session_state.get('mult_inotropes_ward', [])
     active_ino_list = [x for x in ino_list if x != 'Nil / None'] if isinstance(ino_list, list) else []
     ino_rem = st.session_state.get('txt_inotropes_remarks', '').strip()
+
+    g_d = str(st.session_state.get('txt_inotropes_max_dose', '') or '').strip()
+    if not g_d: g_d = str(st.session_state.get('txt_plan_ino_final_dose', '') or '').strip()
+    if not g_d and st.session_state.get('num_inp_wt_dose'):
+        calc_d_val = st.session_state.get('num_inp_wt_dose')
+        if float(calc_d_val or 0) > 0: g_d = f"{calc_d_val} mcg/kg/min"
+
+    g_r = str(st.session_state.get('txt_inotropes_max_rate', '') or '').strip()
+    if not g_r and st.session_state.get('num_inp_rate_val'):
+        calc_r_val = st.session_state.get('num_inp_rate_val')
+        if float(calc_r_val or 0) > 0: g_r = f"{calc_r_val} mL/hr"
     
     ino_item_strings = []
     for item_name in active_ino_list:
         k_s = item_name.lower().replace(' ', '_').replace('/', '_')
         d_v = str(st.session_state.get(f"txt_ino_dose_{k_s}", "") or "").strip()
         r_v = str(st.session_state.get(f"txt_ino_rate_{k_s}", "") or "").strip()
+        
+        if not d_v: d_v = g_d
+        if not r_v: r_v = g_r
+
         item_str = item_name
         sub = []
         if d_v:
-            if not any(u in d_v.lower() for u in ['mcg', 'mg', 'u', 'unit']): d_v += " mcg/kg/min"
-            sub.append(d_v)
+            if not any(u in d_v.lower() for u in ['mcg', 'mg', 'u', 'unit']):
+                d_v += " u/min" if 'vasopressin' in item_name.lower() else " mcg/kg/min"
+            sub.append(f"Dose: {d_v}")
         if r_v:
-            if not any(u in r_v.lower() for u in ['ml', 'hr']): r_v += " mL/hr"
-            sub.append(r_v)
+            if not any(u in r_v.lower() for u in ['ml', 'hr']):
+                r_v += " mL/hr"
+            sub.append(f"Rate: {r_v}")
         if sub: item_str += f" ({' | '.join(sub)})"
         ino_item_strings.append(item_str)
         
     if not ino_item_strings and ino_needed == 'Yes':
-        g_dose = st.session_state.get('txt_inotropes_max_dose', '').strip()
-        g_rate = st.session_state.get('txt_inotropes_max_rate', '').strip()
-        if g_dose: ino_item_strings.append(g_dose if any(u in g_dose.lower() for u in ['mcg','mg','u']) else f"{g_dose} mcg/kg/min")
-        if g_rate: ino_item_strings.append(g_rate if any(u in g_rate.lower() for u in ['ml','hr']) else f"{g_rate} mL/hr")
+        sub = []
+        if g_d: sub.append(f"Dose: {g_d}")
+        if g_r: sub.append(f"Rate: {g_r}")
+        if sub: ino_item_strings.append(f"Inotropes ({' | '.join(sub)})")
         
     ino_full_summary = " | ".join(ino_item_strings) if ino_item_strings else ""
-    if ino_rem and ino_full_summary: ino_full_summary += f" [{ino_rem}]"
     inotropes_phrase = " no inotropes" if (ino_needed != 'Yes' or not ino_full_summary) else f" Inotropes: {ino_full_summary}"
 
     live_crt = st.session_state.get('num_crt_sec', 0.0)
@@ -810,9 +826,50 @@ def _get_export_context(ss):
     
     inotropes_ward = ss.get('mult_inotropes_ward', [])
     inotropes_remarks = ss.get('txt_inotropes_remarks', '')
-    inotropes_str = ', '.join(inotropes_ward) if isinstance(inotropes_ward, list) and inotropes_ward else 'Nil in ward'
-    if inotropes_remarks:
-        inotropes_str += f' ({inotropes_remarks})'
+    active_ino_export = [x for x in inotropes_ward if x and x != 'Nil / None'] if isinstance(inotropes_ward, list) else []
+    
+    g_d = str(ss.get('txt_inotropes_max_dose', '') or '').strip()
+    if not g_d: g_d = str(ss.get('txt_plan_ino_final_dose', '') or '').strip()
+    if not g_d and ss.get('num_inp_wt_dose'):
+        calc_d_val = ss.get('num_inp_wt_dose')
+        if float(calc_d_val or 0) > 0: g_d = f"{calc_d_val} mcg/kg/min"
+
+    g_r = str(ss.get('txt_inotropes_max_rate', '') or '').strip()
+    if not g_r and ss.get('num_inp_rate_val'):
+        calc_r_val = ss.get('num_inp_rate_val')
+        if float(calc_r_val or 0) > 0: g_r = f"{calc_r_val} mL/hr"
+
+    ino_exp_parts = []
+    for item_name in active_ino_export:
+        k_s = item_name.lower().replace(' ', '_').replace('/', '_')
+        d_v = str(ss.get(f"txt_ino_dose_{k_s}", "") or "").strip()
+        r_v = str(ss.get(f"txt_ino_rate_{k_s}", "") or "").strip()
+        
+        if not d_v: d_v = g_d
+        if not r_v: r_v = g_r
+
+        item_str = item_name
+        sub = []
+        if d_v:
+            if not any(u in d_v.lower() for u in ['mcg', 'mg', 'u', 'unit']):
+                d_v += " u/min" if 'vasopressin' in item_name.lower() else " mcg/kg/min"
+            sub.append(f"Dose: {d_v}")
+        if r_v:
+            if not any(u in r_v.lower() for u in ['ml', 'hr']):
+                r_v += " mL/hr"
+            sub.append(f"Rate: {r_v}")
+        if sub: item_str += f" ({' | '.join(sub)})"
+        ino_exp_parts.append(item_str)
+        
+    if not ino_exp_parts and (g_d or g_r):
+        sub = []
+        if g_d: sub.append(f"Dose: {g_d}")
+        if g_r: sub.append(f"Rate: {g_r}")
+        if sub: ino_exp_parts.append(f"Inotropes ({', '.join(sub)})")
+        
+    inotropes_str = " | ".join(ino_exp_parts) if ino_exp_parts else 'Nil in ward'
+    if inotropes_remarks and inotropes_str != 'Nil in ward':
+        inotropes_str += f' [{inotropes_remarks}]'
         
     mult_diet_plan = ss.get('mult_diet_plan', ['Low Salt Diet'])
     txt_so_fluid_balance_aim = ss.get('txt_so_fluid_balance_aim', '')
@@ -974,9 +1031,34 @@ def _get_export_context(ss):
     
     inotropes_ward = ss.get('mult_inotropes_ward', [])
     inotropes_remarks = ss.get('txt_inotropes_remarks', '')
-    inotropes_str = ', '.join(inotropes_ward) if isinstance(inotropes_ward, list) and inotropes_ward else 'Nil in ward'
-    if inotropes_remarks:
-        inotropes_str += f' ({inotropes_remarks})'
+    active_ino_export = [x for x in inotropes_ward if x and x != 'Nil / None'] if isinstance(inotropes_ward, list) else []
+    ino_exp_parts = []
+    for item_name in active_ino_export:
+        k_s = item_name.lower().replace(' ', '_').replace('/', '_')
+        d_v = str(ss.get(f"txt_ino_dose_{k_s}", "") or "").strip()
+        r_v = str(ss.get(f"txt_ino_rate_{k_s}", "") or "").strip()
+        item_str = item_name
+        sub = []
+        if d_v:
+            if not any(u in d_v.lower() for u in ['mcg', 'mg', 'u', 'unit']):
+                d_v += " u/min" if 'vasopressin' in item_name.lower() else " mcg/kg/min"
+            sub.append(f"Dose: {d_v}")
+        if r_v:
+            if not any(u in r_v.lower() for u in ['ml', 'hr']):
+                r_v += " mL/hr"
+            sub.append(f"Rate: {r_v}")
+        if sub: item_str += f" ({', '.join(sub)})"
+        ino_exp_parts.append(item_str)
+        
+    if not ino_exp_parts and ss.get('txt_inotropes_max_dose'):
+        g_d = ss.get('txt_inotropes_max_dose', '').strip()
+        g_r = ss.get('txt_inotropes_max_rate', '').strip()
+        if g_d: ino_exp_parts.append(f"Dose: {g_d}")
+        if g_r: ino_exp_parts.append(f"Rate: {g_r}")
+        
+    inotropes_str = " | ".join(ino_exp_parts) if ino_exp_parts else 'Nil in ward'
+    if inotropes_remarks and inotropes_str != 'Nil in ward':
+        inotropes_str += f' [{inotropes_remarks}]'
         
     mult_diet_plan = ss.get('mult_diet_plan', ['Low Salt Diet'])
     txt_so_fluid_balance_aim = ss.get('txt_so_fluid_balance_aim', '')
@@ -1989,21 +2071,7 @@ with tab3:
         int_inotropes = st.text_input("Inotropes / Vasopressors", value="", key="txt_int_inotropes")
         int_inotropes_acute_remarks = st.text_input("Inotropes / Vasopressors Remarks", value="", key="txt_int_inotropes_acute_remarks", placeholder="e.g. Noradrenaline initiated in ED, stopped on Day 1")
 
-    st.markdown("---")
-    st.markdown("#### 🫁 Highest Oxygen Therapy During Admission")
-    col_ho1, col_ho2 = st.columns(2)
-    with col_ho1:
-        sel_max_o2 = st.selectbox(
-            "Highest Oxygen Modality",
-            ["Room Air", "Nasal Cannula (NC)", "Venturi Mask", "High Flow Mask (HFM)", "High Flow Nasal Cannula (HFNC)", "Non-Invasive Ventilation (NIV / BiPAP / CPAP)", "Mechanical Ventilation (EETT / Intubated)"],
-            key="sel_max_o2"
-        )
-        txt_max_fio2 = st.text_input("Highest FiO2 / Flow Rate", value="", key="txt_max_fio2", placeholder="e.g. 60%, 40L/min, 15L/min, 21%")
-        txt_o2_duration = st.text_input("Duration at Highest Oxygenation", value="", key="txt_o2_duration", placeholder="e.g. 2 days, 24 hours")
 
-    with col_ho2:
-        sel_o2_conc = st.selectbox("Oxygen Concentrator / Domiciliary O2 Needed on Discharge?", ["No", "Yes"], key="sel_o2_conc")
-        txt_o2_conc_dur = st.text_input("Concentrator Flow & Duration Details", value="", key="txt_o2_conc_dur", placeholder="e.g. NC 2L/min overnight, 2L/min PRN")
 
     with col_int2:
         st.markdown("**Bedside Scan (POCUS)**")
@@ -3152,9 +3220,9 @@ with tab6:
                     k_slug = ino_item.lower().replace(' ', '_').replace('/', '_')
                     c_ino_d1, c_ino_d2 = st.columns(2)
                     with c_ino_d1:
-                        st.text_input(f"{idx_ino}. {ino_item} Dosage", value=st.session_state.get(f"txt_ino_dose_{k_slug}", ""), key=f"txt_ino_dose_{k_slug}", placeholder="e.g. 0.2 mcg/kg/min or 0.03 u/min")
+                        st.text_input(f"{idx_ino}. {ino_item} Dosage (mcg/kg/min or u/min)", value=st.session_state.get(f"txt_ino_dose_{k_slug}", ""), key=f"txt_ino_dose_{k_slug}", placeholder="e.g. 0.2 mcg/kg/min or 0.03 u/min")
                     with c_ino_d2:
-                        st.text_input(f"{idx_ino}. {ino_item} Infusion Pump Rate", value=st.session_state.get(f"txt_ino_rate_{k_slug}", ""), key=f"txt_ino_rate_{k_slug}", placeholder="e.g. 8.0 mL/hr")
+                        st.text_input(f"{idx_ino}. {ino_item} Infusion Pump Rate (mL/hr)", value=st.session_state.get(f"txt_ino_rate_{k_slug}", ""), key=f"txt_ino_rate_{k_slug}", placeholder="e.g. 8.0 mL/hr")
             else:
                 c_ino_d1, c_ino_d2 = st.columns(2)
                 with c_ino_d1:
@@ -3268,8 +3336,14 @@ with tab6:
                     r_v = str(st.session_state.get(f"txt_ino_rate_{k_s}", "") or "").strip()
                     item_str = item_name
                     sub = []
-                    if d_v: sub.append(d_v)
-                    if r_v: sub.append(r_v)
+                    if d_v:
+                        if not any(u in d_v.lower() for u in ['mcg', 'mg', 'u', 'unit']):
+                            d_v += " u/min" if 'vasopressin' in item_name.lower() else " mcg/kg/min"
+                        sub.append(f"Dose: {d_v}")
+                    if r_v:
+                        if not any(u in r_v.lower() for u in ['ml', 'hr']):
+                            r_v += " mL/hr"
+                        sub.append(f"Rate: {r_v}")
                     if sub: item_str += f" ({', '.join(sub)})"
                     summary_parts.append(item_str)
                 full_callout_str = " | ".join(summary_parts)
@@ -3277,6 +3351,24 @@ with tab6:
                 st.success(f"**Active Inotropes & Vasopressors (Dose & Rate):** {full_callout_str}")
             else:
                 st.info("No active inotropes currently selected.")
+
+        st.markdown("---")
+        # --- Section 8B: Highest Oxygen Therapy During Ward Stay / Admission ---
+        st.subheader("🫁 Highest Oxygen Therapy During Ward Stay / Admission")
+        st.caption("⚡ Record highest oxygen modality, FiO2/flow rate, and duration required during ward stay or admission:")
+        col_ho1, col_ho2 = st.columns(2)
+        with col_ho1:
+            sel_max_o2 = st.selectbox(
+                "Highest Oxygen Modality Required in Ward",
+                ["Room Air", "Nasal Cannula (NC)", "Venturi Mask", "High Flow Mask (HFM)", "High Flow Nasal Cannula (HFNC)", "Non-Invasive Ventilation (NIV / BiPAP / CPAP)", "Mechanical Ventilation (EETT / Intubated)"],
+                key="sel_max_o2"
+            )
+            txt_max_fio2 = st.text_input("Highest FiO2 / Flow Rate", value="", key="txt_max_fio2", placeholder="e.g. 60%, 40L/min, 15L/min, 21%")
+            txt_o2_duration = st.text_input("Duration at Highest Oxygenation", value="", key="txt_o2_duration", placeholder="e.g. 2 days, 24 hours")
+
+        with col_ho2:
+            sel_o2_conc = st.selectbox("Oxygen Concentrator / Domiciliary O2 Needed on Discharge?", ["No", "Yes"], key="sel_o2_conc")
+            txt_o2_conc_dur = st.text_input("Concentrator Flow & Duration Details", value="", key="txt_o2_conc_dur", placeholder="e.g. NC 2L/min overnight, 2L/min PRN")
 
         st.markdown("---")
 
@@ -4496,11 +4588,6 @@ with tab8:
         f"• Maximum Ceiling Interventions: {resus_extra_str}\n"
         f"• Directives / Notes: {resus_notes or 'NIL'}\n\n"
     )
-    if dp_lines:
-        summary_text += "Daily Ward Round Progression & Management Plan:\n"
-        for dpline in dp_lines:
-            summary_text += f"{dpline}\n"
-        summary_text += "\n"
 
     # Section 4
     if active_labs or (has_cs and cs_table_entries):
@@ -4804,6 +4891,9 @@ with tab8:
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
+        if standing_orders_summary:
+            p_prog.add_run(f"\n\n{standing_orders_summary}")
+
         # Section 4: ABG + Labs
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         
@@ -5098,6 +5188,10 @@ with tab8:
         ]))
         story.append(t_resus)
         story.append(Spacer(1, 4))
+
+        if standing_orders_summary:
+            story.append(Paragraph(f"<b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>", body_style))
+            story.append(Spacer(1, 4))
 
         # Section 4
         story.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
