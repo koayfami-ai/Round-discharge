@@ -275,7 +275,8 @@ def _apply_draft_to_session_state(data_dict):
             except Exception:
                 pass
         st.session_state[k] = v
-    # Reset data editor cached states so Streamlit reloads the restored lab values into the touch grid
+    # Force Streamlit to re-bind st.data_editor with fresh restored values
+    st.session_state["draft_restore_version"] = st.session_state.get("draft_restore_version", 0) + 1
     for ed_k in ["mob_editor_labs", "mob_editor_abg", "df_labs_template", "df_abg_template"]:
         if ed_k in st.session_state:
             del st.session_state[ed_k]
@@ -2090,7 +2091,7 @@ with tab4:
                 column_config=cfg_abg,
                 num_rows="fixed",
                 use_container_width=True,
-                key="mob_editor_abg"
+                key=f"mob_editor_abg_{st.session_state.get('draft_restore_version', 0)}"
             )
 
             for idx, row in edited_abg_df.iterrows():
@@ -2191,7 +2192,7 @@ with tab4:
                 column_config=cfg_labs,
                 num_rows="fixed",
                 use_container_width=True,
-                key="mob_editor_labs"
+                key=f"mob_editor_labs_{st.session_state.get('draft_restore_version', 0)}"
             )
 
             for idx, row in edited_labs_df.iterrows():
@@ -3441,18 +3442,23 @@ with tab6:
             if chk_arrhythmia_plan:
                 c_ar1, c_ar2 = st.columns(2)
                 with c_ar1:
-                    sel_plan_digoxin = st.selectbox("IV Digoxin Dose", ["None", "0.0625 mg", "0.125 mg", "0.25 mg", "0.5 mg bolus"], key="sel_plan_digoxin")
-                    sel_plan_amiodarone = st.selectbox("IV Amiodarone (Max 1.2g/day)", ["None", "150 mg bolus over 10 min", "300 mg bolus over 1 hr", "300-900 mg over 23 hr infusion"], key="sel_plan_amiodarone")
+                    sel_plan_digoxin = st.selectbox("IV Digoxin Dose", ["None", "0.0625 mg STAT bolus", "0.125 mg STAT bolus", "0.25 mg STAT bolus", "0.5 mg STAT bolus"], key="sel_plan_digoxin")
+                    sel_plan_amiodarone = st.selectbox("IV Amiodarone (Max 1.2g/day)", ["None", "150 mg STAT bolus", "300 mg STAT bolus over 10 min", "150-300 mg bolus over 1 hr", "600-900 mg over 23 hr infusion"], key="sel_plan_amiodarone")
                 with c_ar2:
                     sel_plan_verapamil = st.selectbox("IV Verapamil", ["None", "2.5-5 mg PRN STAT", "Regular dose 40-80mg TDS"], key="sel_plan_verapamil")
                     txt_cardioversion = st.text_input("Cardioversion / Rate Control Notes", value="", key="txt_cardioversion")
+            txt_plan_arrhythmia_custom = st.text_input("Arrhythmia Custom Remarks / Notes", value="", key="txt_plan_arrhythmia_custom")
 
             st.caption("4) Fluid Management:")
             txt_plan_fluid_balance = st.text_input("Aim Fluid Balance Target", value="", key="txt_plan_fluid_balance", placeholder="e.g. Aim negative balance -500 mL/24h")
-            mult_decongestion = st.multiselect("Decongestion Interventions", ["Start slow decongestion", "Oral Spironolactone", "Oral Frusemide", "IV Frusemide", "Acetazolamide"], key="mult_decongestion")
+            mult_decongestion = st.multiselect("Decongestion Interventions", ["Oral Spironolactone", "Oral Frusemide", "IV Frusemide", "Acetazolamide"], key="mult_decongestion")
+            txt_plan_diuretics_dose = st.text_input("Diuretics Dose & Titration Schedule", value="", key="txt_plan_diuretics_dose", placeholder="e.g. IV Frusemide 40mg BD + Oral Spironolactone 25mg OD")
+            txt_plan_fluid_custom = st.text_input("Fluid Management Remarks", value="", key="txt_plan_fluid_custom")
 
             st.caption("5) Glycemic Management:")
-            sel_plan_glycemic_action = st.selectbox("Glycemic / Insulin Action", ["Keep Same", "Up Insulin / VRII", "Reduce Insulin / VRII", "Off Insulin / VRII"], key="sel_plan_glycemic_action")
+            sel_plan_glycemic_action = st.selectbox("Glycemic / Insulin Action", ["Keep same scale / Cont same regime", "Increase insulin to ...", "Reduce insulin to ...", "Off VRII", "Increase SC insulin", "Off Insulin / Diet Only"], key="sel_plan_glycemic_action")
+            txt_plan_glycemic_dose = st.text_input("Glycemic / Insulin Target Dose Details", value="", key="txt_plan_glycemic_dose", placeholder="e.g. Increase Glargine to 16u ON, Actrapid 6u TDS")
+            txt_plan_dm_custom = st.text_input("Glycemic Management Remarks", value="", key="txt_plan_dm_custom")
 
             st.caption("6) Family / Caretaker Communication & Direction of Care:")
             mult_family_comm = st.multiselect("Family Communication Goals", ["Get family expectations", "Update family on clinical progress", "Explain & inform family medical team recommendations"], key="mult_family_comm")
