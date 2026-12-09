@@ -1356,43 +1356,7 @@ def _get_active_problem_list_summary(ss):
 
     return ", ".join(probs) if probs else "Nil active acute problems selected"
 
-def _get_active_inpatient_meds_summary(ss):
-    meds = []
-    if ss.get('chk_in_unasyn'): meds.append(f"IV Unasyn {ss.get('sel_in_unasyn_d', '1.5g')} {ss.get('sel_in_unasyn_f', 'TDS')}")
-    if ss.get('chk_in_aug'): meds.append(f"IV Augmentin {ss.get('sel_in_aug_d', '1.2g')} {ss.get('sel_in_aug_f', 'TDS')}")
-    if ss.get('chk_in_cloxa_iv'): meds.append(f"IV Cloxacillin {ss.get('sel_in_cloxa_iv_d', '1g')} {ss.get('sel_in_cloxa_iv_f', 'QID')}")
-    if ss.get('chk_in_cefaz_iv'): meds.append(f"IV Cefazolin {ss.get('sel_in_cefaz_iv_d', '1g')} {ss.get('sel_in_cefaz_iv_f', 'TDS')}")
-    if ss.get('chk_in_mero'): meds.append(f"IV Meropenem {ss.get('sel_in_mero_d', '1g')} {ss.get('sel_in_mero_f', 'TDS')}")
-    if ss.get('chk_in_tazo'): meds.append(f"IV Tazosin {ss.get('sel_in_tazo_d', '4.5g')} {ss.get('sel_in_tazo_f', 'TDS')}")
-    if ss.get('chk_in_cefep'): meds.append(f"IV Cefepime {ss.get('sel_in_cefep_d', '1g')} {ss.get('sel_in_cefep_f', 'BD')}")
-    if ss.get('chk_in_isoket'): meds.append(f"IV Isoket Infusion {ss.get('sel_in_isoket_rate', '2-20 mg/hr')}")
-    if ss.get('chk_in_labetalol'): meds.append(f"IV Labetalol {ss.get('sel_in_labetalol_d', '20mg STAT')}")
-    if ss.get('chk_in_ceftri'): meds.append(f"IV Ceftriaxone {ss.get('sel_in_ceftri_d', '1g')} {ss.get('sel_in_ceftri_f', 'OD')}")
-    if ss.get('chk_in_fortum'): meds.append(f"IV Fortum {ss.get('sel_in_fortum_d', '1g')} {ss.get('sel_in_fortum_f', 'TDS')}")
-    if ss.get('chk_in_hcort'): meds.append(f"IV Hydrocortisone {ss.get('sel_in_hcort_d', '100mg')} {ss.get('sel_in_hcort_f', 'TDS')}")
-    if ss.get('chk_in_dexain'): meds.append(f"IV Dexamethasone {ss.get('sel_in_dexain_d', '6mg')} {ss.get('sel_in_dexain_f', 'OD')}")
-    if ss.get('chk_in_panto'): meds.append(f"IV Pantoprazole {ss.get('sel_in_panto_d', '40mg')} {ss.get('sel_in_panto_f', 'OD')}")
-    if ss.get('chk_in_salb'): meds.append(f"Neb Salbutamol {ss.get('sel_in_salb_f', 'QID')}")
-    if ss.get('chk_in_comb_neb'): meds.append(f"Neb Combivent {ss.get('sel_in_comb_f', 'QID')}")
-    if ss.get('chk_in_gtn_neb'): meds.append("Neb GTN 5mg PRN")
-    if ss.get('chk_in_pulm'): meds.append(f"Neb Pulmicort {ss.get('sel_in_pulm_d', '0.5mg BD')}")
-    if ss.get('chk_in_acyclo'): meds.append(f"IV Acyclovir {ss.get('sel_in_acyclo_d', '500mg')} {ss.get('sel_in_acyclo_f', 'TDS')}")
-    
-    if ss.get('chk_in_o_isordil'): meds.append(f"Oral Isordil 10mg {ss.get('sel_in_o_isordil_f', 'TDS')}")
-    if ss.get('chk_in_o_imdur'): meds.append(f"Oral Imdur {ss.get('sel_in_o_imdur_d', '60mg')} OD")
-    if ss.get('chk_in_o_vastarel'): meds.append("Oral Vastarel (Trimetazidine) 20mg TDS")
-    if ss.get('chk_in_o_vildag'): meds.append(f"Oral Vildagliptin 50mg {ss.get('sel_in_o_vildag_f', 'BD')}")
-    if ss.get('chk_in_o_aug'): meds.append(f"Oral Augmentin {ss.get('sel_in_o_aug_d', '625mg')} {ss.get('sel_in_o_aug_f', 'TDS')}")
-    if ss.get('chk_in_o_unasyn'): meds.append(f"Oral Unasyn {ss.get('sel_in_o_unasyn_d', '375mg')} {ss.get('sel_in_o_unasyn_f', 'BD')}")
-    if ss.get('chk_in_o_clinda'): meds.append(f"Oral Clindamycin {ss.get('sel_in_o_clinda_d', '300mg')} {ss.get('sel_in_o_clinda_f', 'TDS')}")
-    if ss.get('chk_in_o_cloxa'): meds.append(f"Oral Cloxacillin {ss.get('sel_in_o_cloxa_d', '500mg')} {ss.get('sel_in_o_cloxa_f', 'QID')}")
-    if ss.get('chk_in_o_cipro'): meds.append(f"Oral Ciprofloxacin {ss.get('sel_in_o_cipro_d', '500mg')} {ss.get('sel_in_o_cipro_f', 'BD')}")
-    if ss.get('chk_in_o_pred'): meds.append(f"Oral Prednisolone {ss.get('sel_in_o_pred_d', '30mg')} {ss.get('sel_in_o_pred_f', 'OD')}")
-    
-    custom = ss.get('txt_inmed_custom', '').strip()
-    if custom: meds.append(f"Others/Infusions: {custom}")
-        
-    return ", ".join(meds) if meds else "As prescribed on chart"
+# Using main _get_active_inpatient_meds_summary helper defined above
 
 def _get_antibiotic_renal_dosing(drug_name, crcl):
     try: crcl = float(crcl) if crcl is not None else 100.0
@@ -3556,10 +3520,10 @@ with tab6:
             dt_val = st.date_input(f"{day_label} Date", value=None, format="DD/MM/YYYY", key=date_key)
             date_str = dt_val.strftime("%d/%m/%Y") if dt_val else ""
 
-            col_b1, col_b2 = st.columns([1.5, 1])
+            col_b1, col_b2, col_b3 = st.columns([1.2, 1, 1.2])
             with col_b1:
                 st.button(
-                    f"⚡ Copy Live Patient Status into {day_label} Note",
+                    f"⚡ Copy Live Status into {day_label} Note",
                     key=f"btn_copy_live_{prefix_key}",
                     on_click=_on_click_copy_live,
                     args=(text_key,),
@@ -3572,6 +3536,19 @@ with tab6:
                     key=f"btn_tpl_{prefix_key}",
                     on_click=_on_click_blank_template,
                     args=(text_key,),
+                    use_container_width=True
+                )
+
+            with col_b3:
+                note_content = st.session_state.get(text_key, "")
+                patient_rn_val = st.session_state.get("rn_mrn", "Patient") or "Patient"
+                safe_label = day_label.replace(" ", "_").replace("(", "").replace(")", "").replace("#", "")
+                st.download_button(
+                    f"💾 Download {day_label} Note (.txt)",
+                    data=note_content.encode("utf-8") if note_content else b"",
+                    file_name=f"AIM_Ward_Note_{safe_label}_{patient_rn_val}.txt",
+                    mime="text/plain",
+                    key=f"btn_dl_{prefix_key}",
                     use_container_width=True
                 )
 
@@ -3597,6 +3574,16 @@ with tab6:
 
         st.markdown("---")
         st.subheader("🔄 Dynamic Follow-up Ward Reviews")
+        fu_count = st.session_state.get("followup_review_count", 1)
+        for i_fu in range(fu_count):
+            st.markdown(f"#### 📅 Progress Review #{i_fu+1}")
+            _render_day_block(f"Progress Review #{i_fu+1}", f"dt_wr_followup_{i_fu}", f"txt_wr_followup_{i_fu}", f"wr_fu_{i_fu}")
+
+        col_add_fu, _ = st.columns([1, 1])
+        with col_add_fu:
+            if st.button("➕ Add Another Progress Review Note", key="btn_add_fu_review", use_container_width=True):
+                st.session_state["followup_review_count"] = fu_count + 1
+                st.rerun()
 
 with tab7:
     st.header("7. Discharge Medication Regimen & Prescriptions")
