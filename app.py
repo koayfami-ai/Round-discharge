@@ -2656,7 +2656,7 @@ with tab5:
 
         inmed_list = []
         
-        st.markdown("#### 💉 Inpatient IV & Injectable Medications")
+        st.markdown("#### 💉 Inpatient IV/Injectable and Inhaled Medications")
         ci_1, ci_2 = st.columns(2)
         
         with ci_1:
