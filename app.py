@@ -4473,9 +4473,9 @@ with tab8:
         f"Fluid Given: {int_fluid if int_fluid else 'NIL'} {f'({int_fluid_remarks})' if int_fluid_remarks else ''} | "
         f"Inotropes: {ino_acute_str}\n\n"
         f"Ward Clinical Progress:\n"
+        f"• Ward Inotropes: {ino_ward_str if ino_ward_str else 'Nil in ward'}\n"
         f"• Highest Oxygen Modality: {max_o2_modality if max_o2_modality else 'Room Air'} (FiO2: {max_fio2 if max_fio2 else '21'}, Duration: {o2_duration if o2_duration else ''})\n"
-        f"• Oxygen Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No'} ({o2_conc_duration if o2_conc_duration else ''})\n"
-        f"• Ward Inotropes: {ino_ward_str if ino_ward_str else 'Nil in ward'}\n\n"
+        f"• Oxygen Concentrator Needed: {o2_conc_dis if o2_conc_dis else 'No'} ({o2_conc_duration if o2_conc_duration else ''})\n\n"
 
         f"Current Ward Status & Clinical Findings:\n"
         f"• Admitted to Ward: {ss.get('txt_history', '').strip() or 'NIL recorded'}\n"
@@ -4496,6 +4496,11 @@ with tab8:
         f"• Maximum Ceiling Interventions: {resus_extra_str}\n"
         f"• Directives / Notes: {resus_notes or 'NIL'}\n\n"
     )
+    if dp_lines:
+        summary_text += "Daily Ward Round Progression & Management Plan:\n"
+        for dpline in dp_lines:
+            summary_text += f"{dpline}\n"
+        summary_text += "\n"
 
     # Section 4
     if active_labs or (has_cs and cs_table_entries):
@@ -4799,9 +4804,6 @@ with tab8:
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
-        if standing_orders_summary:
-            p_prog.add_run(f"\n\n{standing_orders_summary}")
-
         # Section 4: ABG + Labs
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         
@@ -5096,10 +5098,6 @@ with tab8:
         ]))
         story.append(t_resus)
         story.append(Spacer(1, 4))
-
-        if standing_orders_summary:
-            story.append(Paragraph(f"<b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>", body_style))
-            story.append(Spacer(1, 4))
 
         # Section 4
         story.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
