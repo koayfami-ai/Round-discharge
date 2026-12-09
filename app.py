@@ -3096,15 +3096,7 @@ with tab6:
             "Usual Patient Target": ["3.5 – 5.0 mmol/L", "0.8 – 1.0 mmol/L", "0.8 – 1.5 mmol/L", "2.15 – 2.45 mmol/L"]
         })
 
-        col_el1, col_el2 = st.columns(2)
-        with col_el1:
-            txt_k_plan = st.text_input("Potassium (K+) Target & Plan", value="", key="txt_k_plan", placeholder="e.g. Target K+ 4.0-4.5 mmol/L | IV KCl 40 mmol infusion + Oral Mist Pot Citrate")
-            txt_po4_plan = st.text_input("Phosphate (PO4) Target & Plan", value="", key="txt_po4_plan", placeholder="e.g. Target PO4 > 1.0 mmol/L | Oral Phosphate Sandoz 2 tab TDS")
-        with col_el2:
-            txt_mg_plan = st.text_input("Magnesium (Mg2+) Target & Plan", value="", key="txt_mg_plan", placeholder="e.g. Target Mg2+ > 0.9 mmol/L | IV MgSO4 2g STAT over 1 hour")
-            txt_ca_plan = st.text_input("Calcium (Ca2+) Target & Plan", value="", key="txt_ca_plan", placeholder="e.g. Target Ionized Ca > 1.1 mmol/L | Oral Calcium Carbonate 1g BD")
-            txt_sec7_others = st.text_input("Section 7 Fluid Management Remarks / Additional Notes", value="", key="txt_sec7_others", placeholder="e.g. Strict fluid balance target, oral fluid limit, electrolyte replacement orders...")
-
+        
         st.markdown("---")
 
         # --- Section 8: Inotropic / Vasopressor Support & Interactive Calculator ---
