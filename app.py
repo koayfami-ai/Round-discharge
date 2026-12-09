@@ -439,6 +439,15 @@ def _on_click_copy_live(text_key):
         
     ino_full_summary = " | ".join(ino_item_strings) if ino_item_strings else ""
     inotropes_phrase = " no inotropes" if (ino_needed != 'Yes' or not ino_full_summary) else f" Inotropes: {ino_full_summary}"
+    
+    dt_o2_w_live = st.session_state.get('dt_o2_weaned')
+    str_o2_w_live = dt_o2_w_live.strftime('%d/%m/%Y') if dt_o2_w_live else ''
+    txt_o2_w_live = st.session_state.get('txt_o2_weaned_detail', '').strip()
+    o2_wean_live_str = f"**Weaned to Low-Flow O2:** {txt_o2_w_live}" + (f" on {str_o2_w_live}" if str_o2_w_live else "") if txt_o2_w_live else f"**Weaned to O2:** {fio2_calc}% / {live_resp_str}"
+    
+    dt_ino_off_live = st.session_state.get('txt_inotropes_off_dt')
+    str_ino_off_live = dt_ino_off_live.strftime('%d/%m/%Y') if dt_ino_off_live else ''
+    ino_off_live_str = f"**Inotropes OFF Date:** {str_ino_off_live}" + (f" ({ino_rem})" if ino_rem else "") if str_ino_off_live else "**Inotropes Status:** Off / Weaned"
 
     live_crt = st.session_state.get('num_crt_sec', 0.0)
     live_lac = st.session_state.get('num_serum_lactate', 0.0)
@@ -824,8 +833,23 @@ def _get_export_context(ss):
     o2_conc_dis = ss.get('sel_o2_conc', 'No')
     o2_conc_duration = ss.get('txt_o2_conc_dur', '')
     
+    dt_o2_w = ss.get('dt_o2_weaned')
+    str_o2_w_date = dt_o2_w.strftime('%d/%m/%Y') if dt_o2_w else ''
+    txt_o2_w_det = ss.get('txt_o2_weaned_detail', '').strip()
+    
+    o2_wean_parts = []
+    if txt_o2_w_det: o2_wean_parts.append(txt_o2_w_det)
+    if str_o2_w_date: o2_wean_parts.append(f"on {str_o2_w_date}")
+    o2_wean_milestone_str = " | ".join(o2_wean_parts) if o2_wean_parts else f"Weaned to {max_o2_modality}"
+    
     inotropes_ward = ss.get('mult_inotropes_ward', [])
     inotropes_remarks = ss.get('txt_inotropes_remarks', '')
+    dt_ino_off = ss.get('txt_inotropes_off_dt')
+    str_ino_off_date = dt_ino_off.strftime('%d/%m/%Y') if dt_ino_off else ''
+    ino_off_parts = []
+    if str_ino_off_date: ino_off_parts.append(f"Inotropes OFF on {str_ino_off_date}")
+    if inotropes_remarks: ino_off_parts.append(f"({inotropes_remarks})")
+    inotropes_off_milestone_str = " ".join(ino_off_parts) if ino_off_parts else "Inotropes OFF: Weaned / Off in ward"
     active_ino_export = [x for x in inotropes_ward if x and x != 'Nil / None'] if isinstance(inotropes_ward, list) else []
     
     g_d = str(ss.get('txt_inotropes_max_dose', '') or '').strip()
@@ -1029,8 +1053,23 @@ def _get_export_context(ss):
     o2_conc_dis = ss.get('sel_o2_conc', 'No')
     o2_conc_duration = ss.get('txt_o2_conc_dur', '')
     
+    dt_o2_w = ss.get('dt_o2_weaned')
+    str_o2_w_date = dt_o2_w.strftime('%d/%m/%Y') if dt_o2_w else ''
+    txt_o2_w_det = ss.get('txt_o2_weaned_detail', '').strip()
+    
+    o2_wean_parts = []
+    if txt_o2_w_det: o2_wean_parts.append(txt_o2_w_det)
+    if str_o2_w_date: o2_wean_parts.append(f"on {str_o2_w_date}")
+    o2_wean_milestone_str = " | ".join(o2_wean_parts) if o2_wean_parts else f"Weaned to {max_o2_modality}"
+    
     inotropes_ward = ss.get('mult_inotropes_ward', [])
     inotropes_remarks = ss.get('txt_inotropes_remarks', '')
+    dt_ino_off = ss.get('txt_inotropes_off_dt')
+    str_ino_off_date = dt_ino_off.strftime('%d/%m/%Y') if dt_ino_off else ''
+    ino_off_parts = []
+    if str_ino_off_date: ino_off_parts.append(f"Inotropes OFF on {str_ino_off_date}")
+    if inotropes_remarks: ino_off_parts.append(f"({inotropes_remarks})")
+    inotropes_off_milestone_str = " ".join(ino_off_parts) if ino_off_parts else "Inotropes OFF: Weaned / Off in ward"
     active_ino_export = [x for x in inotropes_ward if x and x != 'Nil / None'] if isinstance(inotropes_ward, list) else []
     ino_exp_parts = []
     for item_name in active_ino_export:
@@ -3365,6 +3404,10 @@ with tab6:
             )
             txt_max_fio2 = st.text_input("Highest FiO2 / Flow Rate", value="", key="txt_max_fio2", placeholder="e.g. 60%, 40L/min, 15L/min, 21%")
             txt_o2_duration = st.text_input("Duration at Highest Oxygenation", value="", key="txt_o2_duration", placeholder="e.g. 2 days, 24 hours")
+            
+            st.markdown("**🌬️ Low-Flow Oxygen Weaning Milestone:**")
+            dt_o2_weaned = st.date_input("Date Weaned to Low-Flow O2 / Room Air", value=None, format="DD/MM/YYYY", key="dt_o2_weaned")
+            txt_o2_weaned_detail = st.text_input("Oxygen Weaning Details", value="", key="txt_o2_weaned_detail", placeholder="e.g. Weaned to NC 2L/min on 07/12/2026, maintaining SpO2 > 95%")
 
         with col_ho2:
             sel_o2_conc = st.selectbox("Oxygen Concentrator / Domiciliary O2 Needed on Discharge?", ["No", "Yes"], key="sel_o2_conc")
@@ -4312,7 +4355,8 @@ with tab8:
             "1. AIM Discharge Summary for EHR Hospital",
             "2. First Ward Review Note (Admission Round)",
             "3. Follow-Up / Predischarge Ward Review Note",
-            "4. Clinical Consultation / Referral Letter"
+            "4. Clinical Consultation / Referral Letter",
+            "5. Patient Discharge Summary (Short & Concise)"
         ],
         key="sel_summary_format"
     )
@@ -4475,6 +4519,104 @@ with tab8:
             f"Address: {address or 'NIL'}\n\n"
             "[ 2. PROBLEM LIST & CLINICAL DIAGNOSES ]\n"
             "Primary / Acute Discharge Diagnoses:\n"
+        )
+    elif "5. Patient" in sel_summary_format:
+        dt_o2_w_p = ss.get('dt_o2_weaned')
+        str_o2_w_p = dt_o2_w_p.strftime('%d/%m/%Y') if dt_o2_w_p else ''
+        txt_o2_w_p = ss.get('txt_o2_weaned_detail', '').strip()
+        o2_wean_p_str = f"Weaned to low-flow oxygen ({txt_o2_w_p})" if txt_o2_w_p else f"Weaned to low-flow oxygen ({max_o2_modality})"
+        if str_o2_w_p: o2_wean_p_str += f" on {str_o2_w_p}"
+
+        dt_ino_off_p = ss.get('txt_inotropes_off_dt')
+        str_ino_off_p = dt_ino_off_p.strftime('%d/%m/%Y') if dt_ino_off_p else ''
+        ino_off_p_str = f"Blood pressure support (inotropes) safely discontinued on {str_ino_off_p}" if str_ino_off_p else "Blood pressure support (inotropes) safely discontinued in ward"
+
+        summary_text = (
+            "================================================================================\n"
+            " PATIENT DISCHARGE HANDOUT & INFORMATION SUMMARY\n"
+            "================================================================================\n\n"
+            "[ PATIENT & HOSPITAL STAY DETAILS ]\n"
+            f"Patient Name: {patient_name or 'NIL'}    RN/MRN: {rn_mrn or 'NIL'}\n"
+            f"Admission Date: {adm_date or 'NIL'}    Discharge Date: {dis_date or 'NIL'}\n"
+            f"Attending Doctor: {vmo_name or attending_dr or 'Dr Carmen Koay Gaik Bee'}\n\n"
+            "[ REASON FOR HOSPITAL ADMISSION & DIAGNOSIS ]\n"
+            "Condition Treated:\n"
+        )
+        has_p_pt = False
+        if p_ccf: summary_text += "• Decompensated Heart Failure (Fluid overload / Heart condition)\n"; has_p_pt = True
+        if p_apo: summary_text += "• Acute Pulmonary Edema (Fluid in lungs)\n"; has_p_pt = True
+        if p_copd: summary_text += "• Acute Exacerbation of Asthma / COPD (Breathing difficulty)\n"; has_p_pt = True
+        if p_pneu: summary_text += f"• Lung Infection / Pneumonia ({pneu_type})\n"; has_p_pt = True
+        if p_sepsis: summary_text += f"• Severe Infection (Sepsis) from: {sepsis_source}\n"; has_p_pt = True
+        if p_acs: summary_text += f"• Heart Condition / Acute Coronary Syndrome ({acs_type})\n"; has_p_pt = True
+        if p_stroke_pri: summary_text += f"• Stroke / Brain Circulation Issue ({stroke_type})\n"; has_p_pt = True
+        if other_primary: summary_text += f"• {other_primary}\n"; has_p_pt = True
+        if not has_p_pt: summary_text += "• Medical condition treated and stabilized in ward\n"
+
+        summary_text += (
+            "\n[ SUMMARY OF HOSPITAL CARE & KEY MILESTONES ]\n"
+            f"• 🌬️ **Oxygen Status:** **{o2_wean_p_str}**\n"
+            f"• 💉 **Blood Pressure Support:** **{ino_off_p_str}**\n"
+            f"• 🏥 **Clinical Progress:** Patient has completed active ward treatment and is clinically stable for discharge home.\n\n"
+            "[ YOUR DISCHARGE MEDICATIONS ]\n"
+        )
+        med_dict_p = _get_reconciled_meds_data(ss)
+        c_meds_p = med_dict_p['continued_home_meds']
+        if c_meds_p:
+            summary_text += "Group A: Pre-Admission Medications to Continue at Home:\n"
+            for name, stat, reason in c_meds_p:
+                summary_text += f"• {name} — [{stat}]\n"
+            summary_text += "\n"
+
+        summary_text += "Group B: Newly Prescribed Discharge Medications:\n"
+        m_idx_p = 1
+        if m_panto: summary_text += f"{m_idx_p}. Pantoprazole: {val_panto}\n"; m_idx_p += 1
+        if m_caco3: summary_text += f"{m_idx_p}. Calcium Carbonate: {val_caco3}\n"; m_idx_p += 1
+        if m_rocal: summary_text += f"{m_idx_p}. Rocaltrol: {val_rocal}\n"; m_idx_p += 1
+        if m_sglt2: summary_text += f"{m_idx_p}. SGLT2i: {val_sglt2}\n"; m_idx_p += 1
+        if m_spiro: summary_text += f"{m_idx_p}. Spironolactone: {val_spiro}\n"; m_idx_p += 1
+        if m_fruse: summary_text += f"{m_idx_p}. Frusemide: {val_fruse}\n"; m_idx_p += 1
+        if m_amlo: summary_text += f"{m_idx_p}. Amlodipine: {val_amlo}\n"; m_idx_p += 1
+        if m_glyprin: summary_text += f"{m_idx_p}. Glyprin / Aspirin: {val_glyprin}\n"; m_idx_p += 1
+        if m_atorva: summary_text += f"{m_idx_p}. Atorvastatin: {val_atorva}\n"; m_idx_p += 1
+        if m_biso: summary_text += f"{m_idx_p}. Bisoprolol: {val_biso}\n"; m_idx_p += 1
+        if m_perin: summary_text += f"{m_idx_p}. Perindopril: {val_perin}\n"; m_idx_p += 1
+        if m_arni: summary_text += f"{m_idx_p}. ARNI: {val_arni}\n"; m_idx_p += 1
+        if m_metformin: summary_text += f"{m_idx_p}. Metformin: {val_metformin}\n"; m_idx_p += 1
+        if m_gliclazide: summary_text += f"{m_idx_p}. Gliclazide: {val_gliclazide}\n"; m_idx_p += 1
+        if m_insulin: summary_text += f"{m_idx_p}. Insulin: {val_insulin}\n"; m_idx_p += 1
+        if m_prazosin: summary_text += f"{m_idx_p}. Prazosin: {val_prazosin}\n"; m_idx_p += 1
+        if m_plavix: summary_text += f"{m_idx_p}. Plavix / Clopidogrel: {val_plavix}\n"; m_idx_p += 1
+        if m_brilinta: summary_text += f"{m_idx_p}. Brilinta / Ticagrelor: {val_brilinta}\n"; m_idx_p += 1
+        if med_custom: summary_text += f"• Additional Discharge Meds: {med_custom}\n"
+        if m_idx_p == 1 and not med_custom: summary_text += "• Nil new discharge medications prescribed.\n"
+
+        if pred_regimen_summary:
+            summary_text += f"\n{pred_regimen_summary}\n"
+        if dexa_regimen_summary:
+            summary_text += f"\n{dexa_regimen_summary}\n"
+
+        w_meds_p = med_dict_p['withheld_home_meds']
+        if w_meds_p:
+            summary_text += "\nPre-Admission Medications STOPPED / Withheld:\n"
+            for name, stat, reason in w_meds_p:
+                summary_text += f"• {name} — [{stat}]\n"
+
+        summary_text += (
+            "\n[ 📅 FOLLOW-UP APPOINTMENTS (WHEN TO COME AGAIN / TCA) ]\n"
+            f"• Klinik Kesihatan (KK) TCA: {tca_kk_str}\n"
+            f"• AIM Rapid Review Clinic TCA: {aim_clinic_plan or 'As scheduled'}\n"
+            f"• Specialist Clinic Appointment: {tca_subspec_str}" + (f" ({tca_subspec_name})" if tca_subspec_name else "") + "\n"
+            f"• Repeat Imaging Appointment: {tca_img_str}" + (f" ({tca_img_type})" if tca_img_type else "") + "\n\n"
+            "[ ⚠️ EMERGENCY RETURN CRITERIA / WHEN TO SEEK IMMEDIATE CARE ]\n"
+            f"{red_flags or 'Please return immediately to the Emergency Department if you experience severe shortness of breath, chest pain, high fever, dizziness, or confusion.'}\n\n"
+            f"Summary prepared by \n\n"
+            f"Mo: {mo_name1 or 'NIL'}\n"
+            f"Mo/specialist incharged: {mo_name2 or 'NIL'}\n\n"
+            "Aim physician\n"
+            "Dr Carmen Koay Gaik Bee\n"
+            "Med department \n"
+            "Hbm\n"
         )
     elif "3. Follow-Up" in sel_summary_format:
         summary_text = (
@@ -4752,6 +4894,8 @@ with tab8:
             t_str = "ACUTE INTERNAL MEDICINE — PREDISCHARGE & FOLLOW-UP WARD REVIEW NOTE"
         elif "4. Clinical Consultation" in fmt_sel:
             t_str = "CLINICAL CONSULTATION / REFERRAL LETTER"
+        elif "5. Patient" in fmt_sel:
+            t_str = "PATIENT DISCHARGE HANDOUT & INFORMATION SUMMARY"
         else:
             t_str = "ACUTE INTERNAL MEDICINE — EHR HOSPITAL DISCHARGE SUMMARY"
         run_t = p_title.add_run(t_str)
@@ -5073,6 +5217,8 @@ with tab8:
             t_str = "ACUTE INTERNAL MEDICINE — PREDISCHARGE & FOLLOW-UP WARD REVIEW NOTE"
         elif "4. Clinical Consultation" in fmt_sel:
             t_str = "CLINICAL CONSULTATION / REFERRAL LETTER"
+        elif "5. Patient" in fmt_sel:
+            t_str = "PATIENT DISCHARGE HANDOUT & INFORMATION SUMMARY"
         else:
             t_str = "ACUTE INTERNAL MEDICINE — EHR HOSPITAL DISCHARGE SUMMARY"
         story.append(Paragraph(t_str, title_style))
