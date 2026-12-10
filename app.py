@@ -761,6 +761,28 @@ def _get_export_context(ss):
     tca_special_ix_str = tca_special_ix_dt.strftime('%d/%m/%Y') if tca_special_ix_dt else 'Nil / Not Set'
     tca_special_ix_type = ss.get('txt_tca_special_ix_type', '').strip()
 
+    # 7-Point Plan & Repeat Ix Variables (Defined early for summary formats)
+    p_resp = ss.get('txt_plan_resp', '').strip()
+    p_cvs = ss.get('txt_plan_cvs', '').strip()
+    p_feed = ss.get('txt_plan_feeding', '').strip()
+    p_fluid = ss.get('txt_plan_fluid', '').strip()
+    p_abx = ss.get('txt_plan_abx', '').strip()
+    p_tca = ss.get('txt_plan_tca', '').strip()
+    p_hd = ss.get('txt_plan_hd', '').strip()
+
+    rpt_labs = ss.get('txt_rpt_labs', '').strip()
+    dt_rpt_labs = ss.get('dt_rpt_labs')
+    dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else ''
+
+    rpt_img = ss.get('txt_rpt_imaging', '').strip()
+    dt_rpt_img = ss.get('dt_rpt_imaging')
+    dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else ''
+
+    plan_dis_dt = ss.get('dt_plan_dis_target')
+    plan_dis_date = plan_dis_dt.strftime('%d/%m/%Y') if plan_dis_dt else ''
+    plan_dis_fup = ss.get('txt_plan_dis_fup', '').strip()
+
+
     # Demographics & Metadata
     patient_name = ss.get('patient_name', '')
     rn_mrn = ss.get('rn_mrn', '')
@@ -4500,7 +4522,7 @@ with tab8:
     if dialysis_needed == 'Yes':
         dial_str += f" (Mode: {dialysis_mode if dialysis_mode else 'N/A'}, Accum UF: {uf_vol_val} mL, Recovery: {renal_recovery if renal_recovery else 'N/A'})"
 
-    sel_summary_format = st.session_state.get("sel_summary_format", "1. AIM Discharge Summary for EHR Hospital")
+    sel_summary_format = ss.get("sel_summary_format", "1. AIM Discharge Summary for EHR Hospital")
 
     if "2. First Ward Review" in sel_summary_format:
         summary_text = (
@@ -4716,8 +4738,9 @@ with tab8:
             "Primary / Acute Discharge Diagnoses:\n"
         )
 
-    has_primary = False
-    if p_ccf: summary_text += "• Decompensated Heart Failure\n"; has_primary = True
+    if any(k in sel_summary_format for k in ["1. AIM Discharge Summary", "3. Follow-Up"]):
+        has_primary = False
+        if p_ccf: summary_text += "• Decompensated Heart Failure\n"; has_primary = True
     if p_apo: summary_text += "• Acute Pulmonary Edema\n"; has_primary = True
     if p_copd: summary_text += "• Acute Exacerbation of COPD / Asthma\n"; has_primary = True
     if p_bronch: summary_text += f"• Bronchiectasis ({bronch_type}): {bronch_detail}\n"; has_primary = True
@@ -4818,24 +4841,10 @@ with tab8:
         summary_text += "[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]\n• NIL / Not Applicable (No laboratory trend data recorded)\n\n"
 
     # Section 5
-    rpt_labs = ss.get('txt_rpt_labs', '').strip()
-    dt_rpt_labs = ss.get('dt_rpt_labs')
-    dt_labs_str = dt_rpt_labs.strftime('%d/%m/%Y') if dt_rpt_labs else ''
-
-    rpt_img = ss.get('txt_rpt_imaging', '').strip()
-    dt_rpt_img = ss.get('dt_rpt_imaging')
-    dt_img_str = dt_rpt_img.strftime('%d/%m/%Y') if dt_rpt_img else ''
-
-    p_resp = ss.get('txt_plan_resp', '').strip()
-    p_cvs = ss.get('txt_plan_cvs', '').strip()
-    p_feed = ss.get('txt_plan_feeding', '').strip()
-    p_fluid = ss.get('txt_plan_fluid', '').strip()
-    p_abx = ss.get('txt_plan_abx', '').strip()
-    p_tca = ss.get('txt_plan_tca', '').strip()
-    p_hd = ss.get('txt_plan_hd', '').strip()
+# Plan variables moved to top of _get_export_context
 
     summary_text += "[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]\n"
-    summary_text += f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n"
+
     summary_text += f"• Inpatient / Active Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n"
 
     summary_text += "Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n"
@@ -4906,7 +4915,7 @@ with tab8:
         f"• Other Subspecialty Clinic Notes: {other_clinic_plan or 'NIL'}\n"
         f"• Refer Back / Emergency Return Criteria: {red_flags or 'NIL'}\n\n"
         f"Medical Officer: {mo_name1 or 'NIL'} {f'(VMO: {vmo_name})' if vmo_name else ''} {f'(Incharge: {mo_name2})' if mo_name2 else ''}    Signature: _______________    Date: ________"
-    )
+        )
     # UI Section for Plain Text Box
     st.subheader("Generated Summary Preview & 1-Click Copy")
     st.session_state["txt_summary_preview"] = summary_text
@@ -5084,8 +5093,7 @@ with tab8:
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
-        if standing_orders_summary:
-            p_prog.add_run(f"\n\n{standing_orders_summary}")
+
 
         # Section 4: ABG + Labs
         add_sec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
@@ -5156,7 +5164,7 @@ with tab8:
         # Section 5: Meds
         add_sec_heading("[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]")
         p_meds = doc.add_paragraph()
-        p_meds.add_run(f"• Standard Ward Care & Diet: {standing_orders_summary if standing_orders_summary else 'NIL'}\n")
+
         p_meds.add_run(f"• Inpatient / Active Medications: {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}\n\n")
 
         p_meds.add_run("Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:\n").bold = True
@@ -5384,9 +5392,7 @@ with tab8:
         story.append(t_resus)
         story.append(Spacer(1, 4))
 
-        if standing_orders_summary:
-            story.append(Paragraph(f"<b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>", body_style))
-            story.append(Spacer(1, 4))
+
 
         # Section 4
         story.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", h_style))
@@ -5484,8 +5490,7 @@ with tab8:
 
         # Section 5
         story.append(Paragraph("[ 5. MANAGEMENT PLAN & DISCHARGE REGIMEN ]", h_style))
-        m_pdf_text = f"• <b>Standard Care & Diet:</b> {standing_orders_summary if standing_orders_summary else 'NIL'}<br/>"
-        m_pdf_text += f"• <b>Inpatient / Active Meds:</b> {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}<br/><br/>"
+        m_pdf_text = f"• <b>Inpatient / Active Meds:</b> {inpatient_regimen_text if inpatient_regimen_text else 'NIL'}<br/><br/>"
 
         m_pdf_text += "<b>Group A: Active / Continued / Restarted Pre-Admission (Home) Medications:</b><br/>"
 
@@ -5770,8 +5775,7 @@ with tab8:
         p_r.add_run(f"• Maximum Ceiling Interventions: {ceiling_str}\n")
         p_r.add_run(f"• Directives / Notes: {resus_notes if resus_notes else 'NIL'}")
 
-        if standing_orders_summary:
-            p_prog.add_run(f"\n\n{standing_orders_summary}")
+
 
         add_rsec_heading("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]")
         if has_abg:
@@ -6032,9 +6036,7 @@ with tab8:
         rstory.append(rt_resus)
         rstory.append(Spacer(1, 4))
 
-        if standing_orders_summary:
-            rstory.append(Paragraph(f"<b>{standing_orders_summary.replace(chr(10), '<br/>')}</b>", body_style))
-            rstory.append(Spacer(1, 4))
+
 
         rstory.append(Paragraph("[ 4. KEY DIAGNOSTIC & LABORATORY TRENDS ]", rh_style))
         if has_abg:
