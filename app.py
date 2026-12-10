@@ -4738,8 +4738,8 @@ with tab8:
             "Primary / Acute Discharge Diagnoses:\n"
         )
 
-    if any(k in sel_summary_format for k in ["1. AIM Discharge Summary", "3. Follow-Up"]):
-        has_primary = False
+    has_primary = False
+    if any(k in sel_summary_format for k in ["1. AIM Discharge Summary", "3. Follow-Up", "4. Clinical Consultation"]):
         if p_ccf: summary_text += "• Decompensated Heart Failure\n"; has_primary = True
     if p_apo: summary_text += "• Acute Pulmonary Edema\n"; has_primary = True
     if p_copd: summary_text += "• Acute Exacerbation of COPD / Asthma\n"; has_primary = True
