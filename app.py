@@ -838,6 +838,7 @@ def _get_export_context(ss):
     pneu_detail = ss.get('txt_pneu_detail', '')
     p_snake = ss.get('chk_p_snake', False)
     snake_detail = ss.get('txt_snake_detail', '')
+    p_alf = ss.get('txt_alf_cause',") or ss.get('sel_alf_underlying',")
     p_acs = ss.get('chk_p_acs', False)
     acs_type = ss.get('sel_acs_type', '')
     acs_timi = ss.get('txt_acs_timi', '')
