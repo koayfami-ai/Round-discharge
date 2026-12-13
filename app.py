@@ -838,7 +838,9 @@ def _get_export_context(ss):
     pneu_detail = ss.get('txt_pneu_detail', '')
     p_snake = ss.get('chk_p_snake', False)
     snake_detail = ss.get('txt_snake_detail', '')
-    p_alf = ss.get('txt_alf_cause',") or ss.get('sel_alf_underlying',")
+    p_alf = ss.get('chk_p_alf', False)
+    alf_cause = ss.get('txt_alf_cause',")
+    alf_underlying = ss.get('sel_alf_underlying',")
     p_acs = ss.get('chk_p_acs', False)
     acs_type = ss.get('sel_acs_type', '')
     acs_timi = ss.get('txt_acs_timi', '')
@@ -1059,6 +1061,9 @@ def _get_export_context(ss):
     pneu_detail = ss.get('txt_pneu_detail', '')
     p_snake = ss.get('chk_p_snake', False)
     snake_detail = ss.get('txt_snake_detail', '')
+    p_alf = ss.get('chk_p_alf', False)
+    alf_cause = ss.get('txt_alf_cause',")
+    alf_underlying = ss.get('sel_alf_underlying',")
     p_acs = ss.get('chk_p_acs', False)
     acs_type = ss.get('sel_acs_type', '')
     acs_timi = ss.get('txt_acs_timi', '')
@@ -4614,6 +4619,7 @@ with tab8:
         if p_pneu: summary_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n"; has_primary_p = True
         if p_snake: summary_text += f"• Snake Bite with Envenomation: {snake_detail}\n"; has_primary_p = True
         if p_acs: summary_text += f"• Acute Coronary Syndrome ({acs_type}) - TIMI: {acs_timi}\n"; has_primary_p = True
+        if p_alf: summary_text += f"• Decompensated Acute/Chronic Liver Failure: ({alf_cause}):{alf_underlying}\n"; has_primary_p = True
         if s_acs: summary_text += "• Secondary Acute Coronary Syndrome\n"; has_primary_p = True
         if p_pe: summary_text += f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}\n"; has_primary_p = True
         if p_stroke_pri: summary_text += f"• Acute Stroke ({stroke_type}): {stroke_subtype}\n"; has_primary_p = True
@@ -4635,7 +4641,7 @@ with tab8:
         if other_secondary: summary_text += f"• Others: {other_secondary}\n"; has_sec_p = True
         if not has_sec_p: summary_text += "• NIL selected\n"
 
-        summary_text += f"\nFunctional Status & Capacity:\n• Mobility / Frailty: {frailty_selected if frailty_selected else 'Partially dependent'}\n\n"
+        summary_text += f"\nFunctional Status & Capacity£:\n• Mobility / Frailty: {frailty_selected if frailty_selected else 'Partially dependent'}\n\n"
 
         summary_text += (
             "[ 3. CLINICAL PROGRESS, POCUS & CEILING OF CARE ]\n"
@@ -4765,6 +4771,7 @@ with tab8:
         if p_poisoning: summary_text += f"• Poisoning: {poisoning_detail}\n"; has_primary = True
         if p_pneu: summary_text += f"• Severe Pneumonia ({pneu_type}): {pneu_detail}\n"; has_primary = True
         if p_snake: summary_text += f"• Snake Bite with Envenomation: {snake_detail}\n"; has_primary = True
+        if p_alf: summary_text += f"• Decompensated Acute/Chronic Liver Failure: ({alf_cause}):{alf_underlying}\n"; has_primary_p = True
         if p_acs: summary_text += f"• Acute Coronary Syndrome ({acs_type}) - TIMI: {acs_timi}\n"; has_primary = True
         if s_acs: summary_text += "• Secondary Acute Coronary Syndrome\n"; has_primary = True
         if p_pe: summary_text += f"• Pulmonary Embolism ({pe_category}){f' [Resp Mod: {pe_resp_mod}]' if pe_resp_mod != 'None / Not Applicable' else ''}\n"; has_primary = True
