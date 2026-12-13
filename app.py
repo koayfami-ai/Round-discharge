@@ -1399,8 +1399,7 @@ def _get_export_context(ss):
         if s_rv_dys: summary_text += "• Right Ventricular Dysfunction / Failure\n"; has_sec_p = True
         if s_arrhythmia: summary_text += f"• Cardiac Arrhythmia: {arrhythmia_detail if arrhythmia_detail else 'MAT resolved'}\n"; has_sec_p = True
         if c_hf: summary_text += f"• Heart Failure: Symptomatic HF [{hf_subtype if hf_subtype else 'HFpEF'}]: {hf_detail if hf_detail else 'Dm htn'}\n"; has_sec_p = True
-        if c_ckd_early: summary_text += f"• CKD: {ckd_stage_sel} ({ckd_baseline if ckd_baseline else '88'})
-"; has_sec_p = True
+        if c_ckd_early: summary_text += f"• CKD: {ckd_stage_sel} ({ckd_baseline if ckd_baseline else '88'})"; has_sec_p = True
         if c_dm: summary_text += "• Diabetes Mellitus: Diagnosed\n"; has_sec_p = True
         if c_htn: summary_text += "• Hypertension\n"; has_sec_p = True
         if other_secondary: summary_text += f"• Others: {other_secondary}\n"; has_sec_p = True
